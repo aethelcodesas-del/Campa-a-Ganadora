@@ -23,20 +23,17 @@ import 'dotenv/config';
 import pg from 'pg';
 import { createClient } from '@supabase/supabase-js';
 import { getPuestosPorCircunscripcion } from '../src/data/puestosVotacionColombia';
+import { resolveSupabaseServerConfig } from '../shared/supabaseConfig.mjs';
 
-const SUPABASE_URL =
-  process.env.VITE_SUPABASE_URL ||
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  'https://cjvztlvxdsuiluybvtpl.supabase.co';
+const { url: SUPABASE_URL, serverKey: SUPABASE_SERVICE_ROLE_KEY } = resolveSupabaseServerConfig(process.env);
+if (!SUPABASE_SERVICE_ROLE_KEY) {
+  throw new Error('Configure SUPABASE_SECRET_KEY o SUPABASE_SERVICE_ROLE_KEY en .env antes de ejecutar setup:db.');
+}
 
-const SUPABASE_SERVICE_ROLE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_SECRET_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqdnp0bHZ4ZHN1aWx1eWJ2dHBsIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4ODQ2NTcwMCwiZXhwIjoyMTA0MDQxNzAwfQ.ZF4tFIHfO_ZzxJ4YlkydFSKl30aMXjnB_z7z3yUay04';
-
-const DATABASE_URL =
-  process.env.DATABASE_URL ||
-  'postgresql://postgres.cjvztlvxdsuiluybvtpl:XgOrUhpSHthQknwW@aws-0-us-east-1.pooler.supabase.com:5432/postgres';
+const DATABASE_URL = String(process.env.DATABASE_URL || process.env.DIRECT_DATABASE_URL || '').trim();
+if (!DATABASE_URL) {
+  throw new Error('Configure DATABASE_URL (con la contraseña PostgreSQL de Supabase) en .env antes de ejecutar setup:db.');
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: {

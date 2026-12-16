@@ -3,6 +3,7 @@ import { ViewMode } from '../../types';
 import { supabase } from '../../lib/supabase';
 import { isExpectedEmptyCampaignState } from '../../lib/campaignSetupState';
 import { confirmModal, showToast as showGlobalToast } from '../common/ConfirmModal';
+import { resolveClientAndCampaignIds } from '../../../shared/adminModuleContracts.mjs';
 import { 
   Award, 
   Users, 
@@ -196,6 +197,7 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
   // -------------------------------------------------------------------------
   const [testigos, setTestigos] = useState<TestigoElectoral[]>([]);
   const [witnessClientId, setWitnessClientId] = useState<string | null>(null);
+  const [witnessCampaignId, setWitnessCampaignId] = useState<string | null>(null);
   const [witnessLoading, setWitnessLoading] = useState(true);
   const [witnessSaving, setWitnessSaving] = useState(false);
   const [witnessSyncError, setWitnessSyncError] = useState('');
@@ -208,7 +210,8 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
     status === 'Acreditado' ? 'ACREDITADO' : status === 'Inactivo' ? 'INACTIVO' : status === 'Inscrito' ? 'CAPACITADO' : 'PENDIENTE';
 
   const witnessPayload = (witness: Omit<TestigoElectoral, 'id'> | TestigoElectoral) => ({
-    client_id: witnessClientId,
+    client_id: witnessClientId || null,
+    campaign_id: witnessCampaignId || null,
     nombre: witness.nombre,
     cedula: witness.cc,
     telefono: witness.telefono || null,
@@ -255,9 +258,15 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
     };
   };
 
-  const reloadRealWitnesses = async (clientId = witnessClientId) => {
-    if (!clientId) return;
-    const { data, error } = await supabase.from('witnesses').select('*').eq('client_id', clientId).order('created_at', { ascending: false });
+  const reloadRealWitnesses = async (
+    clientId = witnessClientId,
+    campaignId = witnessCampaignId
+  ) => {
+    if (!campaignId && !clientId) return;
+    let query = supabase.from('witnesses').select('*');
+    if (campaignId) query = query.eq('campaign_id', campaignId);
+    else if (clientId) query = query.eq('client_id', clientId);
+    const { data, error } = await query.order('created_at', { ascending: false });
     if (error) throw error;
     setTestigos((data || []).map(mapDatabaseWitness));
   };
@@ -329,9 +338,17 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
           } catch {}
         }
         if (!mounted) return;
+        const resolved = resolveClientAndCampaignIds({
+          profileClientId: profile?.client_id,
+          profileCampaignId: profile?.campaign_id,
+          activeCampaignClientId: campaign?.client_id,
+          activeCampaignId: campaign?.id,
+          rememberedCampaignId,
+        });
         setHasActiveCampaign(Boolean(campaign));
-        setWitnessClientId(profile.client_id);
-        await reloadRealWitnesses(profile.client_id);
+        setWitnessClientId(resolved.clientId);
+        setWitnessCampaignId(resolved.campaignId);
+        await reloadRealWitnesses(resolved.clientId, resolved.campaignId);
       } catch (error: any) {
         if (mounted) setWitnessSyncError(isExpectedEmptyCampaignState(error) ? '' : (error?.message || 'No fue posible cargar testigos desde el servidor.'));
       } finally {
@@ -345,20 +362,22 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
   // Keep every counter synchronized when witnesses are created, assigned,
   // accredited, edited or removed from another active session.
   useEffect(() => {
-    if (!witnessClientId) return;
+    const scopeKey = witnessCampaignId || witnessClientId;
+    if (!scopeKey) return;
+    const filterCol = witnessCampaignId ? 'campaign_id' : 'client_id';
 
     const channel = supabase
-      .channel(`campaign-witnesses-${witnessClientId}`)
+      .channel(`campaign-witnesses-${scopeKey}`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'witnesses',
-          filter: `client_id=eq.${witnessClientId}`
+          filter: `${filterCol}=eq.${scopeKey}`
         },
         () => {
-          void reloadRealWitnesses(witnessClientId).catch((error: any) => {
+          void reloadRealWitnesses(witnessClientId, witnessCampaignId).catch((error: any) => {
             setWitnessSyncError(error?.message || 'No fue posible actualizar los indicadores de testigos.');
           });
         }
@@ -368,7 +387,7 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [witnessClientId]);
+  }, [witnessClientId, witnessCampaignId]);
 
   // -------------------------------------------------------------------------
   // 4. GEOFENCING Y RADAR GPS
@@ -409,50 +428,6 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4500);
-  };
-
-  // Simular Ping GPS individual
-  const handleSimulateWitnessPing = (tId: string) => {
-    const target = testigos.find(t => t.id === tId);
-    const newDistance = Math.floor(Math.random() * 320) + 12;
-    const isInside = newDistance <= geofenceRadius;
-    const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    setTestigoGpsPings(prev => ({
-      ...prev,
-      [tId]: {
-        distanciaMetros: newDistance,
-        lat: 6.244 + (Math.random() * 0.006 - 0.003),
-        lng: -75.581 + (Math.random() * 0.006 - 0.003),
-        ultimoPing: 'Justo ahora',
-        bateriaPct: Math.max(15, Math.floor(Math.random() * 30) + 70),
-        estadoGPS: isInside ? 'DENTRO' : 'FUERA'
-      }
-    }));
-
-    if (!isInside && geofenceActive && target) {
-      const newAlert: GeofenceAlertRecord = {
-        id: `alt-${Date.now()}`,
-        testigoId: tId,
-        testigoNombre: target.nombre,
-        puesto: target.puesto,
-        distanciaMetros: newDistance,
-        hora: nowStr,
-        estado: 'Activa'
-      };
-      setGeofenceAlerts(prev => [newAlert, ...prev]);
-      showToast(`⚠️ ALERTA GPS: ${target.nombre} se encuentra a ${newDistance}m (Fuera del cerco de ${geofenceRadius}m)`);
-    } else if (target) {
-      showToast(`🛰️ Ping GPS actualizado: ${target.nombre} a ${newDistance}m (Dentro del Cerco ✅)`);
-    }
-  };
-
-  // Simular Pings Masivos
-  const handleSimulateBulkPings = () => {
-    testigos.forEach(t => {
-      handleSimulateWitnessPing(t.id);
-    });
-    showToast(`🔄 Telemetría GPS actualizada para ${testigos.length} testigos electorales.`);
   };
 
   // -------------------------------------------------------------------------
@@ -583,7 +558,7 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
       return;
     }
 
-    if (!witnessClientId) return setWitnessSyncError('No hay una organización electoral activa.');
+    if (!witnessCampaignId && !witnessClientId) return setWitnessSyncError('No hay una organización o campaña electoral activa.');
     const existingWitness = editingWitnessId ? testigos.find(t => t.id === editingWitnessId) : null;
     const witnessToSave: Omit<TestigoElectoral, 'id'> = {
         nombre: witNombre.trim(),
@@ -649,26 +624,49 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
   const [newPuestoCenso, setNewPuestoCenso] = useState(8750);
   const [newPuestoDireccion, setNewPuestoDireccion] = useState('');
 
-  const handleCreateCustomPuesto = (e: React.FormEvent) => {
+  const handleCreateCustomPuesto = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPuestoNombre.trim()) {
       showGlobalToast('Por favor ingrese el nombre del puesto de votación.', 'warning');
       return;
     }
 
+    const totalTables = Math.max(1, Math.min(150, Number(newPuestoMesas) || 1));
     const newPst: PuestoVotacionInfo = {
       id: `custom-${Date.now()}`,
       nombre: newPuestoNombre.trim(),
       departamento: candidateDepartamento,
       municipio: candidateMunicipio,
       comuna: newPuestoComuna.trim() || 'Zona Urbana',
-      mesas: Number(newPuestoMesas) || 20,
-      censoEstimado: Number(newPuestoCenso) || 7000,
+      mesas: totalTables,
+      censoEstimado: Number(newPuestoCenso) || 0,
       direccion: newPuestoDireccion.trim() || `Sede Oficial, ${candidateMunicipio}`,
-      lat: 4.6097,
-      lng: -74.0817,
+      lat: 0,
+      lng: 0,
       isCustom: true
     };
+
+    if (witnessCampaignId) {
+      const votersPerTable = totalTables > 0 ? Math.floor((Number(newPuestoCenso) || 0) / totalTables) : 0;
+      const rows = Array.from({ length: totalTables }, (_, i) => ({
+        campaign_id: witnessCampaignId,
+        client_id: witnessClientId || null,
+        zone: `${candidateMunicipio} · ${newPst.comuna}`,
+        place: newPst.nombre,
+        table_number: `Mesa ${String(i + 1).padStart(2, '0')}`,
+        registered_voters: votersPerTable,
+        status: 'ACTIVA',
+      }));
+      const { error: pstError } = await supabase
+        .from('polling_stations')
+        .upsert(rows, { onConflict: 'campaign_id,place,table_number' });
+      if (pstError) {
+        showGlobalToast(`No se pudo guardar el puesto en Supabase: ${pstError.message}`, 'error');
+        return;
+      }
+      const updatedPlaces = await loadCampaignPollingPlaces(witnessCampaignId).catch(() => []);
+      if (updatedPlaces.length > 0) setCampaignPollingPlaces(updatedPlaces);
+    }
 
     saveCustomPuesto(newPst);
     setCustomPuestosVersion(v => v + 1);
@@ -678,7 +676,7 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
     setNewPuestoNombre('');
     setNewPuestoComuna('');
     setNewPuestoDireccion('');
-    showToast(`🏛️ ¡Puesto de votación "${newPst.nombre}" agregado con éxito al territorio de ${candidateMunicipio}!`);
+    showToast(`🏛️ ¡Puesto de votación "${newPst.nombre}" registrado en ${candidateMunicipio}!`);
   };
 
   // -------------------------------------------------------------------------
@@ -736,7 +734,7 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
     });
 
     if (newItems.length > 0) {
-      if (!witnessClientId) return setWitnessSyncError('No hay una organización electoral activa.');
+      if (!witnessCampaignId && !witnessClientId) return setWitnessSyncError('No hay una organización o campaña electoral activa.');
       setWitnessSaving(true);
       const { error } = await supabase.from('witnesses').insert(newItems.map(witnessPayload));
       setWitnessSaving(false);
@@ -783,7 +781,8 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
     
     if (witnessGpsFilter !== 'Todos') {
       const gps = testigoGpsPings[t.id];
-      const isInside = gps ? gps.distanciaMetros <= geofenceRadius : true;
+      if (!gps) return false;
+      const isInside = gps.distanciaMetros <= geofenceRadius;
       if (witnessGpsFilter === 'DENTRO' && !isInside) return false;
       if (witnessGpsFilter === 'FUERA' && isInside) return false;
     }
@@ -820,14 +819,16 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
       {/* FLOATING TOAST NOTIFICATION */}
       {/* ========================================================================= */}
       {toastMessage && (
-        <div className="fixed top-20 right-4 z-50 bg-slate-900 text-white border border-slate-700 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-bounce">
+        <div className="fixed top-20 right-4 z-50 bg-slate-900 text-white border border-slate-700 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-bounce motion-reduce:animate-none">
           <div className="p-1.5 bg-blue-500/20 text-blue-300 rounded-lg">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <span className="text-xs font-bold text-slate-100">{toastMessage}</span>
           <button 
+            type="button"
+            aria-label="Cerrar notificación"
             onClick={() => setToastMessage(null)}
-            className="text-slate-400 hover:text-white p-1 ml-2"
+            className="text-slate-400 hover:text-white p-2 min-w-[44px] min-h-[44px] flex items-center justify-center ml-2"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1125,304 +1126,6 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               El cerco perimetral se habilitará cuando existan puestos oficiales y los testigos registrados reporten su ubicación desde la mesa asignada.
             </p>
           </div>
-          {false && (
-          <div className="bg-gradient-to-b from-[#04142b] to-[#020b18] border border-indigo-500/30 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-500/20 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-600/30 text-indigo-300 rounded-xl border border-indigo-500/40">
-                  <Locate className="w-5 h-5 animate-pulse" />
-                </div>
-                <div>
-                  <h4 className="font-extrabold text-white text-sm flex items-center gap-2">
-                    <span>Sistema de Geofencing & Cerco Perimetral GPS de Testigos</span>
-                  </h4>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleSimulateBulkPings}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Simular Pings GPS</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowGeofenceConfigPanel(!showGeofenceConfigPanel)}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Sliders className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>{showGeofenceConfigPanel ? 'Ocultar Parámetros' : 'Ajustar Cerco'}</span>
-                </button>
-              </div>
-            </div>
-
-            {showGeofenceConfigPanel && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fadeIn">
-                {/* Left Column: Cerco Parameters */}
-                <div className="lg:col-span-5 space-y-3 bg-slate-900/60 p-4 rounded-xl border border-indigo-500/20">
-                  <div className="flex items-center justify-between">
-                    <label className="font-extrabold text-white text-xs flex items-center gap-1.5">
-                      <Radio className="w-4 h-4 text-emerald-400" />
-                      <span>Estado del Cerco Perimetral GPS:</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGeofenceActive(!geofenceActive);
-                        showToast(`Cerco GPS ${!geofenceActive ? 'Activado' : 'Desactivado'}`);
-                      }}
-                      className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                        geofenceActive 
-                          ? 'bg-emerald-500 text-slate-950 shadow-md' 
-                          : 'bg-slate-700 text-slate-300'
-                      }`}
-                    >
-                      {geofenceActive ? 'ACTIVO (Vigilando)' : 'INACTIVO'}
-                    </button>
-                  </div>
-
-                  {/* Radius Slider */}
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <label className="font-bold text-indigo-200">
-                        Radio de Tolerancia del Cerco (Distancia):
-                      </label>
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="number"
-                          min="30"
-                          max="2000"
-                          value={geofenceRadius}
-                          onChange={(e) => setGeofenceRadius(Math.max(10, Number(e.target.value)))}
-                          className="w-20 bg-slate-800 border border-indigo-500/50 rounded-lg text-center font-mono font-black text-indigo-300 py-1 text-xs focus:outline-none focus:border-indigo-400"
-                        />
-                        <span className="font-bold text-slate-400">m</span>
-                      </div>
-                    </div>
-
-                    <input
-                      type="range"
-                      min="30"
-                      max="1000"
-                      step="10"
-                      disabled={!geofenceActive}
-                      value={geofenceRadius}
-                      onChange={(e) => setGeofenceRadius(Number(e.target.value))}
-                      className="w-full accent-indigo-500 cursor-pointer h-2 bg-slate-700 rounded-lg disabled:opacity-40"
-                    />
-
-                    {/* Quick Presets */}
-                    <div className="flex flex-wrap items-center justify-between gap-1 pt-1">
-                      {[
-                        { label: '50m (Mesas)', val: 50 },
-                        { label: '100m (Puesto)', val: 100 },
-                        { label: '150m (Estándar)', val: 150 },
-                        { label: '300m (Manzana)', val: 300 },
-                        { label: '500m (Zona)', val: 500 }
-                      ].map((preset) => (
-                        <button
-                          key={preset.val}
-                          type="button"
-                          onClick={() => setGeofenceRadius(preset.val)}
-                          className={`px-2 py-1 text-[10px] font-extrabold rounded-lg border transition-all cursor-pointer ${
-                            geofenceRadius === preset.val
-                              ? 'bg-indigo-600 text-white border-indigo-400'
-                              : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Tolerance Minutes & Alerts */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-700/80 space-y-1">
-                      <label className="block font-bold text-slate-300 text-[11px]">
-                        Tiempo Tol. Fuera de Cerco
-                      </label>
-                      <select
-                        value={geofenceToleranceMinutes}
-                        onChange={(e) => setGeofenceToleranceMinutes(Number(e.target.value))}
-                        className="w-full bg-slate-800 border border-slate-700 text-white rounded-lg p-1.5 font-bold focus:outline-none focus:border-indigo-500"
-                      >
-                        <option value="5">5 Minutos</option>
-                        <option value="15">15 Minutos (Recomendado)</option>
-                        <option value="30">30 Minutos</option>
-                        <option value="60">60 Minutos</option>
-                      </select>
-                    </div>
-
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-700/80 flex flex-col justify-between">
-                      <label className="block font-bold text-slate-300 text-[11px]">
-                        Alerta al Centro Mando
-                      </label>
-                      <label className="flex items-center gap-2 cursor-pointer pt-1">
-                        <input
-                          type="checkbox"
-                          checked={autoNotifyCommandCenter}
-                          onChange={(e) => setAutoNotifyCommandCenter(e.target.checked)}
-                          className="w-4 h-4 accent-indigo-500 rounded cursor-pointer"
-                        />
-                        <span className="text-[11px] text-indigo-200 font-medium">Disparo Automático Día E</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Puesto Selection for Radar View */}
-                  <div className="space-y-1">
-                    <label className="block font-bold text-indigo-300 text-xs">
-                      Inspeccionar puesto de votación en radar:
-                    </label>
-                    <select
-                      value={selectedGeofencePuesto}
-                      onChange={(e) => setSelectedGeofencePuesto(e.target.value)}
-                      className="w-full bg-slate-800 border border-indigo-500/40 text-white rounded-xl p-2 font-bold text-xs focus:outline-none focus:border-indigo-400"
-                    >
-                      {puestosTerritorioOpt.map((pst, idx) => (
-                        <option key={idx} value={pst.nombre}>{pst.nombre} - {pst.comuna}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Right Column: Interactive Radar Diagram & Live Ping Monitor */}
-                <div className="lg:col-span-7 bg-slate-800/60 border border-indigo-500/20 rounded-xl p-4 flex flex-col justify-between space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-700/80 pb-2">
-                    <h5 className="text-xs font-black text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
-                      <Compass className="w-4 h-4 text-indigo-400" />
-                      <span>Radar Perimetral de Cobertura GPS: {selectedGeofencePuesto}</span>
-                    </h5>
-                    <span className="text-[10px] bg-indigo-950 text-indigo-300 border border-indigo-700 px-2 py-0.5 rounded-full font-mono">
-                      Radio Actual: {geofenceRadius} metros
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                    {/* Graphic Radar Simulation Circle */}
-                    <div className="sm:col-span-6 flex flex-col items-center justify-center p-3 bg-slate-950/80 rounded-2xl border border-indigo-500/30 relative min-h-[220px]">
-                      {/* Radar Background grid rings */}
-                      <div className="w-40 h-40 rounded-full border border-indigo-500/20 flex items-center justify-center relative">
-                        <div className="w-28 h-28 rounded-full border border-indigo-500/40 flex items-center justify-center">
-                          {/* Dynamic Geofence Perimeter Circle */}
-                          <div className="w-20 h-20 rounded-full border-2 border-dashed border-emerald-400/80 bg-emerald-500/10 flex items-center justify-center animate-pulse relative">
-                            {/* Central Polling Station Icon */}
-                            <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center shadow-[0_0_12px_rgba(99,102,241,0.8)] border border-white">
-                              <Building className="w-4 h-4 text-white" />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Radar Scanning Line Effect */}
-                        <div className="absolute inset-0 rounded-full border border-cyan-500/20 animate-spin opacity-30 pointer-events-none" style={{ animationDuration: '8s' }} />
-
-                        {/* Simulated Witness Dots on Radar */}
-                        {testigos
-                          .filter(t => t.puesto === selectedGeofencePuesto || selectedGeofencePuesto === (puestosTerritorioOpt[0]?.nombre || ''))
-                          .slice(0, 4)
-                          .map((t, idx) => {
-                            const gps = testigoGpsPings[t.id] || { distanciaMetros: 50, estadoGPS: 'DENTRO' };
-                            const isInside = geofenceActive ? (gps.distanciaMetros <= geofenceRadius) : true;
-                            const offsets = [
-                              { top: '25%', left: '30%' },
-                              { top: '65%', left: '70%' },
-                              { top: '15%', left: '75%' },
-                              { top: '80%', left: '30%' }
-                            ];
-                            const pos = offsets[idx % offsets.length];
-                            return (
-                              <div
-                                key={t.id}
-                                style={{ top: pos.top, left: pos.left }}
-                                onClick={() => handleSimulateWitnessPing(t.id)}
-                                className="absolute transform -translate-x-1/2 -translate-y-1/2 group cursor-pointer z-10"
-                                title={`${t.nombre}: ${gps.distanciaMetros}m (${isInside ? 'DENTRO' : 'FUERA'}) - Clic para ping`}
-                              >
-                                <div className={`w-5 h-5 rounded-full flex items-center justify-center font-black text-[9px] text-white shadow-md transition-all hover:scale-125 ${
-                                  isInside 
-                                    ? 'bg-emerald-500 ring-2 ring-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.8)]' 
-                                    : 'bg-rose-600 ring-2 ring-rose-400 shadow-[0_0_10px_rgba(225,29,72,0.9)] animate-bounce'
-                                }`}>
-                                  T{idx + 1}
-                                </div>
-                              </div>
-                            );
-                          })}
-                      </div>
-
-                      <div className="text-[10px] text-slate-400 mt-2 text-center font-mono truncate max-w-[200px]">
-                        Centro: {selectedGeofencePuesto} | Cerco: {geofenceRadius}m
-                      </div>
-                    </div>
-
-                    {/* Live Witness Distances List */}
-                    <div className="sm:col-span-6 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <h6 className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
-                          Testigos en este Puesto:
-                        </h6>
-                        <span className="text-[10px] text-cyan-300 font-mono">
-                          {testigos.filter(t => t.puesto === selectedGeofencePuesto).length} Asignados
-                        </span>
-                      </div>
-
-                      <div className="space-y-1.5 max-h-[180px] overflow-y-auto pr-1">
-                        {testigos
-                          .filter(t => t.puesto === selectedGeofencePuesto || selectedGeofencePuesto === (puestosTerritorioOpt[0]?.nombre || ''))
-                          .map((t) => {
-                            const gps = testigoGpsPings[t.id] || {
-                              distanciaMetros: 45,
-                              ultimoPing: 'Hace 2 min',
-                              bateriaPct: 85,
-                              estadoGPS: 'DENTRO'
-                            };
-                            const isInside = geofenceActive ? (gps.distanciaMetros <= geofenceRadius) : true;
-
-                            return (
-                              <div key={t.id} className="p-2 bg-slate-900/90 rounded-xl border border-slate-700/80 flex items-center justify-between text-xs">
-                                <div className="min-w-0 pr-2">
-                                  <div className="font-bold text-white truncate text-[11px]">{t.nombre}</div>
-                                  <div className="text-[10px] text-indigo-300 font-mono">
-                                    Distancia: <strong className={isInside ? 'text-emerald-400' : 'text-rose-400 font-black'}>{gps.distanciaMetros}m</strong> • {t.mesa}
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <span className={`px-2 py-0.5 text-[9px] font-black rounded border ${
-                                    !geofenceActive 
-                                      ? 'bg-slate-700 text-slate-300 border-slate-600'
-                                      : isInside 
-                                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' 
-                                        : 'bg-rose-500/20 text-rose-300 border-rose-500/50'
-                                  }`}>
-                                    {!geofenceActive ? 'Inactivo' : isInside ? 'DENTRO ✅' : 'FUERA 🚨'}
-                                  </span>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSimulateWitnessPing(t.id)}
-                                    className="p-1 bg-indigo-900/80 hover:bg-indigo-800 text-indigo-200 rounded-lg transition-colors cursor-pointer"
-                                    title="Simular nuevo reporte GPS (Ping)"
-                                  >
-                                    <RefreshCw className="w-3 h-3" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-          )}
 
           {/* ========================================================================= */}
           {/* ACTION & FILTER BAR (RESPONSIVE) */}
@@ -1532,7 +1235,7 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                   setShowWitnessForm(true);
                 }
               }}
-              className="w-full lg:w-auto px-4 py-2.5 bg-blue-600 hover:bg-blue-500 active:scale-[0.97] text-white font-black text-xs rounded-xl shadow-[0_0_18px_rgba(37,99,235,0.3)] hover:shadow-[0_0_24px_rgba(37,99,235,0.45)] hover:-translate-y-0.5 transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer shrink-0 will-change-transform"
+              className="w-full lg:w-auto min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-500 active:scale-[0.97] text-white font-black text-xs rounded-xl shadow-[0_0_18px_rgba(37,99,235,0.3)] hover:shadow-[0_0_24px_rgba(37,99,235,0.45)] hover:-translate-y-0.5 transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer shrink-0 will-change-transform"
             >
               <Plus className="w-4 h-4" />
               <span>{showWitnessForm ? 'Cerrar Formulario' : '+ Inscribir Nuevo Testigo'}</span>
@@ -1794,13 +1497,13 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                 </div>
               </div>
 
-              <div className={`flex items-center justify-end gap-3 pt-3 border-t ${
+              <div className={`flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-3 border-t ${
                 isWhiteMode ? 'border-slate-200' : 'border-slate-800'
               }`}>
                 <button
                   type="button"
                   onClick={resetWitnessForm}
-                  className={`px-4 py-2 font-bold text-xs rounded-xl border cursor-pointer shadow-sm transition-colors ${
+                  className={`w-full sm:w-auto min-h-[44px] px-4 py-2 font-bold text-xs rounded-xl border cursor-pointer shadow-sm transition-colors flex items-center justify-center ${
                     isWhiteMode 
                       ? 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300' 
                       : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
@@ -1810,9 +1513,9 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Check className="w-4 h-4" />
+                  <Check className="w-4 h-4 shrink-0" />
                   <span>{editingWitnessId ? 'Guardar Cambios' : 'Inscribir Testigo'}</span>
                 </button>
               </div>
@@ -1823,65 +1526,70 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
           {/* WITNESSES LIST (DUAL RESPONSIVE: CARDS ON MOBILE & TABLE ON DESKTOP) */}
           {/* ========================================================================= */}
           <div 
-            className="animate-witness-stagger rounded-2xl overflow-hidden shadow-xl transition-all bg-[#030d1d] border border-cyan-500/30"
+            className={`animate-witness-stagger rounded-2xl overflow-hidden shadow-xl transition-all border ${
+              isWhiteMode ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#030d1d] border-cyan-500/30'
+            }`}
             style={{ animationDelay: '0.140s' }}
           >
-            <div className="p-3.5 sm:p-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-slate-800 bg-[#020b18]/90 text-white">
+            <div className={`p-3.5 sm:p-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+              isWhiteMode ? 'border-slate-200 bg-slate-50 text-slate-900' : 'border-slate-800 bg-[#020b18]/90 text-white'
+            }`}>
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-cyan-400" />
-                <h4 className="font-bold text-xs sm:text-sm text-white">
+                <Users className={`w-4 h-4 ${isWhiteMode ? 'text-blue-600' : 'text-cyan-400'}`} />
+                <h4 className={`font-bold text-xs sm:text-sm ${isWhiteMode ? 'text-slate-900' : 'text-white'}`}>
                   Lista Oficial de Testigos Electorales ({filteredTestigos.length} de {testigos.length})
                 </h4>
               </div>
-              <span className="text-[11px] text-slate-400">
-                Territorio: <strong className="text-cyan-300 font-mono drop-shadow-[0_0_6px_rgba(6,182,212,0.3)]">{activeTerritoryLabel || 'Pendiente de configurar'}</strong>
+              <span className={`text-[11px] ${isWhiteMode ? 'text-slate-600' : 'text-slate-400'}`}>
+                Territorio: <strong className={`font-mono ${isWhiteMode ? 'text-blue-700' : 'text-cyan-300 drop-shadow-[0_0_6px_rgba(6,182,212,0.3)]'}`}>{activeTerritoryLabel || 'Pendiente de configurar'}</strong>
               </span>
             </div>
 
             {/* 1. MOBILE CARDS VIEW (<lg screens) */}
-            <div className="block lg:hidden divide-y divide-slate-800">
+            <div className={`block lg:hidden divide-y ${isWhiteMode ? 'divide-slate-200' : 'divide-slate-800'}`}>
               {filteredTestigos.length === 0 ? (
                 <div className="text-center py-10 text-xs px-4 text-slate-500">
                   No se encontraron testigos con los filtros aplicados.
                 </div>
               ) : (
                 filteredTestigos.map((t) => {
-                  const gps: GpsPingData = testigoGpsPings[t.id] || { 
-                    distanciaMetros: 50, 
-                    estadoGPS: 'DENTRO', 
-                    ultimoPing: 'Hace poco',
-                    bateriaPct: 90,
-                    lat: 4.6097,
-                    lng: -74.0817
-                  };
-                  const isInside = geofenceActive ? (gps.distanciaMetros <= geofenceRadius) : true;
+                  const gps = testigoGpsPings[t.id] || null;
+                  const isInside = gps ? (geofenceActive ? gps.distanciaMetros <= geofenceRadius : true) : false;
 
                   return (
-                    <div key={t.id} className="p-3.5 sm:p-4 space-y-3 transition-colors hover:bg-[#041733]/50">
+                    <div key={t.id} className={`p-3.5 sm:p-4 space-y-3 transition-colors ${isWhiteMode ? 'hover:bg-slate-50' : 'hover:bg-[#041733]/50'}`}>
                       {/* Top Row: Name, Status & QR */}
                       <div className="flex items-start justify-between gap-2">
                         <div className="space-y-0.5">
-                          <h5 className="font-bold text-sm leading-tight text-white">{t.nombre}</h5>
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-400">
+                          <h5 className={`font-bold text-sm leading-tight ${isWhiteMode ? 'text-slate-900' : 'text-white'}`}>{t.nombre}</h5>
+                          <div className={`flex flex-wrap items-center gap-2 text-[11px] font-mono ${isWhiteMode ? 'text-slate-600' : 'text-slate-400'}`}>
                             <span>CC: {t.cc}</span>
                             <span>•</span>
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-sans font-bold border text-cyan-300 bg-cyan-950/60 border-cyan-500/40">{t.rol}</span>
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-sans font-bold border ${
+                              isWhiteMode ? 'text-blue-700 bg-blue-50 border-blue-200' : 'text-cyan-300 bg-cyan-950/60 border-cyan-500/40'
+                            }`}>{t.rol}</span>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
+                            aria-label={`Ver carnet QR de ${t.nombre}`}
                             onClick={() => setSelectedWitnessForCard(t)}
-                            className="p-2 rounded-xl border transition-colors shadow-sm bg-[#041733] hover:bg-[#07244f] text-cyan-300 border-cyan-500/30"
+                            className={`p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-colors shadow-sm ${
+                              isWhiteMode ? 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200' : 'bg-[#041733] hover:bg-[#07244f] text-cyan-300 border-cyan-500/30'
+                            }`}
                             title="Ver Carnet Oficial E-16 con QR"
                           >
                             <QrCode className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
+                            aria-label={`Contactar por WhatsApp a ${t.nombre}`}
                             onClick={() => handleOpenWhatsApp(t)}
-                            className="p-2 rounded-xl border transition-colors shadow-sm bg-emerald-950/60 hover:bg-emerald-900 text-emerald-300 border-emerald-500/40"
+                            className={`p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-colors shadow-sm ${
+                              isWhiteMode ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-emerald-950/60 hover:bg-emerald-900 text-emerald-300 border-emerald-500/40'
+                            }`}
                             title="Enviar WhatsApp"
                           >
                             <Smartphone className="w-4 h-4" />
@@ -1890,16 +1598,18 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                       </div>
 
                       {/* Middle Details Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs p-3 rounded-xl border bg-[#020712] border-slate-800 text-slate-200">
+                      <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs p-3 rounded-xl border ${
+                        isWhiteMode ? 'bg-slate-50 border-slate-200 text-slate-800' : 'bg-[#020712] border-slate-800 text-slate-200'
+                      }`}>
                         <div>
-                          <span className="text-[10px] uppercase font-bold block text-slate-400">Puesto & Mesa:</span>
-                          <span className="font-bold block truncate text-white">{t.puesto}</span>
-                          <span className="font-mono font-bold text-[11px] text-cyan-400">{t.mesa} • {t.comuna}</span>
+                          <span className={`text-[10px] uppercase font-bold block ${isWhiteMode ? 'text-slate-500' : 'text-slate-400'}`}>Puesto & Mesa:</span>
+                          <span className={`font-bold block truncate ${isWhiteMode ? 'text-slate-900' : 'text-white'}`}>{t.puesto}</span>
+                          <span className={`font-mono font-bold text-[11px] ${isWhiteMode ? 'text-blue-700' : 'text-cyan-400'}`}>{t.mesa} • {t.comuna}</span>
                         </div>
                         <div>
-                          <span className="text-[10px] uppercase font-bold block text-slate-400">Partido / Aval:</span>
-                          <span className="font-semibold block truncate text-slate-300">{t.partido}</span>
-                          <span className="text-[10px] font-mono text-slate-400">{t.telefono}</span>
+                          <span className={`text-[10px] uppercase font-bold block ${isWhiteMode ? 'text-slate-500' : 'text-slate-400'}`}>Partido / Aval:</span>
+                          <span className={`font-semibold block truncate ${isWhiteMode ? 'text-slate-700' : 'text-slate-300'}`}>{t.partido}</span>
+                          <span className={`text-[10px] font-mono ${isWhiteMode ? 'text-slate-600' : 'text-slate-400'}`}>{t.telefono}</span>
                         </div>
                       </div>
 
@@ -1910,36 +1620,28 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                           <button
                             type="button"
                             onClick={() => handleToggleAcreditacion(t.id)}
-                            className={`px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all flex items-center gap-1 cursor-pointer ${
+                            className={`px-2.5 py-1.5 min-h-[36px] text-[10px] font-bold rounded-lg border transition-all flex items-center gap-1 cursor-pointer ${
                               t.acreditacion === 'Formulario E-16 Aprobado'
-                                ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900'
-                                : 'bg-amber-950/60 text-amber-300 border-amber-500/40 hover:bg-amber-900'
+                                ? isWhiteMode ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900'
+                                : isWhiteMode ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' : 'bg-amber-950/60 text-amber-300 border-amber-500/40 hover:bg-amber-900'
                             }`}
                           >
                             <FileCheck className="w-3 h-3" />
                             <span>{t.acreditacion}</span>
                           </button>
 
-                          {/* GPS Ping Telemetry */}
-                          <div className="flex items-center gap-1">
-                            <span className={`px-2 py-0.5 text-[9px] font-bold rounded border font-mono ${
-                              !geofenceActive
-                                ? 'bg-slate-800 text-slate-400 border-slate-700'
+                          {/* Honest GPS Ping Status */}
+                          <span className={`px-2 py-1 text-[10px] font-bold rounded border font-mono ${
+                            !gps
+                              ? isWhiteMode ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-slate-800 text-slate-400 border-slate-700'
+                              : !geofenceActive
+                                ? isWhiteMode ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-slate-800 text-slate-400 border-slate-700'
                                 : isInside
-                                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
-                                  : 'bg-rose-950/60 text-rose-300 border-rose-500/40 animate-pulse'
-                            }`}>
-                              {!geofenceActive ? 'GPS Inactivo' : isInside ? `GPS OK (${gps.distanciaMetros}m)` : `FUERA (${gps.distanciaMetros}m)`}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleSimulateWitnessPing(t.id)}
-                              className="p-1 rounded border cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
-                              title="Ping GPS"
-                            >
-                              <RefreshCw className="w-3 h-3" />
-                            </button>
-                          </div>
+                                  ? isWhiteMode ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
+                                  : isWhiteMode ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-rose-950/60 text-rose-300 border-rose-500/40 animate-pulse motion-reduce:animate-none'
+                          }`}>
+                            {!gps ? 'Sin reporte GPS' : !geofenceActive ? 'GPS Inactivo' : isInside ? `GPS OK (${gps.distanciaMetros}m)` : `FUERA (${gps.distanciaMetros}m)`}
+                          </span>
                         </div>
 
                         {/* Edit & Delete Actions */}
@@ -1947,15 +1649,20 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                           <button
                             type="button"
                             onClick={() => handleStartEditWitness(t)}
-                            className="px-3 py-2 text-xs font-bold rounded-xl border flex items-center gap-1.5 shadow-sm bg-slate-800 hover:bg-slate-700 text-cyan-300 border-slate-700 min-h-[44px]"
+                            className={`px-3 py-2 text-xs font-bold rounded-xl border flex items-center gap-1.5 shadow-sm min-h-[44px] ${
+                              isWhiteMode ? 'bg-white hover:bg-slate-100 text-blue-700 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-cyan-300 border-slate-700'
+                            }`}
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>Editar</span>
                           </button>
                           <button
                             type="button"
+                            aria-label={`Eliminar testigo ${t.nombre}`}
                             onClick={() => handleDeleteWitness(t.id)}
-                            className="p-2.5 rounded-xl border shadow-sm bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border-slate-700 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                            className={`p-2.5 rounded-xl border shadow-sm min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
+                              isWhiteMode ? 'bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border-slate-300' : 'bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border-slate-700'
+                            }`}
                             title="Eliminar"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1969,9 +1676,11 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
             </div>
 
             {/* 2. DESKTOP FULL TABLE VIEW (>=lg screens) */}
-            <div className="hidden lg:block table-responsive-container w-full max-w-full rounded-2xl border border-slate-800">
+            <div className={`hidden lg:block table-responsive-container w-full max-w-full rounded-2xl border ${isWhiteMode ? 'border-slate-200' : 'border-slate-800'}`}>
               <table className="w-full text-left text-xs min-w-[700px]">
-                <thead className="uppercase tracking-wider text-[10px] font-bold border-b bg-[#020b18] text-slate-300 border-slate-800">
+                <thead className={`uppercase tracking-wider text-[10px] font-bold border-b ${
+                  isWhiteMode ? 'bg-slate-100 text-slate-700 border-slate-200' : 'bg-[#020b18] text-slate-300 border-slate-800'
+                }`}>
                   <tr>
                     <th className="py-3 px-3 whitespace-nowrap">Testigo / Documento</th>
                     <th className="py-3 px-3 whitespace-nowrap">Partido Avalador</th>
@@ -1982,7 +1691,7 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                     <th className="py-3 px-3 text-right whitespace-nowrap">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="font-medium divide-y divide-slate-800 text-slate-200">
+                <tbody className={`font-medium divide-y ${isWhiteMode ? 'divide-slate-200 text-slate-800' : 'divide-slate-800 text-slate-200'}`}>
                   {filteredTestigos.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="text-center py-10 text-xs text-slate-500">
@@ -1991,23 +1700,16 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                     </tr>
                   ) : (
                     filteredTestigos.map((t) => {
-                      const gps: GpsPingData = testigoGpsPings[t.id] || { 
-                        distanciaMetros: 50, 
-                        estadoGPS: 'DENTRO', 
-                        ultimoPing: 'Hace poco',
-                        bateriaPct: 90,
-                        lat: 4.6097,
-                        lng: -74.0817
-                      };
-                      const isInside = geofenceActive ? (gps.distanciaMetros <= geofenceRadius) : true;
+                      const gps = testigoGpsPings[t.id] || null;
+                      const isInside = gps ? (geofenceActive ? gps.distanciaMetros <= geofenceRadius : true) : false;
 
                       return (
-                        <tr key={t.id} className="transition-colors hover:bg-[#041733]/40">
+                        <tr key={t.id} className={`transition-colors ${isWhiteMode ? 'hover:bg-slate-50' : 'hover:bg-[#041733]/40'}`}>
                           {/* Testigo / CC */}
                           <td className="py-3 px-3">
-                            <div className="font-bold text-white">{t.nombre}</div>
-                            <div className="text-[11px] font-mono text-slate-400">CC {t.cc}</div>
-                            <div className="text-[10px] flex items-center gap-1 mt-0.5 font-semibold text-cyan-400">
+                            <div className={`font-bold ${isWhiteMode ? 'text-slate-900' : 'text-white'}`}>{t.nombre}</div>
+                            <div className={`text-[11px] font-mono ${isWhiteMode ? 'text-slate-600' : 'text-slate-400'}`}>CC {t.cc}</div>
+                            <div className={`text-[10px] flex items-center gap-1 mt-0.5 font-semibold ${isWhiteMode ? 'text-blue-700' : 'text-cyan-400'}`}>
                               <Phone className="w-2.5 h-2.5" />
                               <span>{t.telefono}</span>
                             </div>
@@ -2015,22 +1717,24 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
 
                           {/* Partido */}
                           <td className="py-3 px-3">
-                            <span className="font-bold block text-slate-200">{t.partido}</span>
-                            <span className="text-[10px] text-slate-400">{t.estado}</span>
+                            <span className={`font-bold block ${isWhiteMode ? 'text-slate-800' : 'text-slate-200'}`}>{t.partido}</span>
+                            <span className="text-[10px] text-slate-500">{t.estado}</span>
                           </td>
 
                           {/* Rol */}
                           <td className="py-3 px-3">
-                            <span className="text-[11px] px-2 py-0.5 rounded font-semibold border inline-block bg-[#020712] text-slate-300 border-slate-700">
+                            <span className={`text-[11px] px-2 py-0.5 rounded font-semibold border inline-block ${
+                              isWhiteMode ? 'bg-slate-50 text-slate-700 border-slate-300' : 'bg-[#020712] text-slate-300 border-slate-700'
+                            }`}>
                               {t.rol}
                             </span>
                           </td>
 
                           {/* Puesto & Mesa */}
                           <td className="py-3 px-3">
-                            <div className="font-bold text-xs text-white">{t.puesto}</div>
-                            <div className="text-[11px] font-mono font-bold text-cyan-400">{t.mesa}</div>
-                            <div className="text-[10px] text-slate-400">{t.comuna}</div>
+                            <div className={`font-bold text-xs ${isWhiteMode ? 'text-slate-900' : 'text-white'}`}>{t.puesto}</div>
+                            <div className={`text-[11px] font-mono font-bold ${isWhiteMode ? 'text-blue-700' : 'text-cyan-400'}`}>{t.mesa}</div>
+                            <div className="text-[10px] text-slate-500">{t.comuna}</div>
                           </td>
 
                           {/* Acreditación E-16 */}
@@ -2038,10 +1742,10 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                             <button
                               type="button"
                               onClick={() => handleToggleAcreditacion(t.id)}
-                              className={`px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all cursor-pointer flex items-center gap-1 ${
+                              className={`px-2.5 py-1.5 text-[10px] font-bold rounded-lg border transition-all cursor-pointer flex items-center gap-1 ${
                                 t.acreditacion === 'Formulario E-16 Aprobado'
-                                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900'
-                                  : 'bg-amber-950/60 text-amber-300 border-amber-500/40 hover:bg-amber-900'
+                                  ? isWhiteMode ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900'
+                                  : isWhiteMode ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' : 'bg-amber-950/60 text-amber-300 border-amber-500/40 hover:bg-amber-900'
                               }`}
                               title="Clic para alternar estado de acreditación"
                             >
@@ -2050,30 +1754,30 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                             </button>
                           </td>
 
-                          {/* GPS Ping */}
+                          {/* GPS Telemetry (Honest - No fake coordinates) */}
                           <td className="py-3 px-3">
-                            <div className="flex items-center gap-1.5">
-                              <span className={`px-2 py-0.5 text-[9px] font-bold rounded border font-mono ${
-                                !geofenceActive
-                                  ? 'bg-slate-800 text-slate-400 border-slate-700'
-                                  : isInside
-                                    ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
-                                    : 'bg-rose-950/60 text-rose-300 border-rose-500/40 animate-pulse'
+                            {gps ? (
+                              <>
+                                <span className={`px-2 py-0.5 text-[9px] font-bold rounded border font-mono ${
+                                  !geofenceActive
+                                    ? isWhiteMode ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-slate-800 text-slate-400 border-slate-700'
+                                    : isInside
+                                      ? isWhiteMode ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
+                                      : isWhiteMode ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-rose-950/60 text-rose-300 border-rose-500/40 animate-pulse motion-reduce:animate-none'
+                                }`}>
+                                  {!geofenceActive ? 'Inactivo' : isInside ? `OK (${gps.distanciaMetros}m)` : `FUERA (${gps.distanciaMetros}m)`}
+                                </span>
+                                <div className="text-[9px] font-mono mt-0.5 text-slate-500">
+                                  {gps.ultimoPing} • {gps.bateriaPct}% Bat
+                                </div>
+                              </>
+                            ) : (
+                              <span className={`px-2 py-0.5 text-[10px] font-mono rounded border ${
+                                isWhiteMode ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-slate-800/80 text-slate-400 border-slate-700'
                               }`}>
-                                {!geofenceActive ? 'Inactivo' : isInside ? `OK (${gps.distanciaMetros}m)` : `FUERA (${gps.distanciaMetros}m)`}
+                                Sin reporte GPS
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => handleSimulateWitnessPing(t.id)}
-                                className="p-1 rounded border cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
-                                title="Ping GPS"
-                              >
-                                <RefreshCw className="w-3 h-3" />
-                              </button>
-                            </div>
-                            <div className="text-[9px] font-mono mt-0.5 text-slate-400">
-                              {gps.ultimoPing} • {gps.bateriaPct}% Bat
-                            </div>
+                            )}
                           </td>
 
                           {/* Acciones */}
@@ -2082,8 +1786,9 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                               {/* WhatsApp Contact */}
                               <button
                                 type="button"
+                                aria-label={`Enviar WhatsApp a ${t.nombre}`}
                                 onClick={() => handleOpenWhatsApp(t)}
-                                className="p-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors cursor-pointer shadow-sm"
+                                className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors cursor-pointer shadow-sm"
                                 title="Enviar mensaje de asignación y credencial por WhatsApp"
                               >
                                 <Smartphone className="w-3.5 h-3.5" />
@@ -2092,8 +1797,9 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                               {/* Ver Carnet Digital */}
                               <button
                                 type="button"
+                                aria-label={`Ver carnet E-16 de ${t.nombre}`}
                                 onClick={() => setSelectedWitnessForCard(t)}
-                                className="p-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors cursor-pointer shadow-sm"
+                                className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors cursor-pointer shadow-sm"
                                 title="Ver Carnet Oficial E-16 con QR"
                               >
                                 <QrCode className="w-3.5 h-3.5" />
@@ -2102,8 +1808,11 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                               {/* Editar */}
                               <button
                                 type="button"
+                                aria-label={`Editar testigo ${t.nombre}`}
                                 onClick={() => handleStartEditWitness(t)}
-                                className="p-1.5 rounded-lg border transition-colors cursor-pointer shadow-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700"
+                                className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg border transition-colors cursor-pointer shadow-sm ${
+                                  isWhiteMode ? 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                                }`}
                                 title="Editar Testigo"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -2112,8 +1821,11 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                               {/* Eliminar */}
                               <button
                                 type="button"
+                                aria-label={`Eliminar testigo ${t.nombre}`}
                                 onClick={() => handleDeleteWitness(t.id)}
-                                className="p-1.5 rounded-lg border transition-colors cursor-pointer shadow-sm bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border-slate-700"
+                                className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg border transition-colors cursor-pointer shadow-sm ${
+                                  isWhiteMode ? 'bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border-slate-300' : 'bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border-slate-700'
+                                }`}
                                 title="Eliminar Testigo"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2133,25 +1845,29 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
           {/* TERRITORIAL POLLING STATION COVERAGE SUMMARY */}
           {/* ========================================================================= */}
           <div 
-            className="animate-witness-stagger rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl transition-all bg-[#030d1d] border border-cyan-500/30"
+            className={`animate-witness-stagger rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl transition-all border ${
+              isWhiteMode ? 'bg-white border-slate-200 text-slate-900' : 'bg-[#030d1d] border-cyan-500/30'
+            }`}
             style={{ animationDelay: '0.175s' }}
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3 border-slate-800">
+            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3 ${isWhiteMode ? 'border-slate-200' : 'border-slate-800'}`}>
               <div>
-                <h4 className="text-xs sm:text-sm font-bold flex items-center gap-1.5 uppercase tracking-wider text-white">
-                  <MapPin className="w-4 h-4 text-cyan-400" />
+                <h4 className={`text-xs sm:text-sm font-bold flex items-center gap-1.5 uppercase tracking-wider ${isWhiteMode ? 'text-slate-900' : 'text-white'}`}>
+                  <MapPin className={`w-4 h-4 ${isWhiteMode ? 'text-blue-600' : 'text-cyan-400'}`} />
                   <span>Matriz de cobertura de mesas{activeTerritoryLabel ? ` en ${activeTerritoryLabel}` : ''}</span>
                 </h4>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold px-3 py-1 rounded-xl border text-cyan-300 bg-cyan-950/60 border-cyan-500/40">
+                <span className={`text-[11px] font-bold px-3 py-1 rounded-xl border ${
+                  isWhiteMode ? 'text-blue-700 bg-blue-50 border-blue-200' : 'text-cyan-300 bg-cyan-950/60 border-cyan-500/40'
+                }`}>
                   {puestosTerritorioOpt.length} Puestos • {totalMesasConsignadas} Mesas Totales
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowAddPuestoModal(true)}
-                  className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 active:scale-[0.97] text-white font-bold text-xs rounded-xl shadow-[0_0_12px_rgba(37,99,235,0.3)] hover:shadow-[0_0_18px_rgba(37,99,235,0.45)] hover:-translate-y-0.5 transition-all duration-150 cursor-pointer flex items-center gap-1 will-change-transform"
+                  className="px-3.5 py-2 min-h-[40px] bg-blue-600 hover:bg-blue-500 active:scale-[0.97] text-white font-bold text-xs rounded-xl shadow-[0_0_12px_rgba(37,99,235,0.3)] hover:shadow-[0_0_18px_rgba(37,99,235,0.45)] hover:-translate-y-0.5 transition-all duration-150 cursor-pointer flex items-center gap-1 will-change-transform"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Añadir Puesto</span>
@@ -2161,7 +1877,9 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
               {puestosTerritorioOpt.length === 0 && (
-                <div className="md:col-span-2 lg:col-span-3 rounded-xl border border-dashed p-8 text-center border-slate-700 text-slate-400 bg-[#020712]">
+                <div className={`md:col-span-2 lg:col-span-3 rounded-xl border border-dashed p-8 text-center ${
+                  isWhiteMode ? 'border-slate-300 text-slate-500 bg-slate-50' : 'border-slate-700 text-slate-400 bg-[#020712]'
+                }`}>
                   No hay puestos ni mesas oficiales cargados para esta campaña.
                 </div>
               )}
@@ -2175,36 +1893,42 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                     key={idx} 
                     onClick={() => setWitnessPuestoFilter(isSelected ? 'Todos' : pst.nombre)}
                     className={`p-3.5 rounded-xl border transition-all cursor-pointer space-y-2 shadow-sm ${
-                      isSelected 
-                        ? 'bg-cyan-950/60 border-cyan-400 ring-2 ring-cyan-500/30 text-white'
-                        : 'bg-[#020b18]/80 hover:bg-[#041733]/60 border-slate-800'
+                      isWhiteMode
+                        ? isSelected
+                          ? 'bg-blue-50 border-blue-500 ring-2 ring-blue-500/30 text-slate-900'
+                          : 'bg-slate-50 hover:bg-white border-slate-200 text-slate-900'
+                        : isSelected 
+                          ? 'bg-cyan-950/60 border-cyan-400 ring-2 ring-cyan-500/30 text-white'
+                          : 'bg-[#020b18]/80 hover:bg-[#041733]/60 border-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-bold truncate max-w-[200px] text-white" title={pst.nombre}>
+                      <span className={`font-bold truncate max-w-[200px] ${isWhiteMode ? 'text-slate-900' : 'text-white'}`} title={pst.nombre}>
                         {pst.nombre}
                       </span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 font-bold bg-[#020712] text-slate-300 border-slate-700">
+                      <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 font-bold ${
+                        isWhiteMode ? 'bg-white text-slate-700 border-slate-300' : 'bg-[#020712] text-slate-300 border-slate-700'
+                      }`}>
                         {pst.mesas} Mesas
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-400">{pst.comuna}</div>
+                    <div className={`text-[11px] ${isWhiteMode ? 'text-slate-600' : 'text-slate-400'}`}>{pst.comuna}</div>
                     
-                    <div className="w-full h-1.5 rounded-full overflow-hidden bg-slate-800">
+                    <div className={`w-full h-1.5 rounded-full overflow-hidden ${isWhiteMode ? 'bg-slate-200' : 'bg-slate-800'}`}>
                       <div 
                         className={`h-full rounded-full transition-all ${
                           testigosEnPuesto.length >= pst.mesas ? 'bg-emerald-500' : 'bg-amber-500'
                         }`}
-                        style={{ width: `${Math.min(100, (testigosEnPuesto.length / pst.mesas) * 100)}%` }}
+                        style={{ width: `${Math.min(100, (testigosEnPuesto.length / Math.max(1, pst.mesas)) * 100)}%` }}
                       />
                     </div>
 
                     <div className="pt-1 flex items-center justify-between text-[10px]">
-                      <span className="font-medium text-slate-400">
-                        Testigos: <strong className="text-cyan-400">{testigosEnPuesto.length}</strong>
+                      <span className={`font-medium ${isWhiteMode ? 'text-slate-600' : 'text-slate-400'}`}>
+                        Testigos: <strong className={isWhiteMode ? 'text-blue-700' : 'text-cyan-400'}>{testigosEnPuesto.length}</strong>
                       </span>
                       <span className={`font-bold ${
-                        isCovered ? 'text-emerald-400' : 'text-amber-400'
+                        isCovered ? (isWhiteMode ? 'text-emerald-700' : 'text-emerald-400') : (isWhiteMode ? 'text-amber-700' : 'text-amber-400')
                       }`}>
                         {isCovered ? 'Cubierto ✅' : 'Pendiente Asignar ⚠️'}
                       </span>
@@ -2236,8 +1960,9 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="Cerrar formulario de puesto"
                 onClick={() => setShowAddPuestoModal(false)}
-                className={`p-1 rounded-lg transition-colors ${
+                className={`p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg transition-colors ${
                   isWhiteMode ? 'hover:bg-slate-100 text-slate-400 hover:text-slate-700' : 'hover:bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -2509,8 +2234,9 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="Cerrar formulario E-16"
                 onClick={() => setShowE16Modal(false)}
-                className={`p-1 rounded-lg transition-colors ${
+                className={`p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg transition-colors ${
                   isWhiteMode ? 'hover:bg-slate-100 text-slate-400 hover:text-slate-700' : 'hover:bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -2620,8 +2346,9 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="Cerrar importación masiva"
                 onClick={() => setShowImportModal(false)}
-                className={`p-1 rounded-lg transition-colors ${
+                className={`p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg transition-colors ${
                   isWhiteMode ? 'hover:bg-slate-100 text-slate-400 hover:text-slate-700' : 'hover:bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -2691,8 +2418,9 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="Cerrar alertas de cerco GPS"
                 onClick={() => setShowAlertsModal(false)}
-                className={`p-1 rounded-lg transition-colors ${
+                className={`p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg transition-colors ${
                   isWhiteMode ? 'hover:bg-slate-100 text-slate-400 hover:text-slate-700' : 'hover:bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >

@@ -174,10 +174,10 @@ export const CampaignProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           .select('presupuesto_total')
           .eq('id', campaignId)
           .maybeSingle(),
-        validClientId ? countTable('leaders',   'client_id', validClientId) : Promise.resolve(0),
-        validClientId ? countTable('voters',    'client_id', validClientId) : Promise.resolve(0),
-        validClientId ? countTable('witnesses', 'client_id', validClientId) : Promise.resolve(0),
-        validClientId ? countTable('jurors',    'client_id', validClientId) : Promise.resolve(0),
+        campaignId ? countTable('leaders',   'campaign_id', campaignId) : (validClientId ? countTable('leaders',   'client_id', validClientId) : Promise.resolve(0)),
+        campaignId ? countTable('voters',    'campaign_id', campaignId) : (validClientId ? countTable('voters',    'client_id', validClientId) : Promise.resolve(0)),
+        campaignId ? countTable('witnesses', 'campaign_id', campaignId) : (validClientId ? countTable('witnesses', 'client_id', validClientId) : Promise.resolve(0)),
+        campaignId ? countTable('jurors',    'campaign_id', campaignId) : (validClientId ? countTable('jurors',    'client_id', validClientId) : Promise.resolve(0)),
       ]);
 
       let executed = 0;
@@ -239,19 +239,19 @@ export const CampaignProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }, refresh)
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'leaders',
-        filter: `client_id=eq.${clientId}`
+        filter: `campaign_id=eq.${campaignId}`
       }, refresh)
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'voters',
-        filter: `client_id=eq.${clientId}`
+        filter: `campaign_id=eq.${campaignId}`
       }, refresh)
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'witnesses',
-        filter: `client_id=eq.${clientId}`
+        filter: `campaign_id=eq.${campaignId}`
       }, refresh)
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'jurors',
-        filter: `client_id=eq.${clientId}`
+        filter: `campaign_id=eq.${campaignId}`
       }, refresh)
       .subscribe();
 
@@ -337,8 +337,8 @@ export const CampaignProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           dbError = result.error;
         }
 
-        // 3. Fallback to latest campaign if still no rows
-        if (!rows?.length) {
+        // 3. Fallback to latest campaign only when user has no tenant or campaign ID assigned yet
+        if (!rows?.length && !profileClientId && !profileCampaignId) {
           const result = await supabase.from('campaigns').select(
             'id, nombre, candidato_nombre, cargo_postulacion, departamento, municipio, circunscripcion, client_id, descripcion, presupuesto_total, estado'
           ).order('updated_at', { ascending: false }).limit(1);

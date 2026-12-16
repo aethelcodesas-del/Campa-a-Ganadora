@@ -121,9 +121,9 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onSelectVi
 
   // API Keys state
   const [showGeminiKey, setShowGeminiKey] = useState(false);
-  const [geminiApiKey, setGeminiApiKey] = useState('AIzaSyD-73918239102938102938109238');
-  const [whatsappApiKey, setWhatsappApiKey] = useState('WA_PRO_LIVE_992182019203910293');
-  const [mapsApiKey, setMapsApiKey] = useState('AIzaSyB-8837192837129837129837129');
+  const [geminiApiKey, setGeminiApiKey] = useState('');
+  const [whatsappApiKey, setWhatsappApiKey] = useState('');
+  const [mapsApiKey, setMapsApiKey] = useState('');
 
   const handleSave = () => {
     setSaveSuccess(true);
@@ -782,6 +782,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onSelectVi
                   type={showGeminiKey ? "text" : "password"}
                   value={geminiApiKey}
                   onChange={(e) => setGeminiApiKey(e.target.value)}
+                  placeholder="Configurada en servidor (GEMINI_API_KEY)"
                   className="w-full bg-[#030b19] border border-cyan-500/30 rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 font-mono"
                 />
                 <button

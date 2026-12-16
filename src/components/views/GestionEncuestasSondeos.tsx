@@ -51,6 +51,12 @@ import {
 import { ViewMode } from '../../types';
 import type { AuthUser } from '../../types';
 import { supabase } from '../../lib/supabaseClient';
+import {
+  safeProgressPct,
+  computeCochranSampleSize,
+  aggregateSurveyResponsesSummary,
+  resolveClientAndCampaignIds,
+} from '../../../shared/adminModuleContracts.mjs';
 
 export interface SurveyQuestion {
   id: string;
@@ -232,23 +238,10 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
 
   // Calculator State
   const [calcUniverse, setCalcUniverse] = useState<number | ''>('');
-  const [calcConfidence, setCalcConfidence] = useState<number | ''>('');
-  const [calcMargin, setCalcMargin] = useState<number | ''>('');
+  const [calcConfidence, setCalcConfidence] = useState<number | ''>(95);
+  const [calcMargin, setCalcMargin] = useState<number | ''>(5);
 
-  const calculateSampleSize = () => {
-    if (!calcUniverse || !calcConfidence || !calcMargin) return null;
-    const Z = calcConfidence === 99 ? 2.576 : calcConfidence === 90 ? 1.645 : 1.96;
-    const p = 0.5;
-    const q = 1 - p;
-    const e = calcMargin / 100;
-    const N = calcUniverse;
-
-    const n0 = (Z * Z * p * q) / (e * e);
-    const n = n0 / (1 + (n0 - 1) / N);
-    return Math.round(n);
-  };
-
-  const calculatedSample = calculateSampleSize();
+  const calculatedSample = computeCochranSampleSize(calcUniverse, calcConfidence, calcMargin);
 
   // New Survey Form State
   const [newTitle, setNewTitle] = useState('');
@@ -311,13 +304,34 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
   });
 
   const resolveActiveCampaignId = async () => {
-    const rememberedCampaignId = localStorage.getItem('active_campaign_id');
-    if (rememberedCampaignId) return rememberedCampaignId;
-    if (!authUser?.clientId) return null;
+    const { data: sessionData } = await supabase.auth.getSession();
+    let userId = sessionData.session?.user?.id;
+    if (!userId) {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      userId = refreshed.session?.user?.id;
+    }
+    let profileClientId: string | null = null;
+    let profileCampaignId: string | null = null;
+    if (userId) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('client_id,campaign_id')
+        .eq('id', userId)
+        .maybeSingle();
+      profileClientId = profile?.client_id ? String(profile.client_id) : null;
+      profileCampaignId = profile?.campaign_id ? String(profile.campaign_id) : null;
+    }
+    const resolved = resolveClientAndCampaignIds({
+      profileClientId: profileClientId || authUser?.clientId || null,
+      profileCampaignId: profileCampaignId || authUser?.campaignId || null,
+      rememberedCampaignId: localStorage.getItem('active_campaign_id'),
+    });
+    if (resolved.campaignId) return resolved.campaignId;
+    if (!resolved.clientId) return null;
     const { data, error } = await supabase
       .from('campaigns')
       .select('id')
-      .eq('client_id', authUser.clientId)
+      .eq('client_id', resolved.clientId)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -418,42 +432,48 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
     setNewQuestionText('');
   };
 
-  const handleGenerateQuestionsWithAI = () => {
+  const handleGenerateQuestionsWithAI = async () => {
+    if (!activeCampaignId) {
+      setRealDataError('Debes tener una campaña activa vinculada para generar preguntas con Gemini IA.');
+      return;
+    }
     setAiGenerating(true);
-    setTimeout(() => {
-      const generated: SurveyQuestion[] = [
-        {
-          id: `ai-1-${Date.now()}`,
-          text: 'En una escala de 1 a 5, ¿cómo evalúa la gestión actual del municipio en materia de seguridad ciudadana?',
-          type: 'likert',
-          options: ['1 - Pésima', '2 - Mala', '3 - Regular', '4 - Buena', '5 - Excelente', 'No Sabe'],
-          required: true
+    setRealDataError('');
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token || '';
+      if (!token) {
+        throw new Error('Sesión expirada. Vuelve a iniciar sesión.');
+      }
+      const res = await fetch('/api/strategic/survey-questions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
         },
-        {
-          id: `ai-2-${Date.now()}`,
-          text: '¿Cuál considera usted que es el principal problema que debe resolver el próximo Alcalde?',
-          type: 'multiple_choice',
-          options: ['Inseguridad y Atracos', 'Desempleo y Pobreza', 'Movilidad y Malla Vial', 'Corrupción Política', 'Salud y Salud Mental'],
-          required: true
-        },
-        {
-          id: `ai-3-${Date.now()}`,
-          text: 'Si las elecciones fueran hoy, ¿por cuál candidato a la Alcaldía votaría?',
-          type: 'candidate_matrix',
-          options: ['Nuestro Candidato (Campaña Ganadora)', 'Candidato Oposición A', 'Candidato Oposición B', 'Voto en Blanco', 'Indeciso'],
-          required: true
-        },
-        {
-          id: `ai-4-${Date.now()}`,
-          text: '¿Qué opinión o percepción de imagen tiene sobre Nuestro Candidato?',
-          type: 'multiple_choice',
-          options: ['Muy Favorable', 'Favorable', 'Desfavorable', 'Muy Desfavorable', 'No lo Conoce'],
-          required: true
-        }
-      ];
-      setNewQuestions([...newQuestions, ...generated]);
+        body: JSON.stringify({
+          campaignId: activeCampaignId,
+          title: newTitle.trim(),
+          studyType: newType,
+          methodology: newMethodology,
+          location: newLocation.trim(),
+          objective: aiObjective.trim(),
+        }),
+      });
+      const jsonRes = await res.json();
+      if (!res.ok || jsonRes.status !== 'ok' || !Array.isArray(jsonRes.questions)) {
+        const hint = Array.isArray(jsonRes.next_actions) && jsonRes.next_actions[0] ? ` (${jsonRes.next_actions[0]})` : '';
+        throw new Error(`${jsonRes.error || 'No fue posible generar preguntas con IA.'}${hint}`);
+      }
+      setNewQuestions((prev) => [...prev, ...jsonRes.questions]);
+      showToast(jsonRes.summary || `${jsonRes.questions.length} preguntas generadas con Gemini IA.`, 'success');
+    } catch (error: any) {
+      const msg = error?.message || 'Error al generar preguntas con Gemini IA.';
+      setRealDataError(msg);
+      showToast(msg, 'error');
+    } finally {
       setAiGenerating(false);
-    }, 1200);
+    }
   };
 
   const handleAddPollsterSubmit = async (e: React.FormEvent) => {
@@ -523,24 +543,37 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
       setRealDataError('Completa los datos obligatorios de la encuesta antes de guardarla.');
       return;
     }
-    if (!calcConfidence || !calcMargin) {
-      setRealDataError('Define el nivel de confianza y el margen de error en la Calculadora Muestral.');
-      return;
-    }
     if (!activeCampaignId) return setRealDataError('Debe crear o seleccionar una campaña antes de registrar encuestas.');
+    const confidenceVal = Number(calcConfidence) || 95;
+    const marginVal = Number(calcMargin) || 5;
     setSavingRealData(true);
     setRealDataError('');
     const year = new Date().getFullYear();
     const code = `ENC-${year}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+    const startDate = new Date().toISOString().split('T')[0];
+    const endDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
     const { error } = await supabase.from('surveys').insert({
       campaign_id: activeCampaignId,
+      code,
       titulo: newTitle.trim(),
+      title: newTitle.trim(),
+      study_type: newType,
+      methodology: newMethodology,
+      location: newLocation.trim(),
       descripcion: [newType, newMethodology, newLocation.trim()].filter(Boolean).join(' | ') || null,
       estado: 'BORRADOR',
+      status: 'Borrador',
       muestra_objetivo: Number(newTargetSample) || 200,
+      target_sample: Number(newTargetSample) || 200,
+      margin_error: marginVal,
+      confidence_level: confidenceVal,
       preguntas: newQuestions,
-      fecha_inicio: new Date().toISOString().split('T')[0],
-      fecha_fin: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0]
+      questions: newQuestions,
+      questions_count: newQuestions.length,
+      fecha_inicio: startDate,
+      fecha_fin: endDate,
+      start_date: startDate,
+      end_date: endDate,
     });
     setSavingRealData(false);
     if (error) return setRealDataError(error.message);
@@ -549,6 +582,7 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
     setNewMethodology('');
     setNewTargetSample('');
     setNewLocation('');
+    setAiObjective('');
     setNewQuestions([]);
     setActiveSubTab('estudios');
     await loadRealSurveyData();
@@ -625,6 +659,9 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
   const averageResponseSeconds = filteredResponses.length
     ? Math.round(filteredResponses.reduce((sum, response) => sum + Number(response.duration_seconds || 0), 0) / filteredResponses.length)
     : 0;
+  const accreditedPollsters = pollsters.filter(p => Boolean(p.accreditationCode && p.accreditationCode.trim())).length;
+  const accreditationPct = pollsters.length ? Math.round((accreditedPollsters / pollsters.length) * 100) : 0;
+  const consentPct = filteredResponses.length ? Math.round((consentedResponses / filteredResponses.length) * 100) : 0;
 
   return (
     <div className="gestion-encuestas-sondeos-view space-y-6">
@@ -656,38 +693,41 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2 w-full lg:w-auto">
             <button
               type="button"
               onClick={openPollsterRegistration}
               disabled={savingRealData}
-              className="flex items-center justify-center gap-1.5 sm:gap-2 w-full sm:w-auto px-3 sm:px-4 py-2 sm:py-2.5 bg-emerald-500 hover:bg-emerald-400 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.96] disabled:opacity-50 text-slate-950 font-black text-[11px] sm:text-xs rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.25)] hover:shadow-[0_0_22px_rgba(16,185,129,0.45)] transition-all duration-200 cursor-pointer will-change-transform"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 w-full lg:w-auto min-h-[44px] px-3 sm:px-4 py-2 sm:py-2.5 bg-emerald-500 hover:bg-emerald-400 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.96] disabled:opacity-50 text-slate-950 font-black text-xs rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.25)] hover:shadow-[0_0_22px_rgba(16,185,129,0.45)] transition-all duration-200 cursor-pointer will-change-transform"
             >
-              <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <UserPlus className="w-4 h-4 shrink-0" />
               <span>+ Registrar Encuestador</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveSubTab('crear')}
-              className="flex items-center justify-center gap-1.5 sm:gap-2 w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-2.5 bg-[#0a2342] hover:bg-cyan-500/20 hover:border-cyan-400/50 hover:-translate-y-0.5 active:scale-[0.97] border border-cyan-500/40 text-cyan-200 font-bold text-[11px] sm:text-xs rounded-xl transition-all duration-150 cursor-pointer will-change-transform"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 w-full lg:w-auto min-h-[44px] px-3 sm:px-3.5 py-2 sm:py-2.5 bg-[#0a2342] hover:bg-cyan-500/20 hover:border-cyan-400/50 hover:-translate-y-0.5 active:scale-[0.97] border border-cyan-500/40 text-cyan-200 font-bold text-xs rounded-xl transition-all duration-150 cursor-pointer will-change-transform"
             >
-              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400" />
+              <Plus className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>Nueva Encuesta</span>
             </button>
 
             <button
+              type="button"
               onClick={() => void loadRealSurveyData()}
-              className="group flex items-center justify-center gap-1.5 sm:gap-2 w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-2.5 bg-[#0a2342] hover:bg-cyan-500/20 hover:border-cyan-400/50 hover:-translate-y-0.5 active:scale-[0.97] border border-cyan-500/40 text-cyan-200 font-bold text-[11px] sm:text-xs rounded-xl transition-all duration-150 cursor-pointer will-change-transform"
+              className="group flex items-center justify-center gap-1.5 sm:gap-2 w-full lg:w-auto min-h-[44px] px-3 sm:px-3.5 py-2 sm:py-2.5 bg-[#0a2342] hover:bg-cyan-500/20 hover:border-cyan-400/50 hover:-translate-y-0.5 active:scale-[0.97] border border-cyan-500/40 text-cyan-200 font-bold text-xs rounded-xl transition-all duration-150 cursor-pointer will-change-transform"
             >
-              <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400 group-hover:rotate-180 transition-transform duration-500 ${realDataLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 text-cyan-400 group-hover:rotate-180 transition-transform duration-500 shrink-0 ${realDataLoading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
               <span>Sincronizar</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveSubTab('georreferenciacion')}
-              className="flex items-center justify-center gap-1.5 sm:gap-2 w-full sm:w-auto px-3 sm:px-3.5 py-2 sm:py-2.5 bg-[#0a2342] hover:bg-cyan-500/20 hover:border-cyan-400/50 hover:-translate-y-0.5 active:scale-[0.97] border border-cyan-500/40 text-cyan-200 font-bold text-[11px] sm:text-xs rounded-xl transition-all duration-150 cursor-pointer will-change-transform"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 w-full lg:w-auto min-h-[44px] px-3 sm:px-3.5 py-2 sm:py-2.5 bg-[#0a2342] hover:bg-cyan-500/20 hover:border-cyan-400/50 hover:-translate-y-0.5 active:scale-[0.97] border border-cyan-500/40 text-cyan-200 font-bold text-xs rounded-xl transition-all duration-150 cursor-pointer will-change-transform"
             >
-              <Crosshair className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
+              <Crosshair className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>Mapa GPS en Vivo</span>
             </button>
           </div>
@@ -710,7 +750,9 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
             <span className="text-[9px] sm:text-[10px] text-cyan-300/80 group-hover:text-cyan-300 font-bold uppercase tracking-wider block transition-colors">Encuestadores Registrados</span>
             <div className="text-base sm:text-xl font-black text-cyan-300 mt-1 flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <span>{pollsters.length}</span>
-              <span className="text-[9px] sm:text-[10px] text-emerald-400 font-normal">100% CNE</span>
+              <span className="text-[9px] sm:text-[10px] text-emerald-400 font-normal">
+                {pollsters.length > 0 ? `${accreditationPct}% CNE (${accreditedPollsters})` : 'Sin registro'}
+              </span>
             </div>
           </div>
 
@@ -726,15 +768,21 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
             <span className="text-[9px] sm:text-[10px] text-cyan-300/80 group-hover:text-cyan-300 font-bold uppercase tracking-wider block transition-colors">Margen Error Prom.</span>
             <div className="text-base sm:text-xl font-black text-amber-300 mt-1 flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <span>{studies.length ? `± ${averageMargin.toFixed(1)}%` : '—'}</span>
-              <span className="text-[9px] sm:text-[10px] text-slate-400 font-normal">Conf. 95%</span>
+              <span className="text-[9px] sm:text-[10px] text-slate-400 font-normal">
+                {studies.length ? `Conf. ${Math.round(studies.reduce((s, st) => s + (st.confidenceLevel || 95), 0) / studies.length)}%` : 'Sin muestra'}
+              </span>
             </div>
           </div>
 
           <div className="encuestas-kpi-card group cursor-default bg-[#081d38] hover:bg-[#0b2548] border border-cyan-500/20 hover:border-indigo-500/40 rounded-xl p-2.5 sm:p-3 col-span-2 sm:col-span-1 lg:col-span-1 shadow-sm hover:shadow-[0_0_20px_rgba(99,102,241,0.12)]">
-            <span className="text-[9px] sm:text-[10px] text-cyan-300/80 group-hover:text-cyan-300 font-bold uppercase tracking-wider block transition-colors">Auditoría IA Muestral</span>
+            <span className="text-[9px] sm:text-[10px] text-cyan-300/80 group-hover:text-cyan-300 font-bold uppercase tracking-wider block transition-colors">Auditoría Muestral</span>
             <div className="text-base sm:text-xl font-black text-emerald-300 mt-1 flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span>—</span>
-              <span className="text-[9px] sm:text-[10px] text-slate-400 font-normal">Sin auditoría real</span>
+              <span>{filteredResponses.length > 0 ? `${consentPct}%` : '0%'}</span>
+              <span className="text-[9px] sm:text-[10px] text-slate-300 font-normal">
+                {filteredResponses.length > 0
+                  ? `${consentedResponses}/${filteredResponses.length} con consentimiento · ${geolocatedResponses} GPS`
+                  : '0 respuestas en campo'}
+              </span>
             </div>
           </div>
         </div>
@@ -862,7 +910,7 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
                 disabled={aiAuditRunning}
                 className="px-3.5 py-2 bg-gradient-to-r from-purple-600/30 to-indigo-600/30 border border-purple-400/40 hover:border-purple-400 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.97] rounded-xl text-xs font-bold text-purple-200 flex items-center gap-2 cursor-pointer shadow-[0_0_12px_rgba(168,85,247,0.2)] hover:shadow-[0_0_18px_rgba(168,85,247,0.35)] transition-all duration-200 will-change-transform"
               >
-                <Bot className="w-4 h-4 text-purple-300 animate-pulse" />
+                <Bot className="w-4 h-4 text-purple-300 animate-pulse motion-reduce:animate-none" />
                 <span>{aiAuditRunning ? 'Analizando con IA...' : 'Auditoría de Calidad IA'}</span>
               </button>
 
@@ -892,7 +940,12 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
                   <Sparkles className="w-4 h-4 text-purple-400" />
                   <span>Informe de Auditoría Anti-Fraude Asistido por IA</span>
                 </span>
-                <button onClick={() => setAiAuditResult(null)} className="text-slate-400 hover:text-white cursor-pointer">
+                <button
+                  type="button"
+                  aria-label="Cerrar informe de auditoría IA"
+                  onClick={() => setAiAuditResult(null)}
+                  className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+                >
                   ✕
                 </button>
               </div>
@@ -905,7 +958,7 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
           {/* Studies Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredStudies.map((study) => {
-              const progress = Math.min(100, Math.round((study.completedSample / study.targetSample) * 100));
+              const progress = safeProgressPct(study.completedSample, study.targetSample);
               const assignedPollstersCount = pollsters.filter(p => p.surveyId === study.id).length;
               
               return (
@@ -930,7 +983,7 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
 
                     <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase shrink-0 ${
                       study.status === 'En Campo' 
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 animate-pulse'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 animate-pulse motion-reduce:animate-none'
                         : study.status === 'Finalizado'
                         ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
                         : study.status === 'En Auditoría'
@@ -978,41 +1031,45 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
                   </div>
 
                   {/* Footer Actions */}
-                  <div className="pt-3 border-t border-cyan-500/15 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                      <Calendar className="w-3 h-3 text-cyan-400" />
+                  <div className="pt-3 border-t border-cyan-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <Calendar className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                       <span>{study.startDate} al {study.endDate}</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                       <button
+                        type="button"
                         onClick={() => {
                           setSurveyFilter(study.id);
                           setActiveSubTab('encuestadores');
                         }}
-                        className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
+                        className="flex-1 sm:flex-none min-h-[44px] px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        <Users className="w-3.5 h-3.5 text-emerald-400" />
+                        <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                         <span>Ver Encuestadores</span>
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => {
                           setSelectedStudy(study);
                           setShowResultsModal(true);
                         }}
-                        className="px-3 py-1.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                        className="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-3.5 h-3.5 shrink-0" />
                         <span>Resultados</span>
                       </button>
                       
                       <button
+                        type="button"
+                        aria-label={`Eliminar encuesta ${study.code}`}
                         onClick={() => handleDeleteSurvey(study.id, study.code)}
-                        className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ml-1"
+                        className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0"
                         title="Eliminar Encuesta"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -1040,9 +1097,9 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
               <button
                 type="button"
                 onClick={openPollsterRegistration}
-                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center gap-2"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
               >
-                <UserPlus className="w-4 h-4" />
+                <UserPlus className="w-4 h-4 shrink-0" />
                 <span>+ Registrar Nuevo Encuestador</span>
               </button>
             </div>
@@ -1082,7 +1139,7 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
           {/* Pollsters Grid Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredPollsters.map((pollster) => {
-              const progress = Math.min(100, Math.round((pollster.completedCount / pollster.dailyGoal) * 100));
+              const progress = safeProgressPct(pollster.completedCount, pollster.dailyGoal);
 
               return (
                 <div 
@@ -1178,23 +1235,26 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
 
                     <div className="flex items-center gap-1">
                       <button
+                        type="button"
                         disabled={pollster.gpsCoordinates.lat === 0 || pollster.gpsCoordinates.lng === 0}
                         onClick={() => {
                           setActiveGpsPollster(pollster);
                           setActiveSubTab('georreferenciacion');
                         }}
-                        className="px-2.5 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 disabled:bg-slate-700/30 disabled:text-slate-500 disabled:border-slate-600/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                        className="px-2.5 py-2 min-h-[44px] bg-emerald-500/20 hover:bg-emerald-500/30 disabled:bg-slate-700/30 disabled:text-slate-500 disabled:border-slate-600/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
                       >
-                        <Crosshair className="w-3.5 h-3.5" />
+                        <Crosshair className="w-3.5 h-3.5 shrink-0" />
                         <span>{pollster.gpsCoordinates.lat !== 0 && pollster.gpsCoordinates.lng !== 0 ? 'Ver GPS' : 'Sin ubicación'}</span>
                       </button>
 
                       <button
+                        type="button"
+                        aria-label={`Eliminar encuestador ${pollster.name}`}
                         onClick={() => handleDeletePollster(pollster.id, pollster.name)}
-                        className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg cursor-pointer"
+                        className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg cursor-pointer"
                         title="Eliminar encuestador"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -1245,7 +1305,7 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
               {/* Map Top Overlay Controls */}
               <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 bg-[#05162a]/95 backdrop-blur border border-cyan-500/30 p-2.5 rounded-xl mb-3">
                 <div className="flex items-center gap-2 text-xs text-slate-200">
-                  <Compass className="w-4 h-4 text-cyan-400 animate-spin" style={{ animationDuration: '10s' }} />
+                  <Compass className="w-4 h-4 text-cyan-400 animate-spin motion-reduce:animate-none" style={{ animationDuration: '10s' }} />
                   <span className="font-bold text-white">Geoportal Territorial CNE</span>
                   <span className={`px-2 py-0.5 rounded text-[10px] font-mono ${hasGpsReports ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700/70 text-slate-300'}`}>
                     {hasGpsReports ? 'Reportes GPS recibidos' : 'Sin reportes GPS'}
@@ -1461,7 +1521,7 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
       {/* SUB-TAB 4: DESIGNER WITH AI */}
       {activeSubTab === 'crear' && (
         <div className="bg-[#05162a] border border-cyan-500/30 rounded-2xl p-6 text-slate-100 shadow-xl space-y-6">
-          <div className="border-b border-cyan-500/20 pb-4 flex items-center justify-between">
+          <div className="border-b border-cyan-500/20 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-lg font-bold text-white flex items-center gap-2">
                 <Sliders className="w-5 h-5 text-cyan-400" />
@@ -1470,16 +1530,27 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
             </div>
             
             <button
-              onClick={handleGenerateQuestionsWithAI}
+              type="button"
+              onClick={() => void handleGenerateQuestionsWithAI()}
               disabled={aiGenerating}
-              className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center gap-2"
+              className="px-4 py-2 min-h-[44px] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center gap-2"
             >
-              <Bot className="w-4 h-4 animate-spin" style={{ animationDuration: aiGenerating ? '2s' : '0s' }} />
-              <span>{aiGenerating ? 'Generando Cuestionario...' : 'Generar Preguntas con IA'}</span>
+              <Bot className={`w-4 h-4 ${aiGenerating ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+              <span>{aiGenerating ? 'Generando con Gemini IA...' : 'Generar Preguntas con IA'}</span>
             </button>
           </div>
 
           <form onSubmit={handleCreateSurvey} className="space-y-6">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-purple-300 block">Objetivo de investigación para asistencia Gemini IA (Opcional)</label>
+              <input
+                type="text"
+                placeholder="Ej: Medir percepción sobre seguridad rural, vías terciarias e intención de voto neutral"
+                value={aiObjective}
+                onChange={(e) => setAiObjective(e.target.value)}
+                className="w-full bg-[#081d38] border border-purple-500/30 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-purple-400"
+              />
+            </div>
             
             {/* General Parameters */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1616,39 +1687,39 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
               </div>
 
               {/* Add Custom Question Row */}
-              <div className="flex items-center gap-2 pt-2">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2">
                 <input
                   type="text"
                   placeholder="Escriba el enunciado de una nueva pregunta para el estudio..."
                   value={newQuestionText}
                   onChange={(e) => setNewQuestionText(e.target.value)}
-                  className="flex-1 bg-[#081d38] border border-cyan-500/30 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400"
+                  className="w-full sm:flex-1 min-h-[44px] bg-[#081d38] border border-cyan-500/30 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400"
                 />
                 <button
                   type="button"
                   onClick={handleAddQuestion}
-                  className="px-4 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 font-bold text-xs rounded-xl cursor-pointer flex items-center gap-1.5"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 font-bold text-xs rounded-xl cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-4 h-4 shrink-0" />
                   <span>Agregar Pregunta</span>
                 </button>
               </div>
             </div>
 
             {/* Actions */}
-            <div className="pt-4 border-t border-cyan-500/20 flex items-center justify-end gap-3">
+            <div className="pt-4 border-t border-cyan-500/20 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setActiveSubTab('estudios')}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl cursor-pointer flex items-center justify-center"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-6 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg cursor-pointer flex items-center gap-2"
+                className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg cursor-pointer flex items-center justify-center gap-2"
               >
-                <CheckCircle2 className="w-4 h-4" />
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Guardar Encuesta en Borrador</span>
               </button>
             </div>
@@ -1801,7 +1872,7 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
                 <UserPlus className="w-5 h-5 text-emerald-400" />
                 <span>Registrar Nuevo Encuestador de Campo</span>
               </h3>
-              <button onClick={() => setShowAddPollsterModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button type="button" aria-label="Cerrar registro de encuestador" onClick={() => setShowAddPollsterModal(false)} className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer">
                 ✕
               </button>
             </div>
@@ -1962,7 +2033,7 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
               <span className="text-[10px] text-cyan-300 font-extrabold uppercase tracking-widest">
                 CNE - Acreditación Oficial
               </span>
-              <button onClick={() => setShowAccreditationModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button type="button" aria-label="Cerrar carnet CNE" onClick={() => setShowAccreditationModal(false)} className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer">
                 ✕
               </button>
             </div>
@@ -2030,39 +2101,51 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
                 <h3 className="text-base font-bold text-white">{selectedStudy.title}</h3>
               </div>
               <button
+                type="button"
+                aria-label="Cerrar modal de resultados"
                 onClick={() => setShowResultsModal(false)}
-                className="text-slate-400 hover:text-white text-xs font-bold cursor-pointer"
+                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white text-xs font-bold cursor-pointer"
               >
                 ✕ Cerrar
               </button>
             </div>
 
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 bg-[#081d38] p-3 rounded-xl">
-                <div>Metodología: <span className="font-bold text-white">{selectedStudy.methodology}</span></div>
-                <div>Lugar: <span className="font-bold text-white">{selectedStudy.location}</span></div>
-                <div>Muestra: <span className="font-bold text-cyan-300">{selectedStudy.completedSample} de {selectedStudy.targetSample}</span></div>
-                <div>Margen Error: <span className="font-bold text-amber-300">±{selectedStudy.marginOfError}%</span></div>
-              </div>
+            {(() => {
+              const studyResponses = surveyResponses.filter(
+                (r) => String(r.survey_id) === selectedStudy.id
+              );
+              const agg = aggregateSurveyResponsesSummary(studyResponses);
+              return (
+                <div className="space-y-3 text-xs">
+                  <div className="grid grid-cols-2 gap-2 bg-[#081d38] p-3 rounded-xl">
+                    <div>Metodología: <span className="font-bold text-white">{selectedStudy.methodology || 'Sin especificar'}</span></div>
+                    <div>Lugar: <span className="font-bold text-white">{selectedStudy.location || 'Sin especificar'}</span></div>
+                    <div>Muestra Real / Obj: <span className="font-bold text-cyan-300">{agg.totalResponses} de {selectedStudy.targetSample}</span></div>
+                    <div>Margen Error: <span className="font-bold text-amber-300">±{selectedStudy.marginOfError}%</span></div>
+                  </div>
 
-              <div className="bg-[#081d38] p-4 rounded-xl space-y-2">
-                <span className="font-bold text-cyan-300">Resumen de Pregunta Principal (Intención de Voto):</span>
-                <div className="space-y-1.5 pt-2">
-                  <div className="flex justify-between">
-                    <span>Nuestro Candidato:</span>
-                    <span className="font-bold text-emerald-400">38.5%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Segundo Lugar:</span>
-                    <span className="font-bold text-blue-300">27.2%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Indecisos:</span>
-                    <span className="font-bold text-amber-300">11.5%</span>
+                  <div className="bg-[#081d38] p-4 rounded-xl space-y-2">
+                    <span className="font-bold text-cyan-300">Conteo Real de Respuestas Recibidas:</span>
+                    {agg.totalResponses === 0 || agg.breakdown.length === 0 ? (
+                      <p className="text-slate-400 text-xs pt-1">
+                        Aún no existen respuestas reales registradas para este estudio ({agg.totalResponses} recibidas, {agg.consentedCount} con consentimiento).
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5 pt-2">
+                        {agg.breakdown.map((entry) => (
+                          <div key={entry.label} className="flex justify-between gap-2">
+                            <span className="truncate">{entry.label}:</span>
+                            <span className="font-bold text-emerald-400 font-mono shrink-0">
+                              {entry.pct}% ({entry.count})
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
 
             <div className="pt-3 border-t border-cyan-500/20 flex justify-end gap-2">
               <button

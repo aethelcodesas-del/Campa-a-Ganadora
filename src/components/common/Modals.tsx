@@ -251,7 +251,7 @@ export const Modals: React.FC<ModalsProps> = ({
                 onClose();
               }
             }}
-            className="relative z-10 bg-[#040e1e]/95 border border-cyan-500/35 rounded-2xl sm:rounded-3xl max-w-lg md:max-w-xl lg:max-w-2xl w-[96vw] sm:w-full text-slate-100 p-3.5 sm:p-6 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-2xl overflow-hidden max-h-[92vh] flex flex-col pointer-events-auto"
+            className="relative z-10 bg-[#040e1e]/82 border border-white/15 rounded-2xl sm:rounded-3xl max-w-lg md:max-w-xl lg:max-w-2xl w-[96vw] sm:w-full text-slate-100 p-3.5 sm:p-6 shadow-[0_28px_70px_-15px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl backdrop-saturate-[180%] overflow-hidden max-h-[92vh] flex flex-col pointer-events-auto"
           >
             {/* iOS Tactile Drag Pill Handle */}
             <div className="w-12 h-1.5 bg-slate-500/50 hover:bg-slate-300 rounded-full mx-auto mb-2.5 sm:mb-3 cursor-grab active:cursor-grabbing shrink-0 transition-colors" />
@@ -696,7 +696,7 @@ export const Modals: React.FC<ModalsProps> = ({
                   Arrastra tu factura o haz clic para escanear
                 </p>
                 <p className="text-[10px] text-slate-400 mt-1">
-                  Gemini extrae automáticamente proveedor, valor total, impuestos y fechas.
+                  Simulación local de lectura OCR (sin conexión a Gemini AI) para pruebas de registro contable.
                 </p>
 
                 <button

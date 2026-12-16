@@ -1,4 +1,4 @@
-import { insforge } from '../lib/insforgeClient';
+import { supabase } from '../lib/supabaseClient';
 import { AuthUser } from '../types';
 
 export const writeAuditLog = async (
@@ -10,32 +10,34 @@ export const writeAuditLog = async (
   ipAddress?: string
 ) => {
   try {
-    const email = user?.email || 'anonimo@campana.ai';
-    const name = user?.name || 'Usuario Anónimo';
-    const clientId = user?.clientId || 'c-101';
+    const email = user?.email || 'sistema@campanaganadora.co';
+    const name = user?.name || 'Usuario';
+    const clientId = user?.clientId || null;
     const clientName = user?.clientName || 'Campaña Ganadora AI';
 
     const logEntry = {
-      id: 'log-' + Math.floor(Math.random() * 900000 + 100000),
+      id: `log-${crypto.randomUUID().slice(0, 8)}`,
       timestamp: new Date().toISOString(),
-      user_id_ref: user?.role || 'anonimo',
+      user_id_ref: user?.id || user?.role || 'anonimo',
       user_name: name,
       user_email: email,
       client_id: clientId,
       client_name: clientName,
-      action: action,
-      category: category,
-      details: details,
-      ip_address: ipAddress || '192.168.1.1',
-      result: result
+      action,
+      category,
+      details,
+      ip_address: ipAddress || 'client-web',
+      result,
     };
 
-    // Safe background insert of audit log to InsForge
-    const { error } = await insforge.database.from('audit_logs').insert([logEntry]);
-    if (error) {
-      console.warn('Fallo al guardar log de auditoría en InsForge:', error);
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData?.session?.access_token) return;
+
+    const { error } = await (supabase.from('audit_logs' as any) as any).insert([logEntry]);
+    if (error && !String(error.message || '').includes('does not exist')) {
+      console.warn('No fue posible registrar auditoría en Supabase:', error.message);
     }
   } catch (error) {
-    console.error('Error al escribir log de auditoría:', error);
+    console.warn('Error al registrar evento de auditoría:', error);
   }
 };

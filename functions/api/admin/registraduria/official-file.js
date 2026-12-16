@@ -6,6 +6,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { certifyNationalOfficialFile } from '../../../../src/services/registraduria/nationalOfficialCertificationService';
 import { isAuthorizedRegistraduriaDomain } from '../../../../src/services/registraduria/officialSourceMonitor';
+import { resolveSupabasePublicConfig } from '../../../../shared/supabaseConfig.mjs';
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -33,8 +34,8 @@ async function verifyAuthorization(request, env) {
   }
 
   // 2. Validar JWT de usuario contra Supabase Auth y perfiles con rol SUPERADMIN / GLOBAL_ADMIN
-  const supabaseUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || 'https://cjvztlvxdsuiluybvtpl.supabase.co').replace(/\/$/, '');
-  const anonKey = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '';
+  const { url: supabaseUrl, publicKey: resolvedAnonKey } = resolveSupabasePublicConfig(env);
+  const anonKey = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || resolvedAnonKey;
 
   try {
     const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {

@@ -250,29 +250,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return (permissions || []).includes(permId);
   };
 
-  // Módulo Estratégico Sub-Items (10 strategic functions)
+  // Módulo Estratégico Sub-Items (9 strategic functions with Apple System Color squircles)
   const strategicMenuItems = [
-    { id: 'est_diag_360', label: 'Diagnóstico 360° AI', tab: 'diagnostico', icon: <Activity className="w-4 h-4 text-emerald-400" /> },
-    { id: 'est_diag_territorial', label: 'Diagnóstico Territorial', tab: 'diagnostico_territorial', icon: <MapPin className="w-4 h-4 text-cyan-400" /> },
-    { id: 'est_programa', label: 'Programa de Gobierno', tab: 'programa_gobierno', icon: <BookOpen className="w-4 h-4 text-amber-400" /> },
-    { id: 'est_perfil', label: 'Perfil del Candidato', tab: 'perfil', icon: <UserCheck className="w-4 h-4 text-teal-400" /> },
-    { id: 'est_carga_cv', label: 'Carga & Análisis CV', tab: 'hoja_vida', icon: <FileText className="w-4 h-4 text-teal-400" /> },
-    { id: 'est_dofa', label: 'Matriz DOFA / SWOT AI', tab: 'dofa', icon: <PieChart className="w-4 h-4 text-emerald-400" /> },
-    { id: 'est_narrativa', label: 'Narrativa & Discurso', tab: 'discurso', icon: <MessageSquare className="w-4 h-4 text-cyan-400" /> },
-    { id: 'est_comunicacion', label: 'Comunicación & Redes', tab: 'comunicacion_redes', icon: <Share2 className="w-4 h-4 text-emerald-400" /> },
-
-    { id: 'est_agenda', label: 'Agenda & Calendario Electoral', tab: 'agenda_electoral', icon: <Calendar className="w-4 h-4 text-amber-400" /> },
+    { id: 'est_diag_360', label: 'Diagnóstico 360° AI', tab: 'diagnostico', iconBg: 'ios-icon-purple', icon: <Activity className="w-3.5 h-3.5 text-white" /> },
+    { id: 'est_diag_territorial', label: 'Diagnóstico Territorial', tab: 'diagnostico_territorial', iconBg: 'ios-icon-blue', icon: <MapPin className="w-3.5 h-3.5 text-white" /> },
+    { id: 'est_programa', label: 'Programa de Gobierno', tab: 'programa_gobierno', iconBg: 'ios-icon-orange', icon: <BookOpen className="w-3.5 h-3.5 text-white" /> },
+    { id: 'est_perfil', label: 'Perfil del Candidato', tab: 'perfil', iconBg: 'ios-icon-indigo', icon: <UserCheck className="w-3.5 h-3.5 text-white" /> },
+    { id: 'est_carga_cv', label: 'Carga & Análisis CV', tab: 'hoja_vida', iconBg: 'ios-icon-teal', icon: <FileText className="w-3.5 h-3.5 text-white" /> },
+    { id: 'est_dofa', label: 'Matriz DOFA / SWOT AI', tab: 'dofa', iconBg: 'ios-icon-green', icon: <PieChart className="w-3.5 h-3.5 text-white" /> },
+    { id: 'est_narrativa', label: 'Narrativa & Discurso', tab: 'discurso', iconBg: 'ios-icon-pink', icon: <MessageSquare className="w-3.5 h-3.5 text-white" /> },
+    { id: 'est_comunicacion', label: 'Comunicación & Redes', tab: 'comunicacion_redes', iconBg: 'ios-icon-mint', icon: <Share2 className="w-3.5 h-3.5 text-white" /> },
+    { id: 'est_agenda', label: 'Agenda & Calendario Electoral', tab: 'agenda_electoral', iconBg: 'ios-icon-red', icon: <Calendar className="w-3.5 h-3.5 text-white" /> },
   ];
 
-  // Territorial Operations Sub-Items (5 territorial functions)
+  // Territorial Operations Sub-Items (5 territorial functions with Apple System Color squircles)
   const territorialMenuItems = [
     { 
       id: 'terr_voters_reg', 
       label: 'Registro de Votantes', 
       type: 'subtab' as const, 
       subtab: 'registro' as const, 
-      icon: <UserCheck className="w-4 h-4 text-emerald-400" />,
-      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(16,185,129,0.5)]',
+      iconBg: 'ios-icon-green',
+      icon: <UserCheck className="w-3.5 h-3.5 text-white" />,
+      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(48,209,88,0.5)]',
       badge: 'Próximamente'
     },
     { 
@@ -280,45 +280,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Mapa & Cobertura', 
       type: 'subtab' as const, 
       subtab: 'mapa' as const, 
-      icon: <MapPin className="w-4 h-4 text-amber-400" />,
-      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(245,158,11,0.5)]'
+      iconBg: 'ios-icon-orange',
+      icon: <MapPin className="w-3.5 h-3.5 text-white" />,
+      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(255,159,10,0.5)]'
     },
     { 
       id: 'terr_field_witness', 
       label: 'Testigos en Campo', 
       type: 'view' as const, 
       view: 'testigo_campo' as ViewMode, 
-      icon: <ClipboardList className="w-4 h-4 text-emerald-400" />,
-      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(16,185,129,0.5)]'
+      iconBg: 'ios-icon-pink',
+      icon: <ClipboardList className="w-3.5 h-3.5 text-white" />,
+      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(255,55,95,0.5)]'
     },
     { 
       id: 'terr_surveys', 
       label: 'Módulo de Encuestas', 
       type: 'view' as const, 
       view: 'encuestas' as ViewMode, 
-      icon: <BarChart3 className="w-4 h-4 text-cyan-400" />,
-      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(6,182,212,0.5)]'
+      iconBg: 'ios-icon-blue',
+      icon: <BarChart3 className="w-3.5 h-3.5 text-white" />,
+      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(10,132,255,0.5)]'
     },
     { 
       id: 'terr_table_witness', 
       label: 'Jurados en Mesa', 
       type: 'view' as const, 
       view: 'jurado_campo' as ViewMode, 
-      icon: <Users className="w-4 h-4 text-sky-400" />,
-      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(14,165,233,0.5)]'
+      iconBg: 'ios-icon-indigo',
+      icon: <Users className="w-3.5 h-3.5 text-white" />,
+      hoverGlowClass: 'group-hover:drop-shadow-[0_0_6px_rgba(94,92,230,0.5)]'
     },
   ];
 
-  // Administrative Section Sub-Items (8 administrative functions)
+  // Administrative Section Sub-Items (8 administrative functions with Apple System Color squircles)
   const adminMenuItems = [
-    { id: 'admin_inicio', label: 'Inicio', tab: 'inicio', icon: <Activity className="w-4 h-4 text-emerald-400" />, glowClass: 'glow-icon-emerald' },
-    { id: 'admin_roles', label: 'Gestión de Roles', tab: 'roles', icon: <UserCheck className="w-4 h-4 text-cyan-400" />, glowClass: 'glow-icon-cyan' },
-    { id: 'admin_lideres', label: 'Líderes / Votantes', tab: 'lideres_votantes', icon: <Users className="w-4 h-4 text-teal-400" />, glowClass: 'glow-icon-teal' },
-    { id: 'admin_presupuesto', label: 'Presupuesto / CNE', tab: 'presupuesto_cne', icon: <CreditCard className="w-4 h-4 text-amber-400" />, glowClass: 'glow-icon-amber' },
-    { id: 'admin_campana', label: 'Gestión de Campaña', tab: 'gestion_campana', icon: <Building2 className="w-4 h-4 text-blue-400" />, glowClass: 'glow-icon-blue' },
-    { id: 'admin_testigos', label: 'Gestión de Testigos', tab: 'gestion_testigos', icon: <ShieldAlert className="w-4 h-4 text-rose-400" />, glowClass: 'glow-icon-rose' },
-    { id: 'admin_jurados', label: 'Jurados Electorales', tab: 'jurados_electorales', icon: <Sliders className="w-4 h-4 text-purple-400" />, glowClass: 'glow-icon-purple' },
-    { id: 'admin_encuestas', label: 'Encuestas y Sondeos', tab: 'encuestas_sondeos', icon: <PieChart className="w-4 h-4 text-cyan-400" />, glowClass: 'glow-icon-cyan' },
+    { id: 'admin_inicio', label: 'Inicio', tab: 'inicio', iconBg: 'ios-icon-blue', icon: <Activity className="w-3.5 h-3.5 text-white" />, glowClass: 'glow-icon-emerald' },
+    { id: 'admin_roles', label: 'Gestión de Roles', tab: 'roles', iconBg: 'ios-icon-indigo', icon: <UserCheck className="w-3.5 h-3.5 text-white" />, glowClass: 'glow-icon-cyan' },
+    { id: 'admin_lideres', label: 'Líderes / Votantes', tab: 'lideres_votantes', iconBg: 'ios-icon-green', icon: <Users className="w-3.5 h-3.5 text-white" />, glowClass: 'glow-icon-teal' },
+    { id: 'admin_presupuesto', label: 'Presupuesto / CNE', tab: 'presupuesto_cne', iconBg: 'ios-icon-orange', icon: <CreditCard className="w-3.5 h-3.5 text-white" />, glowClass: 'glow-icon-amber' },
+    { id: 'admin_campana', label: 'Gestión de Campaña', tab: 'gestion_campana', iconBg: 'ios-icon-teal', icon: <Building2 className="w-3.5 h-3.5 text-white" />, glowClass: 'glow-icon-blue' },
+    { id: 'admin_testigos', label: 'Gestión de Testigos', tab: 'gestion_testigos', iconBg: 'ios-icon-pink', icon: <ShieldAlert className="w-3.5 h-3.5 text-white" />, glowClass: 'glow-icon-rose' },
+    { id: 'admin_jurados', label: 'Jurados Electorales', tab: 'jurados_electorales', iconBg: 'ios-icon-purple', icon: <Sliders className="w-3.5 h-3.5 text-white" />, glowClass: 'glow-icon-purple' },
+    { id: 'admin_encuestas', label: 'Encuestas y Sondeos', tab: 'encuestas_sondeos', iconBg: 'ios-icon-yellow', icon: <PieChart className="w-3.5 h-3.5 text-white" />, glowClass: 'glow-icon-cyan' },
   ];
 
   // Determine current active section automatically based on currentView & user module
@@ -495,22 +499,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               stiffness: 450,
                               damping: 34,
                             }}
-                            className="absolute inset-0 rounded-xl bg-gradient-to-r from-cyan-500 to-[#0284c7] shadow-[0_4px_20px_-2px_rgba(6,182,212,0.35)] border border-cyan-400/40 z-0 pointer-events-none"
+                            className="absolute inset-0 rounded-2xl bg-apple-gradient shadow-[0_6px_20px_-4px_var(--apple-glow)] border border-white/25 z-0 pointer-events-none"
                           />
                         )}
 
                         {/* Contenido con micro-interacciones GPU */}
                         <div
                           className={`relative z-10 flex items-center ${
-                            isDesktopCollapsed ? 'lg:justify-center' : 'gap-3'
+                            isDesktopCollapsed ? 'lg:justify-center' : 'gap-2.5'
                           } w-full transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]`}
                         >
-                          {/* Icono con escala continua al estar activo y resplandor temático en hover */}
+                          {/* Apple Squircle App Icon */}
                           <div
-                            className={`shrink-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                              isActive
-                                ? 'scale-[1.04] text-white drop-shadow-[0_0_8px_rgba(6,182,212,0.45)]'
-                                : 'text-slate-400 group-hover:text-cyan-300 group-hover:drop-shadow-[0_0_6px_rgba(6,182,212,0.45)]'
+                            className={`ios-app-icon ${item.iconBg} w-7 h-7 shrink-0 transition-transform duration-200 ${
+                              isActive ? 'scale-105 ring-1 ring-white/40' : 'group-hover:scale-105'
                             }`}
                           >
                             {item.icon}
@@ -590,20 +592,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               stiffness: 450,
                               damping: 34,
                             }}
-                            className="nav-item-active-emerald absolute inset-0 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 shadow-[0_4px_20px_-2px_rgba(16,185,129,0.35)] border border-emerald-400/40 z-0 pointer-events-none"
+                            className="absolute inset-0 rounded-2xl bg-apple-gradient shadow-[0_6px_20px_-4px_var(--apple-glow)] border border-white/25 z-0 pointer-events-none"
                           />
                         )}
 
                         <div
                           className={`relative z-10 flex items-center ${
-                            isDesktopCollapsed ? 'lg:justify-center' : 'gap-3'
+                            isDesktopCollapsed ? 'lg:justify-center' : 'gap-2.5'
                           } w-full transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]`}
                         >
                           <div
-                            className={`shrink-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                              isActive
-                                ? 'scale-[1.05] text-white drop-shadow-[0_0_8px_rgba(16,185,129,0.5)]'
-                                : `text-slate-400 group-hover:scale-110 ${item.hoverGlowClass || 'group-hover:drop-shadow-[0_0_6px_rgba(16,185,129,0.5)]'}`
+                            className={`ios-app-icon ${item.iconBg} w-7 h-7 shrink-0 transition-transform duration-200 ${
+                              isActive ? 'scale-105 ring-1 ring-white/40' : 'group-hover:scale-105'
                             }`}
                           >
                             {item.icon}
@@ -681,22 +681,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               stiffness: 450,
                               damping: 34,
                             }}
-                            className="absolute inset-0 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 shadow-[0_4px_20px_-2px_rgba(6,182,212,0.35)] border border-cyan-400/40 z-0 pointer-events-none"
+                            className="absolute inset-0 rounded-2xl bg-apple-gradient shadow-[0_6px_20px_-4px_var(--apple-glow)] border border-white/25 z-0 pointer-events-none"
                           />
                         )}
 
                         {/* Contenido con micro-interacciones GPU */}
                         <div
                           className={`relative z-10 flex items-center ${
-                            isDesktopCollapsed ? 'lg:justify-center' : 'gap-3'
+                            isDesktopCollapsed ? 'lg:justify-center' : 'gap-2.5'
                           } w-full transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]`}
                         >
-                          {/* Micro-animación en icono activo e iluminación tenue en hover */}
+                          {/* Apple Squircle App Icon */}
                           <div
-                            className={`shrink-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                              isActive
-                                ? 'scale-[1.04] drop-shadow-[0_0_8px_rgba(6,182,212,0.45)]'
-                                : (item.glowClass || '') + ' text-slate-400 group-hover:text-cyan-300 group-hover:drop-shadow-[0_0_6px_rgba(6,182,212,0.45)]'
+                            className={`ios-app-icon ${item.iconBg} w-7 h-7 shrink-0 transition-transform duration-200 ${
+                              isActive ? 'scale-105 ring-1 ring-white/40' : 'group-hover:scale-105'
                             }`}
                           >
                             {item.icon}
@@ -861,12 +859,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </p>
 
           {/* Botones de acción */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-3">
             <button
               type="button"
               disabled={isLoggingOut}
               onClick={() => setShowLogoutModal(false)}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-sm font-medium transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-sm font-medium transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
             >
               Cancelar
             </button>
@@ -874,7 +872,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               disabled={isLoggingOut}
               onClick={handleConfirmLogout}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-sm font-semibold shadow-[0_0_15px_rgba(225,29,72,0.35)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-sm font-semibold shadow-[0_0_15px_rgba(225,29,72,0.35)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isLoggingOut ? (
                 <>

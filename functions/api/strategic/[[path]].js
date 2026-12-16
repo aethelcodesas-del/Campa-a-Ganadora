@@ -1,11 +1,27 @@
+import { resolveSupabaseServerConfig } from '../../../shared/supabaseConfig.mjs';
+import {
+  STRATEGIC_AI_MODEL,
+  CV_STORAGE_BUCKETS,
+  encodeStoragePath,
+  isCampaignAuthorized,
+  parseStrictJsonResponse,
+  normalizeSwotPayload,
+  normalizeContentPayload,
+  normalizeCvAnalysisPayload,
+  buildBoundedEvidenceJson,
+} from '../../../shared/strategicAiContract.mjs';
+import {
+  parseDianXmlInvoice,
+  normalizeInvoiceOcrPayload,
+  buildInvoiceOcrPrompt,
+  buildSurveyQuestionsPrompt,
+} from '../../../shared/adminModuleContracts.mjs';
+
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'no-store, max-age=0',
   'x-content-type-options': 'nosniff'
 };
-
-const DEFAULT_SUPABASE_URL = 'https://cjvztlvxdsuiluybvtpl.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqdnp0bHZ4ZHN1aWx1eWJ2dHBsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg0NjU3MDAsImV4cCI6MjEwNDA0MTcwMH0.E-aIfV1P8XUDRW-lGC7lC6x6eOpwIdJeCpFDnxOI-uY';
 
 function json(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -22,16 +38,7 @@ function clean(value) {
 }
 
 function getConfiguration(env) {
-  const url = clean(env?.VITE_SUPABASE_URL || env?.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL)
-    .replace(/\/rest\/v1\/?$/, '')
-    .replace(/\/$/, '');
-  const publicKey = clean(
-    env?.VITE_SUPABASE_ANON_KEY ||
-    env?.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    env?.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    DEFAULT_SUPABASE_ANON_KEY
-  );
-  const serverKey = clean(env?.SUPABASE_SECRET_KEY || env?.SUPABASE_SERVICE_ROLE_KEY || publicKey);
+  const { url, publicKey, serverKey } = resolveSupabaseServerConfig(env, { fallbackServerToPublic: true });
   const geminiKey = clean(env?.GEMINI_API_KEY || env?.GOOGLE_GENAI_API_KEY || env?.VITE_GEMINI_API_KEY || '');
 
   return { url, publicKey, serverKey, geminiKey };
@@ -60,25 +67,48 @@ async function verifyAuth(config, token) {
   }
 }
 
-async function generateWithGemini(apiKey, prompt, mimeType, base64Data) {
+async function fetchAuthorizedCampaign(config, token, userId, campaignId, selectCols) {
+  const headers = {
+    apikey: config.serverKey || config.publicKey,
+    Authorization: `Bearer ${config.serverKey || token}`
+  };
+  const [profileRes, campRes] = await Promise.all([
+    fetch(`${config.url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=client_id,campaign_id&limit=1`, { headers }),
+    fetch(`${config.url}/rest/v1/campaigns?id=eq.${encodeURIComponent(campaignId)}&select=${selectCols}&limit=1`, { headers }),
+  ]);
+  const profiles = profileRes.ok ? await profileRes.json() : [];
+  const campaigns = campRes.ok ? await campRes.json() : [];
+  const profile = Array.isArray(profiles) ? profiles[0] : null;
+  const campaign = Array.isArray(campaigns) ? campaigns[0] : null;
+  if (!campaign) return { error: json({ error: 'No se encontró la campaña.' }, 404) };
+  if (!isCampaignAuthorized(profile, campaign)) {
+    return { error: json({ error: 'No tiene acceso a esta campaña.' }, 403) };
+  }
+  return { profile, campaign };
+}
+
+async function generateWithGemini(apiKey, prompt, { mimeType, base64Data, expectJson = true } = {}) {
   if (!apiKey) {
     throw new Error('El motor de Inteligencia Artificial no tiene una llave de API configurada en el servidor.');
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-  
-  let parts = [];
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${STRATEGIC_AI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const parts = [];
   if (base64Data && mimeType) {
     parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
   }
   parts.push({ text: prompt });
 
+  const payload = {
+    contents: [{ role: 'user', parts }],
+    ...(expectJson ? { generationConfig: { responseMimeType: 'application/json' } } : {}),
+  };
+
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }]
-    })
+    body: JSON.stringify(payload)
   });
 
   if (!response.ok) {
@@ -87,8 +117,7 @@ async function generateWithGemini(apiKey, prompt, mimeType, base64Data) {
   }
 
   const result = await response.json();
-  const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  return text.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+  return result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
 }
 
 export async function onRequest(context) {
@@ -130,15 +159,15 @@ export async function onRequest(context) {
     if (!campaignId) return json({ error: 'Se requiere una campaña activa.' }, 400);
 
     try {
-      const campRes = await fetch(`${config.url}/rest/v1/campaigns?id=eq.${encodeURIComponent(campaignId)}&select=id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,circunscripcion,meta_votos,presupuesto_total,descripcion&limit=1`, {
-        headers: {
-          apikey: config.serverKey || config.publicKey,
-          Authorization: `Bearer ${config.serverKey || token}`
-        }
-      });
-      const campaigns = campRes.ok ? await campRes.json() : [];
-      const campaign = Array.isArray(campaigns) ? campaigns[0] : null;
-      if (!campaign) return json({ error: 'No se encontró la campaña.' }, 404);
+      const authz = await fetchAuthorizedCampaign(
+        config,
+        token,
+        user.id,
+        campaignId,
+        'id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,circunscripcion,meta_votos,presupuesto_total,descripcion'
+      );
+      if (authz.error) return authz.error;
+      const { campaign } = authz;
 
       let description = {};
       try { description = JSON.parse(campaign.descripcion || '{}'); } catch { description = {}; }
@@ -150,24 +179,23 @@ export async function onRequest(context) {
           office: campaign.cargo_postulacion,
           department: campaign.departamento,
           municipality: campaign.municipio,
+          constituency: campaign.circunscripcion,
           voteGoal: campaign.meta_votos,
           budget: campaign.presupuesto_total
         },
         candidateProfile: description.candidateProfile || {},
-        territorialDiagnosis: description.territorialDiagnosis || {},
-        campaignDiagnosis: description.campaignDiagnosis || {}
+        candidateCv: description.candidateCv || {},
+        territorialDiagnosis: description.territorialDiagnosis || description.diagnosticoTerritorial || {},
+        campaignDiagnosis: description.campaignDiagnosis || description.diagnostico || {},
+        governmentProgram: description.governmentProgram || description.programaGobierno || {}
       };
 
-      const prompt = `Actúa como analista electoral senior. Construye una matriz DOFA usando exclusivamente los datos del JSON aportado. No inventes datos. Devuelve únicamente JSON válido con {"strengths":string[],"weaknesses":string[],"opportunities":string[],"threats":string[]}. Máximo 6 factores por categoría. EVIDENCIA: ${JSON.stringify(evidence).slice(0, 40000)}`;
-      const rawResult = await generateWithGemini(config.geminiKey, prompt);
-      const parsed = JSON.parse(rawResult);
+      const boundedEvidence = buildBoundedEvidenceJson(evidence, 40000);
+      const prompt = `Actúa como analista electoral senior. Construye una matriz DOFA usando exclusivamente los datos del JSON aportado. No inventes datos. Si no existe evidencia suficiente para una categoría, devuelve esa lista vacía. Devuelve únicamente JSON válido con {"strengths":string[],"weaknesses":string[],"opportunities":string[],"threats":string[]}. Máximo 6 factores por categoría. EVIDENCIA: ${boundedEvidence}`;
+      const rawResult = await generateWithGemini(config.geminiKey, prompt, { expectJson: true });
+      const parsed = parseStrictJsonResponse(rawResult);
 
-      return json({
-        strengths: Array.isArray(parsed.strengths) ? parsed.strengths.filter(s => typeof s === 'string' && s.trim()) : [],
-        weaknesses: Array.isArray(parsed.weaknesses) ? parsed.weaknesses.filter(w => typeof w === 'string' && w.trim()) : [],
-        opportunities: Array.isArray(parsed.opportunities) ? parsed.opportunities.filter(o => typeof o === 'string' && o.trim()) : [],
-        threats: Array.isArray(parsed.threats) ? parsed.threats.filter(t => typeof t === 'string' && t.trim()) : []
-      });
+      return json(normalizeSwotPayload(parsed));
     } catch (error) {
       return json({ error: error?.message || 'No fue posible generar la matriz DOFA.' }, 500);
     }
@@ -175,41 +203,53 @@ export async function onRequest(context) {
 
   // 2. Generación de Contenido para Redes y Comunicaciones con IA
   if (pathname.endsWith('/content-generate')) {
-    const { campaignId, topic, platform, tone, targetAudience, keyHighlight } = body;
-    if (!campaignId || !topic) return json({ error: 'Campaña y tema son obligatorios.' }, 400);
+    const {
+      campaignId,
+      topic,
+      platform,
+      tone,
+      targetAudience,
+      keyHighlight,
+      campaignContext,
+      territory,
+      officeLabel,
+      subdivisionLabel,
+      subdivisions
+    } = body;
+    if (!campaignId || !String(topic || '').trim()) return json({ error: 'Campaña y tema son obligatorios.' }, 400);
 
     try {
-      const campRes = await fetch(`${config.url}/rest/v1/campaigns?id=eq.${encodeURIComponent(campaignId)}&select=id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,descripcion&limit=1`, {
-        headers: {
-          apikey: config.serverKey || config.publicKey,
-          Authorization: `Bearer ${config.serverKey || token}`
-        }
-      });
-      const campaigns = campRes.ok ? await campRes.json() : [];
-      const campaign = Array.isArray(campaigns) ? campaigns[0] : null;
+      const authz = await fetchAuthorizedCampaign(
+        config,
+        token,
+        user.id,
+        campaignId,
+        'id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,descripcion'
+      );
+      if (authz.error) return authz.error;
+      const { campaign } = authz;
 
       let description = {};
       try { description = JSON.parse(campaign?.descripcion || '{}'); } catch { description = {}; }
 
       const evidence = {
         candidate: campaign?.candidato_nombre || '',
-        office: campaign?.cargo_postulacion || '',
-        territory: [campaign?.municipio, campaign?.departamento].filter(Boolean).join(', '),
+        office: officeLabel || campaign?.cargo_postulacion || '',
+        territory: territory || [campaign?.municipio, campaign?.departamento].filter(Boolean).join(', '),
+        subdivisionLabel: subdivisionLabel || '',
+        subdivisions: Array.isArray(subdivisions) ? subdivisions.slice(0, 10) : [],
+        campaignContext: typeof campaignContext === 'string' ? campaignContext : '',
         profile: description.candidateProfile || {},
-        narrative: description.strategicIdentity || {}
+        narrative: description.strategicIdentity || {},
+        governmentProgram: description.governmentProgram || description.programaGobierno || {}
       };
 
-      const prompt = `Crea una pieza de comunicación electoral en español para ${platform || 'Redes'}, tono ${tone || 'Profesional'}, tema: "${topic}". Audiencia: ${targetAudience || 'General'}. Destacado: ${keyHighlight || 'No especificado'}. Devuelve solo JSON válido: {"hook":"","caption":"","videoScript":"","hashtags":string[],"callToAction":""}. Datos reales del candidato: ${JSON.stringify(evidence).slice(0, 30000)}`;
-      const rawResult = await generateWithGemini(config.geminiKey, prompt);
-      const parsed = JSON.parse(rawResult);
+      const boundedEvidence = buildBoundedEvidenceJson(evidence, 30000);
+      const prompt = `Crea una pieza de comunicación electoral en español para ${platform || 'Redes'}, tono ${tone || 'Profesional'}, tema: "${topic}". Audiencia: ${targetAudience || 'General'}. Destacado: ${keyHighlight || 'No especificado'}. No inventes cifras ni propuestas sin respaldo. Devuelve solo JSON válido: {"hook":"","caption":"","videoScript":"","hashtags":string[],"callToAction":""}. Datos reales del candidato: ${boundedEvidence}`;
+      const rawResult = await generateWithGemini(config.geminiKey, prompt, { expectJson: true });
+      const parsed = parseStrictJsonResponse(rawResult);
 
-      return json({
-        hook: String(parsed.hook || ''),
-        caption: String(parsed.caption || ''),
-        videoScript: String(parsed.videoScript || ''),
-        hashtags: Array.isArray(parsed.hashtags) ? parsed.hashtags.filter(tag => typeof tag === 'string') : [],
-        callToAction: String(parsed.callToAction || '')
-      });
+      return json(normalizeContentPayload(parsed));
     } catch (error) {
       return json({ error: error?.message || 'No fue posible generar el contenido comunicacional.' }, 500);
     }
@@ -218,17 +258,30 @@ export async function onRequest(context) {
   // 3. Análisis de Hoja de Vida / CV con IA
   if (pathname.endsWith('/cv-analyze')) {
     const { campaignId, storagePath } = body;
-    if (!campaignId || !storagePath) return json({ error: 'Documento o campaña inválidos.' }, 400);
+    if (!campaignId || !storagePath || !String(storagePath).startsWith(`${campaignId}/candidate-cv/`)) {
+      return json({ error: 'Documento o campaña inválidos.' }, 400);
+    }
 
     try {
-      const docRes = await fetch(`${config.url}/storage/v1/object/authenticated/campaign-documents/${encodeURIComponent(storagePath)}`, {
-        headers: {
-          apikey: config.serverKey || config.publicKey,
-          Authorization: `Bearer ${config.serverKey || token}`
-        }
-      });
+      const authz = await fetchAuthorizedCampaign(config, token, user.id, campaignId, 'id,client_id');
+      if (authz.error) return authz.error;
 
-      if (!docRes.ok) {
+      const encodedPath = encodeStoragePath(storagePath);
+      let docRes = null;
+      for (const bucket of CV_STORAGE_BUCKETS) {
+        const candidateRes = await fetch(`${config.url}/storage/v1/object/authenticated/${bucket}/${encodedPath}`, {
+          headers: {
+            apikey: config.serverKey || config.publicKey,
+            Authorization: `Bearer ${config.serverKey || token}`
+          }
+        });
+        if (candidateRes.ok) {
+          docRes = candidateRes;
+          break;
+        }
+      }
+
+      if (!docRes) {
         return json({ error: 'No se encontró el documento en el almacenamiento seguro.' }, 404);
       }
 
@@ -241,18 +294,169 @@ export async function onRequest(context) {
       }
       const base64Data = btoa(binary);
 
-      const prompt = `Extrae información explícita de esta hoja de vida. Devuelve exclusivamente JSON válido: {"academicDegrees":[{"title":"","institution":"","year":"","level":"Pregrado|Posgrado|Maestría|Doctorado"}],"experienceItems":[{"role":"","entityCompany":"","period":"","achievements":"","type":"Público|Privado"}],"financialDeclaration":{"totalAssets":0,"totalLiabilities":0,"netWorth":0,"taxReturnYear":"","declarationStatus":""}}.`;
-      const rawResult = await generateWithGemini(config.geminiKey, prompt, mimeType, base64Data);
-      const parsed = JSON.parse(rawResult);
+      const prompt = `Extrae únicamente información explícita de esta hoja de vida. No inventes ni infieras datos. Devuelve exclusivamente JSON válido: {"academicDegrees":[{"title":"","institution":"","year":"","level":"Pregrado|Posgrado|Maestría|Doctorado|Diplomado"}],"experienceItems":[{"role":"","entityCompany":"","period":"","achievements":"","type":"Público|Privado|Político/Social"}],"financialDeclaration":{"totalAssets":0,"totalLiabilities":0,"netWorth":0,"taxReturnYear":"","declarationStatus":""}}.`;
+      const rawResult = await generateWithGemini(config.geminiKey, prompt, { mimeType, base64Data, expectJson: true });
+      const parsed = parseStrictJsonResponse(rawResult);
 
-      return json({
-        academicDegrees: Array.isArray(parsed.academicDegrees) ? parsed.academicDegrees : [],
-        experienceItems: Array.isArray(parsed.experienceItems) ? parsed.experienceItems : [],
-        financialDeclaration: parsed.financialDeclaration || { totalAssets: 0, totalLiabilities: 0, netWorth: 0, taxReturnYear: '', declarationStatus: '' },
-        backgroundChecks: { procuraduria: '', contraloria: '', fiscalia: '', cneStatus: '', verifiedDate: '' }
-      });
+      return json(normalizeCvAnalysisPayload(parsed));
     } catch (error) {
       return json({ error: error?.message || 'No fue posible analizar la hoja de vida.' }, 500);
+    }
+  }
+
+  // 4. Diagnóstico Estratégico IA (Autenticado y aislado por campaña)
+  if (pathname.endsWith('/ai-diagnose')) {
+    const { campaignId, prompt } = body;
+    if (!String(prompt || '').trim()) {
+      return json({ error: 'La consulta estratégica es obligatoria.' }, 400);
+    }
+    if (!campaignId) {
+      return json({ error: 'Se requiere una campaña activa.' }, 400);
+    }
+
+    try {
+      const authz = await fetchAuthorizedCampaign(
+        config,
+        token,
+        user.id,
+        campaignId,
+        'id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,circunscripcion,descripcion'
+      );
+      if (authz.error) return authz.error;
+      const { campaign } = authz;
+
+      let description = {};
+      try { description = JSON.parse(campaign?.descripcion || '{}'); } catch { description = {}; }
+
+      const evidence = {
+        campaign: {
+          name: campaign.nombre,
+          candidate: campaign.candidato_nombre,
+          office: campaign.cargo_postulacion,
+          territory: [campaign.municipio, campaign.departamento].filter(Boolean).join(', '),
+          constituency: campaign.circunscripcion,
+        },
+        swot: description.strategicSwot || {},
+        territorialDiagnosis: description.territorialDiagnosis || description.diagnosticoTerritorial || {},
+        campaignDiagnosis: description.campaignDiagnosis || description.diagnostico || {},
+      };
+
+      const boundedEvidence = buildBoundedEvidenceJson(evidence, 30000);
+      const aiPrompt = `Eres el Asistente de Estrategia Electoral AI. Responde en español usando EXCLUSIVAMENTE la evidencia real de la campaña. Si falta información, indícalo sin inventar cifras. Consulta: "${String(prompt).trim()}". EVIDENCIA: ${boundedEvidence}`;
+      const aiText = await generateWithGemini(config.geminiKey, aiPrompt, { expectJson: false });
+      if (!String(aiText || '').trim()) {
+        return json({ error: 'El motor Gemini IA no devolvió contenido.' }, 502);
+      }
+
+      return json({ response: String(aiText).trim(), source: 'gemini', model: STRATEGIC_AI_MODEL });
+    } catch (error) {
+      return json({ error: error?.message || 'No fue posible completar el diagnóstico estratégico con IA.' }, 500);
+    }
+  }
+
+  // 5. Lectura OCR de comprobantes CNE (XML DIAN determinístico o Gemini Vision)
+  if (pathname.endsWith('/invoice-ocr')) {
+    const { campaignId, fileName = '', mimeType = '', base64Data = '', xmlText = '' } = body;
+    if (!campaignId) {
+      return json({ status: 'error', error: 'Se requiere una campaña activa.' }, 400);
+    }
+
+    try {
+      const authz = await fetchAuthorizedCampaign(config, token, user.id, campaignId, 'id,client_id');
+      if (authz.error) return authz.error;
+
+      if (String(xmlText || '').trim()) {
+        const parsedXml = parseDianXmlInvoice(String(xmlText), String(fileName));
+        if (parsedXml.status !== 'ok') {
+          return json({ status: parsedXml.status, error: parsedXml.summary, next_actions: parsedXml.next_actions }, 422);
+        }
+        return json({ status: 'ok', source: 'xml-dian', ...parsedXml });
+      }
+
+      if (!String(base64Data || '').trim()) {
+        return json({ status: 'error', error: 'Debes adjuntar el archivo de factura electrónica (XML, PDF o imagen).' }, 400);
+      }
+      if (!config.geminiKey) {
+        return json({
+          status: 'error',
+          error: 'El motor Gemini OCR no está configurado para imágenes/PDF.',
+          next_actions: ['Configure GEMINI_API_KEY o cargue un archivo XML DIAN para lectura determinística.'],
+        }, 503);
+      }
+
+      const rawResult = await generateWithGemini(config.geminiKey, buildInvoiceOcrPrompt(String(fileName)), {
+        mimeType: mimeType || 'application/pdf',
+        base64Data: String(base64Data),
+        expectJson: true,
+      });
+      const parsed = parseStrictJsonResponse(rawResult);
+      const data = normalizeInvoiceOcrPayload(parsed);
+      return json({
+        status: 'ok',
+        source: 'gemini-ocr',
+        data,
+        summary: `Comprobante procesado con Gemini (${data.factura || fileName}).`,
+        next_actions: ['Verifique los valores extraídos y confirme su incorporación al presupuesto CNE.'],
+      });
+    } catch (error) {
+      return json({ status: 'error', error: error?.message || 'No fue posible procesar el comprobante.' }, 500);
+    }
+  }
+
+  // 6. Generador IA de cuestionarios de encuesta (Autenticado y aislado por campaña)
+  if (pathname.endsWith('/survey-questions')) {
+    const { campaignId, title = '', studyType = '', methodology = '', location = '', objective = '' } = body;
+    if (!campaignId) {
+      return json({ status: 'error', error: 'Se requiere una campaña activa.' }, 400);
+    }
+    if (!config.geminiKey) {
+      return json({
+        status: 'error',
+        error: 'El motor Gemini IA no está configurado para generar preguntas automáticamente.',
+        next_actions: ['Configure GEMINI_API_KEY en el servidor o agregue preguntas manualmente.'],
+      }, 503);
+    }
+
+    try {
+      const authz = await fetchAuthorizedCampaign(
+        config,
+        token,
+        user.id,
+        campaignId,
+        'id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio'
+      );
+      if (authz.error) return authz.error;
+      const camp = authz.campaign;
+      const campaignContext = `${camp.nombre || ''} - ${camp.cargo_postulacion || ''} (${[camp.municipio, camp.departamento].filter(Boolean).join(', ')})`;
+      const prompt = buildSurveyQuestionsPrompt({ title, studyType, methodology, location, objective, campaignContext });
+
+      const rawResult = await generateWithGemini(config.geminiKey, prompt, { expectJson: true });
+      const parsed = parseStrictJsonResponse(rawResult);
+      const questions = Array.isArray(parsed?.questions)
+        ? parsed.questions
+            .filter((q) => q && typeof q.text === 'string' && q.text.trim())
+            .slice(0, 8)
+            .map((q, idx) => ({
+              id: `ai-${Date.now()}-${idx}`,
+              text: q.text.trim(),
+              type: ['multiple_choice', 'likert', 'candidate_matrix', 'open', 'demographic'].includes(q.type) ? q.type : 'multiple_choice',
+              options: Array.isArray(q.options) ? q.options.map((o) => String(o).trim()).filter(Boolean).slice(0, 8) : [],
+              required: q.required !== false,
+            }))
+        : [];
+
+      if (questions.length === 0) {
+        return json({ status: 'error', error: 'El modelo IA no devolvió preguntas válidas.' }, 502);
+      }
+
+      return json({
+        status: 'ok',
+        questions,
+        summary: `Se generaron ${questions.length} preguntas neutrales alineadas al estudio.`,
+        next_actions: ['Revise o edite las preguntas antes de guardar la encuesta en borrador.'],
+      });
+    } catch (error) {
+      return json({ status: 'error', error: error?.message || 'No fue posible generar el cuestionario con IA.' }, 500);
     }
   }
 

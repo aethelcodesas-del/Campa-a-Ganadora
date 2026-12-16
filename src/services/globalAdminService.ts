@@ -13,7 +13,7 @@ import {
   GlobalAdminRegistraduriaStatus,
   RegistraduriaDryRunSummary
 } from '../types/globalAdmin';
-import { supabase } from '../lib/supabaseClient';
+import { supabase, SUPABASE_URL } from '../lib/supabaseClient';
 import { sourceVersionStore } from './registraduria/officialSourceMonitor';
 import { ingestOfflineOfficialFile } from './registraduria/offlineOfficialFileIngestion';
 import { certifyNationalOfficialFile, NATIONAL_THRESHOLDS } from './registraduria/nationalOfficialCertificationService';
@@ -934,7 +934,7 @@ export class GlobalAdminService {
   // 7. APIs
   static async getApis(): Promise<GlobalAdminApiItem[]> {
     return [
-      { id: 'api-1', name: 'Base de Datos & Auth Cloud API', endpoint: 'https://cjvztlvxdsuiluybvtpl.supabase.co/rest/v1/', status: 'ONLINE', latencyMs: 38, lastCheckedAt: new Date().toISOString(), totalRequestsToday: 1420, errorRatePct: 0, isRequired: true },
+      { id: 'api-1', name: 'Base de Datos & Auth Cloud API', endpoint: `${SUPABASE_URL}/rest/v1/`, status: 'ONLINE', latencyMs: 38, lastCheckedAt: new Date().toISOString(), totalRequestsToday: 1420, errorRatePct: 0, isRequired: true },
       { id: 'api-2', name: 'Google Gemini AI Engine', endpoint: 'https://generativelanguage.googleapis.com/v1beta', status: 'ONLINE', latencyMs: 145, lastCheckedAt: new Date().toISOString(), totalRequestsToday: 320, errorRatePct: 0.1, isRequired: false },
       { id: 'api-3', name: 'Censo Electoral Registraduría API', endpoint: 'https://coresoft.solutions/api/cedula', status: 'ONLINE', latencyMs: 82, lastCheckedAt: new Date().toISOString(), totalRequestsToday: 640, errorRatePct: 0, isRequired: false }
     ];

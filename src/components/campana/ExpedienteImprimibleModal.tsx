@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { jsPDF } from 'jspdf';
 import { CampanaDossier } from '../../types/campana';
 import { 
   Printer, 
@@ -83,10 +82,11 @@ export const ExpedienteImprimibleModal: React.FC<ExpedienteImprimibleModalProps>
     window.print();
   };
 
-  // ── 2. Generador Directo de PDF Institucional A4 con jsPDF ─────────────────────────
-  const handleDownloadDirectPDF = () => {
+  // ── 2. Generador Directo de PDF Institucional A4 con jsPDF (lazy-loaded) ─────────
+  const handleDownloadDirectPDF = async () => {
     try {
       setIsExportingPDF(true);
+      const { jsPDF } = await import('jspdf');
       const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -628,7 +628,7 @@ export const ExpedienteImprimibleModal: React.FC<ExpedienteImprimibleModalProps>
             color: #0f172a !important;
             border: none !important;
             box-shadow: none !important;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+            font-family: 'SF Pro Text', 'SF Pro Display', 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif !important;
             font-size: 8.5pt !important;
             line-height: 1.35 !important;
           }
@@ -680,32 +680,33 @@ export const ExpedienteImprimibleModal: React.FC<ExpedienteImprimibleModalProps>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
-              onClick={handleDownloadDirectPDF}
+              onClick={() => void handleDownloadDirectPDF()}
               disabled={isExportingPDF}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-black rounded-xl shadow-lg flex items-center gap-2 transition-all cursor-pointer border border-blue-400/30"
+              className="flex-1 sm:flex-none min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-black rounded-xl shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer border border-blue-400/30"
               title="Descargar archivo PDF institucional en formato A4"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>{isExportingPDF ? 'Generando PDF...' : 'Descargar PDF (A4)'}</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrintPDF}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 text-xs font-bold rounded-xl shadow flex items-center gap-2 transition-all cursor-pointer border border-slate-600"
+              className="flex-1 sm:flex-none min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 text-xs font-bold rounded-xl shadow flex items-center justify-center gap-2 transition-all cursor-pointer border border-slate-600"
               title="Abrir vista de impresión institucional"
             >
-              <Printer className="w-4 h-4 text-blue-400" />
+              <Printer className="w-4 h-4 text-blue-400 shrink-0" />
               <span>Imprimir / Guardar</span>
             </button>
 
             <button
               type="button"
+              aria-label="Cerrar vista previa del expediente"
               onClick={onClose}
-              className="p-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer ml-1"
+              className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
               title="Cerrar modal"
             >
               <X className="w-5 h-5" />

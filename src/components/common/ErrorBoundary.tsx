@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <button 
             type="button"
             onClick={this.handleReset}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
           >
             Sincronizar de nuevo
           </button>

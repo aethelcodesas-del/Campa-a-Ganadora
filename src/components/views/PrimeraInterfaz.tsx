@@ -3,7 +3,6 @@ import { useCampaignData } from '../../contexts/CampaignContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { ViewMode, UserRole, AuthUser } from '../../types';
 import { supabase } from '../../lib/supabaseClient';
-import { insforge } from '../../lib/insforgeClient';
 import { writeAuditLog } from '../../utils/auditLogger';
 
 // iOS Spring Physics Configuration

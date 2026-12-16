@@ -45,6 +45,7 @@ export interface AuthUser {
   moduleName: string;
   clientId?: string;
   clientName?: string;
+  campaignId?: string;
   avatar?: string;
   accessLevel?: string;
   permissions?: string[];

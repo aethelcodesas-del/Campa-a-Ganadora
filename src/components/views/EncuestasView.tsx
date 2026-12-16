@@ -626,7 +626,7 @@ export const EncuestasView: React.FC<EncuestasViewProps> = ({ onSelectView, auth
     >
       {loading && (
         <div className="fixed top-0 left-0 right-0 z-[9999] pointer-events-none">
-          <div className="h-[2px] w-full bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500 animate-pulse" />
+          <div className="h-[2px] w-full bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500 animate-pulse motion-reduce:animate-none" />
         </div>
       )}
 

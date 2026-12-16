@@ -174,7 +174,7 @@ ${JSON.stringify({
 `;
 
         const response = await gemini.models.generateContent({
-          model: 'gemini-3.7-flash',
+          model: 'gemini-2.5-flash',
           contents: prompt,
           config: {
             systemInstruction: 'Eres un sistema de inteligencia estratégica electoral. Devuelve únicamente JSON válido que cumpla estrictamente con la estructura solicitada sin bloques markdown adicionales.',
@@ -329,7 +329,8 @@ ${JSON.stringify({
           metadata: {
             analyzedAt: new Date().toISOString(),
             aiProvider: 'Google Gemini AI',
-            aiModel: 'gemini-3.7-flash',
+            aiModel: 'gemini-2.5-flash',
+            fallbackUsed: false,
             dataConfidenceScore: Math.round((context.sourcesReport.availableSourcesCount / context.sourcesReport.totalSources) * 100)
           }
         };
@@ -338,7 +339,7 @@ ${JSON.stringify({
       }
     }
 
-    // High-Fidelity Deterministic Fallback Engine (Guarantees zero downtime and complete adherence to real data)
+    // Deterministic Fallback Engine (explicitly tagged with fallbackUsed: true)
     return this.buildDeterministicDiagnostic(context, candidateName, territorio, cargo);
   }
 
@@ -523,8 +524,9 @@ ${JSON.stringify({
       ],
       metadata: {
         analyzedAt: new Date().toISOString(),
-        aiProvider: 'Motor Estratégico AI (Político-Electoral)',
+        aiProvider: 'Motor Determinístico Local (Fallback)',
         aiModel: 'Strategic-Synthesizer-360-v2',
+        fallbackUsed: true,
         dataConfidenceScore: confidenceScore
       }
     };

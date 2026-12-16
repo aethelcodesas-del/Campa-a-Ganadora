@@ -1066,7 +1066,7 @@ export const GestionTerritorial: React.FC<GestionTerritorialProps> = ({
                     </span>
                   )}
                   <span className="relative flex h-3 w-3">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-950 opacity-40"></span>
+                    <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-slate-950 opacity-40"></span>
                     <Radio className="w-3.5 h-3.5 text-slate-950 relative inline-flex" />
                   </span>
                 </div>

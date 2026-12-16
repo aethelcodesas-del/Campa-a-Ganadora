@@ -290,8 +290,10 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
     }
 
     if (!targetCampaignId) {
-      showToast(sectionName);
-      return true;
+      const msg = 'No hay una campaña activa vinculada para guardar en el servidor.';
+      setCampaignSyncError(msg);
+      showGlobalToast(msg, 'error');
+      return false;
     }
 
     setCampaignSaving(true);
@@ -307,7 +309,7 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
       if (readError) throw readError;
       let currentDescription: any = {};
       try { currentDescription = JSON.parse(currentCampaign?.descripcion || '{}'); } catch { currentDescription = {}; }
-      const { error } = await supabase.from('campaigns').update({
+      const updatePayload = {
         candidato_nombre: normalizedDossier.nombreCandidato || null,
         cargo_postulacion: normalizedDossier.corporacion,
         departamento: normalizedDossier.departamento,
@@ -316,8 +318,31 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
         fecha_eleccion: normalizedDossier.fechaEleccion || null,
         descripcion: JSON.stringify({ ...currentDescription, version: 1, dossier: normalizedDossier }),
         updated_at: syncedAt
-      }).eq('id', targetCampaignId);
-      if (error) throw error;
+      };
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token || '';
+      let saveError: any = null;
+      if (token) {
+        try {
+          const res = await fetch('/api/supabase-admin/political-crm', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ table: 'campaigns', id: targetCampaignId, data: updatePayload })
+          });
+          if (!res.ok) {
+            const jsonRes = await res.json().catch(() => ({}));
+            saveError = new Error(jsonRes.error || `Error ${res.status} al sincronizar campaña.`);
+          }
+        } catch {
+          const res = await supabase.from('campaigns').update(updatePayload).eq('id', targetCampaignId);
+          saveError = res.error;
+        }
+      } else {
+        const res = await supabase.from('campaigns').update(updatePayload).eq('id', targetCampaignId);
+        saveError = res.error;
+      }
+      if (saveError) throw saveError;
 
       setActiveCampaignId(targetCampaignId);
       setDossier(normalizedDossier);
@@ -326,8 +351,9 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
       return true;
     } catch (error: any) {
       console.error('Error saving campaign:', error);
-      setCampaignSyncError(error?.message || 'No fue posible guardar la campaña en el servidor.');
-      showToast(sectionName);
+      const errMsg = error?.message || 'No fue posible guardar la campaña en el servidor.';
+      setCampaignSyncError(errMsg);
+      showGlobalToast(`Error al guardar ${sectionName}: ${errMsg}`, 'error');
       return false;
     } finally {
       setCampaignSaving(false);
@@ -1006,9 +1032,9 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
               <button
                 type="button"
                 onClick={() => void handleSaveSection1()}
-                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.96] text-slate-950 text-xs font-bold rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.25)] hover:shadow-[0_0_22px_rgba(16,185,129,0.45)] transition-all duration-200 flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto will-change-transform"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-500 hover:bg-emerald-400 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.96] text-slate-950 text-xs font-bold rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.25)] hover:shadow-[0_0_22px_rgba(16,185,129,0.45)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shrink-0 will-change-transform"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-4 h-4 shrink-0" />
                 <span>Guardar Sección 1</span>
               </button>
             </div>
@@ -1279,9 +1305,9 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
               <button
                 type="button"
                 onClick={() => void handleSaveSection2()}
-                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-4 h-4 shrink-0" />
                 <span>Guardar Sección 2</span>
               </button>
             </div>
@@ -1634,9 +1660,9 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
               <button
                 type="button"
                 onClick={() => void handleSaveSection3()}
-                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-4 h-4 shrink-0" />
                 <span>Guardar Sección 3</span>
               </button>
             </div>
@@ -1836,9 +1862,9 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
               <button
                 type="button"
                 onClick={() => void handleSaveSection4()}
-                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-auto"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-4 h-4 shrink-0" />
                 <span>Guardar Sección 4</span>
               </button>
             </div>
@@ -1928,22 +1954,22 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
                 </h3>
               </div>
 
-              <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowAddAliadaModal(true)}
-                  className="px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-700 hover:from-cyan-500 hover:to-blue-600 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer border border-cyan-400/30"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-700 hover:from-cyan-500 hover:to-blue-600 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer border border-cyan-400/30"
                 >
-                  <Plus className="w-4 h-4 text-cyan-200" />
+                  <Plus className="w-4 h-4 text-cyan-200 shrink-0" />
                   <span>Crear Nueva Lista Aliada</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => void saveCampaignDossier('Sección 6: Campañas Aliadas y Listas de Candidatos')}
-                  className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Save className="w-3.5 h-3.5" />
+                  <Save className="w-4 h-4 shrink-0" />
                   <span>Guardar Sección 6</span>
                 </button>
               </div>
@@ -1976,22 +2002,24 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
+                          aria-label={`Editar lista ${camp.nombreLista}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleStartEditListInfo(camp);
                           }}
-                          className="p-1 text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/20 rounded transition-colors"
+                          className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/20 rounded-lg transition-colors"
                           title="Editar información de la lista"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
+                          aria-label={`Eliminar lista ${camp.nombreLista}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDeleteAliada(camp.id, camp.nombreLista);
                           }}
-                          className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-500/20 rounded transition-colors"
+                          className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-rose-400 hover:bg-rose-500/20 rounded-lg transition-colors"
                           title="Eliminar lista"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2197,16 +2225,18 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
                                 <div className="flex items-center justify-center gap-1">
                                   <button
                                     type="button"
+                                    aria-label={`Editar candidato ${cand.nombre}`}
                                     onClick={() => handleStartEditCandidate(cand)}
-                                    className="p-1.5 text-cyan-400 hover:bg-cyan-500/20 rounded-lg transition-colors cursor-pointer"
+                                    className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center text-cyan-400 hover:bg-cyan-500/20 rounded-lg transition-colors cursor-pointer"
                                     title="Editar candidato"
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />
                                   </button>
                                   <button
                                     type="button"
+                                    aria-label={`Eliminar candidato ${cand.nombre}`}
                                     onClick={() => handleDeleteCandidate(cand.id)}
-                                    className="p-1.5 text-rose-400 hover:bg-rose-500/20 rounded-lg transition-colors cursor-pointer"
+                                    className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center text-rose-400 hover:bg-rose-500/20 rounded-lg transition-colors cursor-pointer"
                                     title="Eliminar candidato"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -2241,8 +2271,9 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
               </div>
               <button
                 type="button"
+                aria-label="Cerrar modal de nueva lista aliada"
                 onClick={() => setShowAddAliadaModal(false)}
-                className="p-1 rounded-lg hover:bg-[#081f3d] text-slate-400 hover:text-white"
+                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[#081f3d] text-slate-400 hover:text-white"
               >
                 <X className="w-5 h-5" />
               </button>

@@ -70,40 +70,27 @@ export const CampanaGanadoraDetailModal: React.FC<CampanaGanadoraDetailModalProp
     }
   };
 
-  const getCategoryGradient = (category: string) => {
-    switch (category) {
-      case 'estrategia': return 'from-amber-500/20 via-orange-500/10 to-transparent border-amber-500/30 text-amber-400';
-      case 'territorio': return 'from-blue-500/20 via-cyan-500/10 to-transparent border-cyan-500/30 text-cyan-400';
-      case 'dia_d': return 'from-rose-500/20 via-red-500/10 to-transparent border-rose-500/30 text-rose-400';
-      case 'administracion': return 'from-emerald-500/20 via-teal-500/10 to-transparent border-emerald-500/30 text-emerald-400';
-      case 'seguridad': return 'from-purple-500/20 via-indigo-500/10 to-transparent border-purple-500/30 text-purple-400';
-      default: return 'from-red-500/20 via-orange-500/10 to-transparent border-red-500/30 text-[#FF4D4D]';
-    }
-  };
+  const getCategoryGradient = (_category: string) =>
+    'from-[#0A84FF]/20 via-[#5E5CE6]/10 to-transparent border-[#0A84FF]/30 text-[#64D2FF]';
 
-  const getBadgeStyle = (category: string) => {
-    switch (category) {
-      case 'estrategia': return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-      case 'territorio': return 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
-      case 'dia_d': return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-      case 'administracion': return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-      case 'seguridad': return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
-      default: return 'bg-red-500/15 text-red-300 border-red-500/30';
-    }
-  };
+  const getAppleIconClass = (_category: string) => 'ios-icon-blue';
+
+  const getBadgeStyle = (_category: string) =>
+    'bg-[#0A84FF]/15 text-[#64D2FF] border-[#0A84FF]/30';
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[120] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+      <div className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-xl flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.94, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.94, y: 20 }}
           transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-          className="bg-[#090f1d] border border-slate-700/80 rounded-[28px] max-w-3xl w-full my-auto overflow-hidden shadow-2xl relative max-h-[90vh] flex flex-col text-slate-100"
+          className="ios-sheet-modal max-w-3xl w-full my-auto overflow-hidden relative max-h-[90vh] flex flex-col text-slate-100"
         >
-          {/* Header Bar with Category Gradient */}
+          {/* Header Bar with Category Gradient + iOS Grabber */}
           <div className={`p-6 sm:p-7 border-b bg-gradient-to-r ${getCategoryGradient(item.category)} relative shrink-0`}>
+            <div className="ios-sheet-grabber -mt-2 mb-4" />
             <button
               type="button"
               onClick={(e) => {
@@ -111,8 +98,9 @@ export const CampanaGanadoraDetailModal: React.FC<CampanaGanadoraDetailModalProp
                 e.stopPropagation();
                 onClose();
               }}
-              className="absolute top-5 right-5 p-2 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer border border-slate-700"
+              className="absolute top-5 right-5 min-h-[44px] min-w-[44px] p-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white transition cursor-pointer border border-white/15 flex items-center justify-center"
               title="Cerrar ventana"
+              aria-label="Cerrar ventana"
             >
               <X className="w-5 h-5" />
             </button>
@@ -128,7 +116,7 @@ export const CampanaGanadoraDetailModal: React.FC<CampanaGanadoraDetailModalProp
             </div>
 
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#030814] border border-slate-700 flex items-center justify-center shrink-0 shadow-lg text-white">
+              <div className={`ios-app-icon ${getAppleIconClass(item.category)} w-12 h-12 sm:w-14 sm:h-14 shrink-0`}>
                 {renderIcon(item.iconName, "w-6 h-6 sm:w-7 sm:h-7 text-white")}
               </div>
               <div className="min-w-0 pr-8">
@@ -239,7 +227,7 @@ export const CampanaGanadoraDetailModal: React.FC<CampanaGanadoraDetailModalProp
                   onClose();
                   if (onLogin) onLogin();
                 }}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#FF4D4D] via-[#FF7A3D] to-[#FF6B81] hover:brightness-110 text-white font-extrabold text-xs shadow-lg shadow-red-950/60 transition flex items-center justify-center gap-2 cursor-pointer"
+                className="ios-btn-primary w-full sm:w-auto px-6 py-2.5 text-xs min-h-[44px]"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>Ingresar al Módulo en Vivo</span>

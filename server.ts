@@ -8,6 +8,23 @@ import { GoogleGenAI } from '@google/genai';
 import globalAdminRouter from './server/routes/globalAdmin.ts';
 import { supabaseAdmin } from './server/services/dbService.ts';
 import { createClient } from '@supabase/supabase-js';
+import {
+  STRATEGIC_AI_MODEL,
+  CV_STORAGE_BUCKETS,
+  isCampaignAuthorized,
+  parseStrictJsonResponse,
+  normalizeSwotPayload,
+  normalizeContentPayload,
+  normalizeCvAnalysisPayload,
+  buildBoundedEvidenceJson,
+} from './shared/strategicAiContract.mjs';
+import {
+  normalizeUuid,
+  parseDianXmlInvoice,
+  normalizeInvoiceOcrPayload,
+  buildInvoiceOcrPrompt,
+  buildSurveyQuestionsPrompt,
+} from './shared/adminModuleContracts.mjs';
 
 const PORT = Number(process.env.PORT || 3000);
 // Vercel functions can only write temporary files under /tmp. The JSON store is
@@ -936,19 +953,47 @@ async function startAppServer(shouldListen = true) {
     }
   });
 
+  const verifyPoliticalCrmRequester = async (req: express.Request, res: express.Response) => {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Falta configurar SUPABASE_SECRET_KEY en el servidor.' });
+      return null;
+    }
+    const bearer = req.headers.authorization || '';
+    const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7).trim() : '';
+    if (!accessToken) {
+      res.status(401).json({ error: 'Sesión requerida.' });
+      return null;
+    }
+    const publicKey = String(process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+    const supabaseUrl = String(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+    const authVerifier = createClient(supabaseUrl, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: requesterData, error: authErr } = await authVerifier.auth.getUser(accessToken);
+    const requesterUser = requesterData?.user;
+    if (authErr || !requesterUser) {
+      res.status(401).json({ error: 'Sesión expirada o token inválido.' });
+      return null;
+    }
+    const { data: requesterProfile } = await supabaseAdmin
+      .from('profiles')
+      .select('id,role,status,client_id,campaign_id')
+      .eq('id', requesterUser.id)
+      .maybeSingle();
+    const role = String(requesterProfile?.role || requesterUser.user_metadata?.role || '').toUpperCase();
+    const isGlobal = ['SUPERADMIN', 'PROPIETARIO', 'OWNER'].includes(role);
+    const userClientId = normalizeUuid(requesterProfile?.client_id || requesterUser.user_metadata?.client_id || null);
+    const userCampaignId = normalizeUuid(requesterProfile?.campaign_id || requesterUser.user_metadata?.campaign_id || null);
+    if (!isGlobal && !userClientId && !userCampaignId) {
+      res.status(403).json({ error: 'Tu usuario no tiene una organización o campaña electoral asignada.' });
+      return null;
+    }
+    return { requesterUser, requesterProfile, isGlobal, userClientId, userCampaignId };
+  };
+
   app.post('/api/supabase-admin/political-crm', async (req, res) => {
     try {
-      if (!supabaseAdmin) return res.status(503).json({ error: 'Falta configurar SUPABASE_SECRET_KEY en el servidor.' });
-      const bearer = req.headers.authorization || '';
-      const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
-      if (!accessToken) return res.status(401).json({ error: 'Sesión requerida.' });
-
-      const publicKey = String(process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
-      const supabaseUrl = String(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-      const authVerifier = createClient(supabaseUrl, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
-      const { data: requesterData } = await authVerifier.auth.getUser(accessToken);
-      const requesterUser = requesterData.user;
-      if (!requesterUser) return res.status(401).json({ error: 'Sesión expirada.' });
+      const authCtx = await verifyPoliticalCrmRequester(req, res);
+      if (!authCtx) return;
+      const { isGlobal, userClientId, userCampaignId } = authCtx;
 
       const { table, data } = req.body || {};
       const ALLOWED = [
@@ -977,8 +1022,20 @@ async function startAppServer(shouldListen = true) {
 
       const sanitizeClient = async (item: any) => {
         if (!item || typeof item !== 'object') return item;
+        if (!isGlobal) {
+          const payloadClient = normalizeUuid(item.client_id);
+          const payloadCampaign = normalizeUuid(item.campaign_id);
+          if (userClientId && payloadClient && payloadClient !== userClientId) {
+            throw Object.assign(new Error('No tienes permisos sobre esta organización electoral.'), { statusCode: 403 });
+          }
+          if (userCampaignId && payloadCampaign && payloadCampaign !== userCampaignId) {
+            throw Object.assign(new Error('No tienes permisos sobre esta campaña electoral.'), { statusCode: 403 });
+          }
+          if (!item.client_id && userClientId) item.client_id = userClientId;
+          if (!item.campaign_id && userCampaignId && table !== 'campaigns') item.campaign_id = userCampaignId;
+        }
         if (item.client_id) {
-          const { data: clientExists } = await supabaseAdmin.from('clients').select('id').eq('id', item.client_id).maybeSingle();
+          const { data: clientExists } = await supabaseAdmin!.from('clients').select('id').eq('id', item.client_id).maybeSingle();
           if (!clientExists) {
             item.client_id = null;
           }
@@ -994,14 +1051,14 @@ async function startAppServer(shouldListen = true) {
         await sanitizeClient(data);
       }
 
-      let { data: inserted, error } = await supabaseAdmin.from(table).insert(data).select();
+      let { data: inserted, error } = await supabaseAdmin!.from(table).insert(data).select();
       if (error && String(error.message || '').includes('_client_id_fkey')) {
         if (Array.isArray(data)) {
           data.forEach((i: any) => { if (i) i.client_id = null; });
         } else if (data && typeof data === 'object') {
           data.client_id = null;
         }
-        const retry = await supabaseAdmin.from(table).insert(data).select();
+        const retry = await supabaseAdmin!.from(table).insert(data).select();
         inserted = retry.data;
         error = retry.error;
       }
@@ -1011,16 +1068,15 @@ async function startAppServer(shouldListen = true) {
       }
       return res.json({ success: true, data: Array.isArray(data) ? inserted : inserted?.[0] });
     } catch (error: any) {
-      return res.status(500).json({ error: error?.message || 'Error al guardar en base de datos.' });
+      return res.status(error?.statusCode || 500).json({ error: error?.message || 'Error al guardar en base de datos.' });
     }
   });
 
   app.patch('/api/supabase-admin/political-crm', async (req, res) => {
     try {
-      if (!supabaseAdmin) return res.status(503).json({ error: 'Falta configurar SUPABASE_SECRET_KEY en el servidor.' });
-      const bearer = req.headers.authorization || '';
-      const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
-      if (!accessToken) return res.status(401).json({ error: 'Sesión requerida.' });
+      const authCtx = await verifyPoliticalCrmRequester(req, res);
+      if (!authCtx) return;
+      const { isGlobal, userClientId, userCampaignId } = authCtx;
 
       const { table, id, data } = req.body || {};
       const ALLOWED = [
@@ -1044,19 +1100,37 @@ async function startAppServer(shouldListen = true) {
         return res.status(400).json({ error: 'Parámetros no válidos.' });
       }
 
+      if (!isGlobal) {
+        const { data: existingRow, error: lookupError } = await supabaseAdmin!
+          .from(table)
+          .select('*')
+          .eq('id', id)
+          .maybeSingle();
+        if (lookupError || !existingRow) {
+          return res.status(404).json({ error: 'Registro no encontrado.' });
+        }
+        const sameClient = Boolean(userClientId && existingRow.client_id === userClientId);
+        const sameCampaign = Boolean(
+          userCampaignId && (existingRow.campaign_id === userCampaignId || (table === 'campaigns' && existingRow.id === userCampaignId))
+        );
+        if (!sameClient && !sameCampaign) {
+          return res.status(403).json({ error: 'No tienes permisos para modificar este registro.' });
+        }
+      }
+
       if (data && typeof data === 'object' && data.client_id) {
-        const { data: clientExists } = await supabaseAdmin.from('clients').select('id').eq('id', data.client_id).maybeSingle();
+        const { data: clientExists } = await supabaseAdmin!.from('clients').select('id').eq('id', data.client_id).maybeSingle();
         if (!clientExists) {
           data.client_id = null;
         }
       }
 
-      let { data: updated, error } = await supabaseAdmin.from(table).update(data).eq('id', id).select();
+      let { data: updated, error } = await supabaseAdmin!.from(table).update(data).eq('id', id).select();
       if (error && String(error.message || '').includes('_client_id_fkey')) {
         if (data && typeof data === 'object') {
           data.client_id = null;
         }
-        const retry = await supabaseAdmin.from(table).update(data).eq('id', id).select();
+        const retry = await supabaseAdmin!.from(table).update(data).eq('id', id).select();
         updated = retry.data;
         error = retry.error;
       }
@@ -1070,10 +1144,9 @@ async function startAppServer(shouldListen = true) {
 
   app.delete('/api/supabase-admin/political-crm', async (req, res) => {
     try {
-      if (!supabaseAdmin) return res.status(503).json({ error: 'Falta configurar SUPABASE_SECRET_KEY en el servidor.' });
-      const bearer = req.headers.authorization || '';
-      const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
-      if (!accessToken) return res.status(401).json({ error: 'Sesión requerida.' });
+      const authCtx = await verifyPoliticalCrmRequester(req, res);
+      if (!authCtx) return;
+      const { isGlobal, userClientId, userCampaignId } = authCtx;
 
       const { table, id, ids, campaign_id } = req.body || {};
       const ALLOWED = [
@@ -1096,15 +1169,22 @@ async function startAppServer(shouldListen = true) {
         return res.status(400).json({ error: 'Parámetros no válidos.' });
       }
 
-      let query = supabaseAdmin.from(table).delete();
+      let query = supabaseAdmin!.from(table).delete();
       if (id) {
         query = query.eq('id', id);
       } else if (Array.isArray(ids) && ids.length > 0) {
         query = query.in('id', ids);
       } else if (campaign_id) {
+        if (!isGlobal && userCampaignId && campaign_id !== userCampaignId) {
+          return res.status(403).json({ error: 'No tienes permisos para eliminar registros de otra campaña.' });
+        }
         query = query.eq('campaign_id', campaign_id);
       } else {
         return res.status(400).json({ error: 'Criterio de eliminación requerido.' });
+      }
+
+      if (!isGlobal && userClientId) {
+        query = query.eq('client_id', userClientId);
       }
 
       const { error } = await query;
@@ -1373,30 +1453,73 @@ async function startAppServer(shouldListen = true) {
     }
   });
 
+  async function authorizeStrategicCampaign(
+    req: express.Request,
+    res: express.Response,
+    campaignId: string | undefined,
+    campaignSelect: string
+  ) {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'La base de datos privada no está configurada en el servidor.' });
+      return null;
+    }
+    const bearer = req.headers.authorization || '';
+    const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7).trim() : '';
+    if (!accessToken) {
+      res.status(401).json({ error: 'Sesión requerida.' });
+      return null;
+    }
+    const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(accessToken);
+    if (authError || !authData.user) {
+      res.status(401).json({ error: 'Sesión inválida o vencida.' });
+      return null;
+    }
+    if (!campaignId) {
+      res.status(400).json({ error: 'Seleccione una campaña activa.' });
+      return null;
+    }
+    const [{ data: profile }, { data: campaign, error: campaignError }] = await Promise.all([
+      supabaseAdmin.from('profiles').select('client_id,campaign_id').eq('id', authData.user.id).maybeSingle(),
+      supabaseAdmin.from('campaigns').select(campaignSelect).eq('id', campaignId).maybeSingle(),
+    ]);
+    if (campaignError || !campaign) {
+      res.status(404).json({ error: 'No se encontró la campaña activa.' });
+      return null;
+    }
+    if (!isCampaignAuthorized(profile, campaign)) {
+      res.status(403).json({ error: 'No tiene acceso a esta campaña.' });
+      return null;
+    }
+    return { user: authData.user, profile, campaign: campaign as any };
+  }
+
   app.post('/api/strategic/cv-analyze', async (req, res) => {
     try {
-      if (!supabaseAdmin) return res.status(503).json({ error: 'El almacenamiento privado no está configurado en el servidor.' });
-      if (!aiClient || !process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'El análisis de documentos con IA no está configurado.' });
-      const bearer = req.headers.authorization || '';
-      const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
-      if (!accessToken) return res.status(401).json({ error: 'Sesión requerida.' });
-      const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(accessToken);
-      if (authError || !authData.user) return res.status(401).json({ error: 'Sesión inválida o vencida.' });
+      if (!aiClient || !process.env.GEMINI_API_KEY) {
+        return res.status(503).json({ error: 'El análisis de documentos con IA no está configurado.' });
+      }
       const { campaignId, storagePath } = req.body || {};
       if (!campaignId || !storagePath || !String(storagePath).startsWith(`${campaignId}/candidate-cv/`)) {
         return res.status(400).json({ error: 'Documento o campaña inválidos.' });
       }
-      const [{ data: profile }, { data: campaign }] = await Promise.all([
-        supabaseAdmin.from('profiles').select('client_id,campaign_id').eq('id', authData.user.id).maybeSingle(),
-        supabaseAdmin.from('campaigns').select('id,client_id').eq('id', campaignId).maybeSingle(),
-      ]);
-      const authorized = Boolean(campaign && profile && (String(profile.campaign_id || '') === String(campaign.id) || String(profile.client_id || '') === String(campaign.client_id || '')));
-      if (!authorized) return res.status(403).json({ error: 'No tiene acceso al expediente de esta campaña.' });
-      const { data: document, error: downloadError } = await supabaseAdmin.storage.from('campaign-documents').download(String(storagePath));
-      if (downloadError || !document) return res.status(404).json({ error: downloadError?.message || 'No se encontró el documento.' });
+      const ctx = await authorizeStrategicCampaign(req, res, String(campaignId), 'id,client_id');
+      if (!ctx || !supabaseAdmin) return;
+
+      let document: Blob | null = null;
+      for (const bucket of CV_STORAGE_BUCKETS) {
+        const { data, error: downloadError } = await supabaseAdmin.storage.from(bucket).download(String(storagePath));
+        if (!downloadError && data) {
+          document = data;
+          break;
+        }
+      }
+      if (!document) {
+        return res.status(404).json({ error: 'No se encontró el documento en el almacenamiento seguro.' });
+      }
       const bytes = Buffer.from(await document.arrayBuffer());
       const response = await aiClient.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: STRATEGIC_AI_MODEL,
+        config: { responseMimeType: 'application/json' },
         contents: [{
           role: 'user',
           parts: [
@@ -1405,14 +1528,8 @@ async function startAppServer(shouldListen = true) {
           ],
         }],
       });
-      const raw = String(response.text || '').replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
-      const parsed = JSON.parse(raw);
-      return res.json({
-        academicDegrees: Array.isArray(parsed.academicDegrees) ? parsed.academicDegrees : [],
-        experienceItems: Array.isArray(parsed.experienceItems) ? parsed.experienceItems : [],
-        financialDeclaration: parsed.financialDeclaration || { totalAssets: 0, totalLiabilities: 0, netWorth: 0, taxReturnYear: '', declarationStatus: '' },
-        backgroundChecks: { procuraduria: '', contraloria: '', fiscalia: '', cneStatus: '', verifiedDate: '' },
-      });
+      const parsed = parseStrictJsonResponse(response.text);
+      return res.json(normalizeCvAnalysisPayload(parsed));
     } catch (error: any) {
       console.error('CV analysis failed:', error);
       return res.status(500).json({ error: error?.message || 'No fue posible analizar la hoja de vida.' });
@@ -1421,42 +1538,54 @@ async function startAppServer(shouldListen = true) {
 
   app.post('/api/strategic/content-generate', async (req, res) => {
     try {
-      if (!supabaseAdmin) return res.status(503).json({ error: 'La base de datos privada no está configurada.' });
-      if (!aiClient || !process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'La generación con IA no está configurada.' });
-      const bearer = req.headers.authorization || '';
-      const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
-      const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(accessToken);
-      if (authError || !authData.user) return res.status(401).json({ error: 'Sesión inválida o vencida.' });
-      const { campaignId, topic, platform, tone, targetAudience, keyHighlight } = req.body || {};
-      if (!campaignId || !String(topic || '').trim()) return res.status(400).json({ error: 'Campaña y tema son obligatorios.' });
-      const [{ data: profile }, { data: campaign }] = await Promise.all([
-        supabaseAdmin.from('profiles').select('client_id,campaign_id').eq('id', authData.user.id).maybeSingle(),
-        supabaseAdmin.from('campaigns').select('id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,circunscripcion,descripcion').eq('id', campaignId).maybeSingle(),
-      ]);
-      const authorized = Boolean(campaign && profile && (String(profile.campaign_id || '') === String(campaign.id) || String(profile.client_id || '') === String(campaign.client_id || '')));
-      if (!authorized || !campaign) return res.status(403).json({ error: 'No tiene acceso a esta campaña.' });
+      if (!aiClient || !process.env.GEMINI_API_KEY) {
+        return res.status(503).json({ error: 'La generación con IA no está configurada.' });
+      }
+      const {
+        campaignId,
+        topic,
+        platform,
+        tone,
+        targetAudience,
+        keyHighlight,
+        campaignContext,
+        territory,
+        officeLabel,
+        subdivisionLabel,
+        subdivisions,
+      } = req.body || {};
+      if (!campaignId || !String(topic || '').trim()) {
+        return res.status(400).json({ error: 'Campaña y tema son obligatorios.' });
+      }
+      const ctx = await authorizeStrategicCampaign(
+        req,
+        res,
+        String(campaignId),
+        'id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,circunscripcion,descripcion'
+      );
+      if (!ctx) return;
+      const { campaign } = ctx;
       let description: any = {};
       try { description = JSON.parse(campaign.descripcion || '{}'); } catch { description = {}; }
       const evidence = {
         candidate: campaign.candidato_nombre,
-        office: campaign.cargo_postulacion,
-        territory: [campaign.municipio, campaign.departamento].filter(Boolean).join(', '),
+        office: officeLabel || campaign.cargo_postulacion,
+        territory: territory || [campaign.municipio, campaign.departamento].filter(Boolean).join(', '),
+        subdivisionLabel: subdivisionLabel || '',
+        subdivisions: Array.isArray(subdivisions) ? subdivisions.slice(0, 10) : [],
+        campaignContext: typeof campaignContext === 'string' ? campaignContext : '',
         profile: description.candidateProfile || {},
         narrative: description.strategicIdentity || {},
         governmentProgram: description.governmentProgram || description.programaGobierno || {},
       };
+      const boundedEvidence = buildBoundedEvidenceJson(evidence, 50000);
       const response = await aiClient.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `Crea una pieza de comunicación electoral en español para la plataforma indicada, utilizando solamente los datos comprobables aportados. No inventes cifras, alianzas, logros, encuestas, comunas ni propuestas. Si la solicitud incluye un dato sin respaldo, omítelo. Devuelve solo JSON válido: {"hook":"","caption":"","videoScript":"","hashtags":string[],"callToAction":""}. Plataforma: ${platform}. Tono: ${tone}. Tema solicitado: ${topic}. Audiencia declarada: ${targetAudience || 'no especificada'}. Punto destacado: ${keyHighlight || 'no especificado'}. EVIDENCIA REAL: ${JSON.stringify(evidence).slice(0, 50000)}`,
+        model: STRATEGIC_AI_MODEL,
+        config: { responseMimeType: 'application/json' },
+        contents: `Crea una pieza de comunicación electoral en español para la plataforma indicada, utilizando solamente los datos comprobables aportados. No inventes cifras, alianzas, logros, encuestas, comunas ni propuestas. Si la solicitud incluye un dato sin respaldo, omítelo. Devuelve solo JSON válido: {"hook":"","caption":"","videoScript":"","hashtags":string[],"callToAction":""}. Plataforma: ${platform}. Tono: ${tone}. Tema solicitado: ${topic}. Audiencia declarada: ${targetAudience || 'no especificada'}. Punto destacado: ${keyHighlight || 'no especificado'}. EVIDENCIA REAL: ${boundedEvidence}`,
       });
-      const raw = String(response.text || '').replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
-      const parsed = JSON.parse(raw);
-      return res.json({
-        hook: String(parsed.hook || ''), caption: String(parsed.caption || ''),
-        videoScript: String(parsed.videoScript || ''),
-        hashtags: Array.isArray(parsed.hashtags) ? parsed.hashtags.filter((tag: any) => typeof tag === 'string') : [],
-        callToAction: String(parsed.callToAction || ''),
-      });
+      const parsed = parseStrictJsonResponse(response.text);
+      return res.json(normalizeContentPayload(parsed));
     } catch (error: any) {
       return res.status(500).json({ error: error?.message || 'No fue posible generar el contenido.' });
     }
@@ -1464,21 +1593,18 @@ async function startAppServer(shouldListen = true) {
 
   app.post('/api/strategic/swot-generate', async (req, res) => {
     try {
-      if (!supabaseAdmin) return res.status(503).json({ error: 'La base de datos privada no está configurada en el servidor.' });
-      if (!aiClient || !process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'La generación con IA no está configurada.' });
-      const bearer = req.headers.authorization || '';
-      const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
-      const { data: authData, error: authError } = await supabaseAdmin.auth.getUser(accessToken);
-      if (authError || !authData.user) return res.status(401).json({ error: 'Sesión inválida o vencida.' });
+      if (!aiClient || !process.env.GEMINI_API_KEY) {
+        return res.status(503).json({ error: 'La generación con IA no está configurada.' });
+      }
       const { campaignId } = req.body || {};
-      if (!campaignId) return res.status(400).json({ error: 'Seleccione una campaña activa.' });
-      const [{ data: profile }, { data: campaign, error: campaignError }] = await Promise.all([
-        supabaseAdmin.from('profiles').select('client_id,campaign_id').eq('id', authData.user.id).maybeSingle(),
-        supabaseAdmin.from('campaigns').select('id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,circunscripcion,meta_votos,presupuesto_total,descripcion').eq('id', campaignId).maybeSingle(),
-      ]);
-      if (campaignError || !campaign) return res.status(404).json({ error: 'No se encontró la campaña activa.' });
-      const authorized = Boolean(profile && (String(profile.campaign_id || '') === String(campaign.id) || String(profile.client_id || '') === String(campaign.client_id || '')));
-      if (!authorized) return res.status(403).json({ error: 'No tiene acceso a esta campaña.' });
+      const ctx = await authorizeStrategicCampaign(
+        req,
+        res,
+        campaignId ? String(campaignId) : undefined,
+        'id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,circunscripcion,meta_votos,presupuesto_total,descripcion'
+      );
+      if (!ctx) return;
+      const { campaign } = ctx;
       let description: any = {};
       try { description = JSON.parse(campaign.descripcion || '{}'); } catch { description = {}; }
       const evidence = {
@@ -1498,53 +1624,194 @@ async function startAppServer(shouldListen = true) {
         campaignDiagnosis: description.campaignDiagnosis || description.diagnostico || {},
         governmentProgram: description.governmentProgram || description.programaGobierno || {},
       };
+      const boundedEvidence = buildBoundedEvidenceJson(evidence, 60000);
       const response = await aiClient.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `Actúa como analista electoral. Construye una matriz DOFA usando exclusivamente la evidencia JSON proporcionada. No inventes encuestas, competidores, apoyos, antecedentes, porcentajes, logros ni condiciones territoriales. Si no existe evidencia suficiente para una categoría, devuelve esa lista vacía. Las fortalezas y debilidades deben derivarse de recursos internos comprobables; oportunidades y amenazas, de diagnósticos externos registrados. Devuelve únicamente JSON válido con {"strengths":string[],"weaknesses":string[],"opportunities":string[],"threats":string[]}. Máximo 6 factores breves por categoría. EVIDENCIA: ${JSON.stringify(evidence).slice(0, 60000)}`,
+        model: STRATEGIC_AI_MODEL,
+        config: { responseMimeType: 'application/json' },
+        contents: `Actúa como analista electoral. Construye una matriz DOFA usando exclusivamente la evidencia JSON proporcionada. No inventes encuestas, competidores, apoyos, antecedentes, porcentajes, logros ni condiciones territoriales. Si no existe evidencia suficiente para una categoría, devuelve esa lista vacía. Las fortalezas y debilidades deben derivarse de recursos internos comprobables; oportunidades y amenazas, de diagnósticos externos registrados. Devuelve únicamente JSON válido con {"strengths":string[],"weaknesses":string[],"opportunities":string[],"threats":string[]}. Máximo 6 factores breves por categoría. EVIDENCIA: ${boundedEvidence}`,
       });
-      const raw = String(response.text || '').replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
-      const parsed = JSON.parse(raw);
-      return res.json({
-        strengths: Array.isArray(parsed.strengths) ? parsed.strengths.filter((item: any) => typeof item === 'string' && item.trim()) : [],
-        weaknesses: Array.isArray(parsed.weaknesses) ? parsed.weaknesses.filter((item: any) => typeof item === 'string' && item.trim()) : [],
-        opportunities: Array.isArray(parsed.opportunities) ? parsed.opportunities.filter((item: any) => typeof item === 'string' && item.trim()) : [],
-        threats: Array.isArray(parsed.threats) ? parsed.threats.filter((item: any) => typeof item === 'string' && item.trim()) : [],
-      });
+      const parsed = parseStrictJsonResponse(response.text);
+      return res.json(normalizeSwotPayload(parsed));
     } catch (error: any) {
       console.error('SWOT generation failed:', error);
       return res.status(500).json({ error: error?.message || 'No fue posible generar la matriz DOFA.' });
     }
   });
 
-  // Gemini AI Strategic Diagnostic Server Route
+  // Gemini AI Strategic Diagnostic Server Route (Authenticated & Campaign-Scoped)
   app.post('/api/strategic/ai-diagnose', async (req, res) => {
-    const { prompt } = req.body;
-    const db = getDb();
-
     try {
-      if (aiClient && process.env.GEMINI_API_KEY) {
-        const response = await aiClient.models.generateContent({
-          model: 'gemini-2.5-flash',
-          contents: `Eres el Asistente de Estrategia Electoral AI para Campaña Ganadora en Colombia. Responde de manera profesional, estructurada y precisa sobre el siguiente tema de campaña: "${prompt}". Incluye diagnóstico DAFO, recomendación para coordinadores y propuesta de movilización.`
-        });
-        const aiText = response.text || 'Respuesta de análisis estratégico generada correctamente.';
-        return res.json({ response: aiText });
+      if (!aiClient || !process.env.GEMINI_API_KEY) {
+        return res.status(503).json({ error: 'El motor Gemini IA no está configurado en el servidor.' });
       }
-    } catch (e) {
-      console.error('Gemini API call failed, using internal strategy engine fallback:', e);
+      const { campaignId, prompt } = req.body || {};
+      if (!String(prompt || '').trim()) {
+        return res.status(400).json({ error: 'La consulta estratégica es obligatoria.' });
+      }
+      const ctx = await authorizeStrategicCampaign(
+        req,
+        res,
+        campaignId ? String(campaignId) : undefined,
+        'id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio,circunscripcion,descripcion'
+      );
+      if (!ctx) return;
+      const { campaign } = ctx;
+      let description: any = {};
+      try { description = JSON.parse(campaign.descripcion || '{}'); } catch { description = {}; }
+      const evidence = {
+        campaign: {
+          name: campaign.nombre,
+          candidate: campaign.candidato_nombre,
+          office: campaign.cargo_postulacion,
+          territory: [campaign.municipio, campaign.departamento].filter(Boolean).join(', '),
+          constituency: campaign.circunscripcion,
+        },
+        swot: description.strategicSwot || {},
+        territorialDiagnosis: description.territorialDiagnosis || description.diagnosticoTerritorial || {},
+        campaignDiagnosis: description.campaignDiagnosis || description.diagnostico || {},
+      };
+      const boundedEvidence = buildBoundedEvidenceJson(evidence, 40000);
+      const response = await aiClient.models.generateContent({
+        model: STRATEGIC_AI_MODEL,
+        contents: `Eres el Asistente de Estrategia Electoral AI. Responde en español de forma estructurada usando EXCLUSIVAMENTE la evidencia real de la campaña. Si falta información para responder algo, indícalo explícitamente sin inventar cifras. Consulta: "${String(prompt).trim()}". EVIDENCIA: ${boundedEvidence}`,
+      });
+      const aiText = String(response.text || '').trim();
+      if (!aiText) {
+        return res.status(502).json({ error: 'El motor Gemini IA no devolvió contenido.' });
+      }
+      return res.json({ response: aiText, source: 'gemini', model: STRATEGIC_AI_MODEL });
+    } catch (error: any) {
+      console.error('Gemini API diagnostic call failed:', error);
+      return res.status(500).json({ error: error?.message || 'No fue posible completar el diagnóstico estratégico con IA.' });
     }
+  });
 
-    // Fallback strategy generator based on DAFO data in strategic module
-    const dafoCount = db.strategic.dafoEntries.length;
-    const totalBudget = db.strategic.budgets.reduce((acc, b) => acc + b.allocated, 0);
-    const fallbackText = 
-      `📊 DIAGNÓSTICO ESTRATÉGICO IA (CAMPAÑA GANADORA):\n` +
-      `• Análisis de Solicitud: "${prompt}"\n` +
-      `• Elementos DAFO Activos: ${dafoCount} hallazgos registrados en matriz de riesgo.\n` +
-      `• Asignación Presupuestaria Estratégica: $${totalBudget.toLocaleString('es-CO')} COP.\n` +
-      `• Recomendación Táctica: Intensificar movilización territorial en puestos clave con cobertura >90% e implementar piezas digitales focalizadas.`;
+  // CNE Invoice / Receipt OCR Route (Deterministic UBL XML or Gemini Vision)
+  app.post('/api/strategic/invoice-ocr', async (req, res) => {
+    try {
+      const { campaignId, fileName = '', mimeType = '', base64Data = '', xmlText = '' } = req.body || {};
+      const ctx = await authorizeStrategicCampaign(req, res, campaignId ? String(campaignId) : undefined, 'id,client_id');
+      if (!ctx) return;
 
-    res.json({ response: fallbackText });
+      if (String(xmlText || '').trim()) {
+        const parsedXml = parseDianXmlInvoice(String(xmlText), String(fileName));
+        if (parsedXml.status !== 'ok') {
+          return res.status(422).json({ status: parsedXml.status, error: parsedXml.summary, next_actions: parsedXml.next_actions });
+        }
+        return res.json({ status: 'ok', source: 'xml-dian', ...parsedXml });
+      }
+
+      if (!String(base64Data || '').trim()) {
+        return res.status(400).json({
+          status: 'error',
+          error: 'Debes adjuntar el archivo de factura electrónica (XML DIAN, PDF o imagen legible).',
+          next_actions: ['Seleccione un archivo XML, PDF, PNG o JPG desde su dispositivo.'],
+        });
+      }
+
+      if (!aiClient || !process.env.GEMINI_API_KEY) {
+        return res.status(503).json({
+          status: 'error',
+          error: 'El motor Gemini OCR no está configurado en el servidor para imágenes/PDF.',
+          next_actions: ['Configure GEMINI_API_KEY o suba el archivo XML UBL oficial de la DIAN para lectura determinística sin IA.'],
+        });
+      }
+
+      const response = await aiClient.models.generateContent({
+        model: STRATEGIC_AI_MODEL,
+        config: { responseMimeType: 'application/json' },
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: buildInvoiceOcrPrompt(String(fileName)) },
+              { inlineData: { mimeType: mimeType || 'application/pdf', data: String(base64Data) } },
+            ],
+          },
+        ],
+      });
+
+      const parsed = parseStrictJsonResponse(response.text);
+      const data = normalizeInvoiceOcrPayload(parsed);
+      return res.json({
+        status: 'ok',
+        source: 'gemini-ocr',
+        data,
+        summary: `Comprobante procesado con Gemini (${data.factura || fileName}).`,
+        next_actions: ['Verifique los valores extraídos y confirme su incorporación al presupuesto CNE.'],
+      });
+    } catch (error: any) {
+      return res.status(500).json({
+        status: 'error',
+        error: error?.message || 'No fue posible procesar el comprobante.',
+        next_actions: ['Intente con un XML DIAN o registre el comprobante manualmente en Gestión Integral de Ítems.'],
+      });
+    }
+  });
+
+  // Survey Questions AI Generator (Authenticated & Campaign-Scoped)
+  app.post('/api/strategic/survey-questions', async (req, res) => {
+    try {
+      if (!aiClient || !process.env.GEMINI_API_KEY) {
+        return res.status(503).json({
+          status: 'error',
+          error: 'El motor Gemini IA no está configurado para generar preguntas automáticamente.',
+          next_actions: ['Configure GEMINI_API_KEY en el servidor o agregue preguntas manualmente en el cuestionario.'],
+        });
+      }
+      const { campaignId, title = '', studyType = '', methodology = '', location = '', objective = '' } = req.body || {};
+      const ctx = await authorizeStrategicCampaign(
+        req,
+        res,
+        campaignId ? String(campaignId) : undefined,
+        'id,client_id,nombre,candidato_nombre,cargo_postulacion,departamento,municipio'
+      );
+      if (!ctx) return;
+
+      const camp = ctx.campaign;
+      const campaignContext = `${camp.nombre || ''} - ${camp.cargo_postulacion || ''} (${[camp.municipio, camp.departamento].filter(Boolean).join(', ')})`;
+      const prompt = buildSurveyQuestionsPrompt({ title, studyType, methodology, location, objective, campaignContext });
+
+      const response = await aiClient.models.generateContent({
+        model: STRATEGIC_AI_MODEL,
+        config: { responseMimeType: 'application/json' },
+        contents: prompt,
+      });
+      const parsed = parseStrictJsonResponse(response.text);
+      const questions = Array.isArray(parsed?.questions)
+        ? parsed.questions
+            .filter((q: any) => q && typeof q.text === 'string' && q.text.trim())
+            .slice(0, 8)
+            .map((q: any, idx: number) => ({
+              id: `ai-${Date.now()}-${idx}`,
+              text: q.text.trim(),
+              type: ['multiple_choice', 'likert', 'candidate_matrix', 'open', 'demographic'].includes(q.type) ? q.type : 'multiple_choice',
+              options: Array.isArray(q.options) ? q.options.map((o: any) => String(o).trim()).filter(Boolean).slice(0, 8) : [],
+              required: q.required !== false,
+            }))
+        : [];
+
+      if (questions.length === 0) {
+        return res.status(502).json({
+          status: 'error',
+          error: 'El modelo IA no devolvió preguntas válidas.',
+          next_actions: ['Especifique un título y objetivo más claros o agregue preguntas manualmente.'],
+        });
+      }
+
+      return res.json({
+        status: 'ok',
+        questions,
+        summary: `Se generaron ${questions.length} preguntas neutrales alineadas al estudio.`,
+        next_actions: ['Revise o edite las preguntas antes de guardar la encuesta en borrador.'],
+      });
+    } catch (error: any) {
+      return res.status(500).json({
+        status: 'error',
+        error: error?.message || 'No fue posible generar el cuestionario con IA.',
+        next_actions: ['Intente nuevamente o agregue preguntas manualmente.'],
+      });
+    }
   });
 
   // ==========================================
@@ -1977,21 +2244,21 @@ async function startAppServer(shouldListen = true) {
   // AI Governor & Quota Monitor
   app.get('/api/saas/ai-governor', (req, res) => {
     const db = getDb();
-    const activeCampaigns = db.saas?.clients.length || 4;
     res.json({
-      modelName: 'gemini-2.5-flash',
-      availableModels: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash-thinking'],
-      status: process.env.GEMINI_API_KEY ? 'active' : 'fallback_mode',
-      totalTokensConsumedMonth: 1485200,
-      totalCostUSD: 14.85,
+      modelName: STRATEGIC_AI_MODEL,
+      availableModels: ['gemini-2.5-flash', 'gemini-2.5-pro'],
+      status: process.env.GEMINI_API_KEY ? 'active' : 'unconfigured',
+      telemetryAvailable: false,
+      totalTokensConsumedMonth: 0,
+      totalCostUSD: 0,
       rateLimitRPM: 300,
       quotaPerCampaign: 500000,
       safetyLevel: 'Strict Electoral Integrity',
       emergencyKillSwitch: false,
       campaignBreakdown: (db.saas?.clients || []).map(c => ({
         clientName: c.name,
-        tokensUsed: Math.floor(120000 + Math.random() * 250000),
-        status: 'OK'
+        tokensUsed: 0,
+        status: process.env.GEMINI_API_KEY ? 'OK' : 'UNCONFIGURED'
       }))
     });
   });

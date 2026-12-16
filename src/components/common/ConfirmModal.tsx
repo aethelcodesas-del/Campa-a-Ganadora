@@ -172,26 +172,26 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const iconBadgeClass =
     variant === 'danger'
-      ? 'w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4 shadow-[0_0_20px_rgba(244,63,94,0.15)]'
+      ? 'ios-app-icon ios-icon-red w-12 h-12 mb-4 shadow-[0_10px_24px_rgba(255,69,58,0.3)]'
       : variant === 'warning'
-      ? 'w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
-      : 'w-12 h-12 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mb-4 shadow-[0_0_20px_rgba(6,182,212,0.15)]';
+      ? 'ios-app-icon ios-icon-orange w-12 h-12 mb-4 shadow-[0_10px_24px_rgba(255,159,10,0.3)]'
+      : 'ios-app-icon ios-icon-blue w-12 h-12 mb-4 shadow-[0_10px_24px_rgba(10,132,255,0.3)]';
 
   const confirmBtnClass =
     variant === 'danger'
-      ? 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-sm font-semibold shadow-[0_0_15px_rgba(225,29,72,0.35)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
+      ? 'px-4 py-2.5 rounded-full bg-gradient-to-r from-[#FF3B30] to-[#FF2D55] hover:brightness-110 text-white text-sm font-semibold shadow-[0_10px_24px_rgba(255,59,48,0.35)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
       : variant === 'warning'
-      ? 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white text-sm font-semibold shadow-[0_0_15px_rgba(245,158,11,0.35)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
-      : 'px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-sm font-semibold shadow-[0_0_15px_rgba(6,182,212,0.35)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2';
+      ? 'px-4 py-2.5 rounded-full bg-gradient-to-r from-[#FF9500] to-[#FF9F0A] hover:brightness-110 text-white text-sm font-semibold shadow-[0_10px_24px_rgba(255,149,0,0.35)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
+      : 'px-4 py-2.5 rounded-full bg-gradient-to-r from-[#007AFF] to-[#5856D6] hover:brightness-110 text-white text-sm font-semibold shadow-[0_10px_24px_rgba(0,122,255,0.35)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2';
 
   return (
     <ConfirmDialogContext.Provider value={{ confirmModal: triggerConfirm, showToast: triggerToast }}>
       {children}
 
-      {/* Global Dark Glassmorphic Confirmation Modal */}
+      {/* Global Apple iOS Sheet Confirmation Modal */}
       {activeModal && (
         <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 modal-backdrop-animate"
+          className="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4 modal-backdrop-animate"
           style={{ zIndex: 10000 }}
           role="dialog"
           aria-modal="true"
@@ -200,17 +200,8 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
             if (e.target === e.currentTarget && !isSubmitting) handleCancel();
           }}
         >
-          <div className="bg-slate-900/95 border border-slate-700/60 shadow-[0_20px_50px_rgba(0,0,0,0.6)] rounded-2xl max-w-md w-full p-6 text-white relative overflow-hidden modal-container-animate">
-            {/* Subtle top glow bar */}
-            <div
-              className={`absolute top-0 left-0 right-0 h-1 ${
-                variant === 'danger'
-                  ? 'bg-gradient-to-r from-rose-600 via-red-500 to-rose-600'
-                  : variant === 'warning'
-                  ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500'
-                  : 'bg-gradient-to-r from-cyan-500 via-blue-500 to-cyan-500'
-              }`}
-            />
+          <div className="ios-sheet-modal max-w-md w-full p-6 text-white relative overflow-hidden modal-container-animate">
+            <div className="ios-sheet-grabber mb-4" />
 
             {/* Header Icon */}
             <div className="flex items-start justify-between">
@@ -243,12 +234,12 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
             </p>
 
             {/* Actions */}
-            <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-800/80">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 mt-6 pt-4 border-t border-white/10">
               <button
                 type="button"
                 onClick={handleCancel}
                 disabled={isSubmitting}
-                className="px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-sm font-medium transition-all cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-white/15 bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-sm font-medium transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center"
               >
                 {activeModal.options.cancelText || 'Cancelar'}
               </button>
@@ -256,7 +247,7 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 type="button"
                 onClick={handleConfirm}
                 disabled={isSubmitting}
-                className={confirmBtnClass}
+                className={`${confirmBtnClass} min-h-[44px]`}
               >
                 {isSubmitting ? (
                   <>
@@ -291,17 +282,27 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
             return (
               <div
                 key={t.id}
-                className={`pointer-events-auto backdrop-blur-md border rounded-2xl p-4 flex items-start gap-3 animate-fade-in ${borderStyle}`}
+                className={`pointer-events-auto backdrop-blur-2xl backdrop-saturate-[190%] border rounded-[22px] p-3.5 flex items-start gap-3 animate-fade-in shadow-[0_18px_42px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.16)] ${borderStyle}`}
               >
-                <div className="shrink-0 mt-0.5">
+                <div
+                  className={`ios-app-icon w-8 h-8 shrink-0 ${
+                    t.type === 'success'
+                      ? 'ios-icon-green'
+                      : t.type === 'error'
+                      ? 'ios-icon-red'
+                      : t.type === 'warning'
+                      ? 'ios-icon-orange'
+                      : 'ios-icon-blue'
+                  }`}
+                >
                   {t.type === 'success' ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                    <CheckCircle2 className="w-4 h-4 text-white" />
                   ) : t.type === 'error' ? (
-                    <XCircle className="w-5 h-5 text-rose-400" />
+                    <XCircle className="w-4 h-4 text-white" />
                   ) : t.type === 'warning' ? (
-                    <ShieldAlert className="w-5 h-5 text-amber-400" />
+                    <ShieldAlert className="w-4 h-4 text-white" />
                   ) : (
-                    <Info className="w-5 h-5 text-cyan-400" />
+                    <Info className="w-4 h-4 text-white" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">

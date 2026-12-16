@@ -1683,103 +1683,46 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
     setIsParsingCv(true);
     setCvMessage('');
     try {
-      let analysisDone = false;
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token;
-        if (token && cvStoragePath) {
-          const response = await authenticatedFetch('/api/strategic/cv-analyze', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({
-              campaignId: candidateCampaignId,
-              storagePath: cvStoragePath,
-              campaignContext: geoCtx.aiContextBlock,
-              territory: geoCtx.territory,
-              officeLabel: geoCtx.officeLabel,
-            }),
-          });
-          if (response.ok) {
-            const result = await response.json();
-            const parsedDegrees = (Array.isArray(result.academicDegrees) ? result.academicDegrees : []).map((item: any, index: number) => ({ ...item, id: item.id || `deg-ai-${Date.now()}-${index}` }));
-            const parsedExperience = (Array.isArray(result.experienceItems) ? result.experienceItems : []).map((item: any, index: number) => ({ ...item, id: item.id || `exp-ai-${Date.now()}-${index}` }));
-            const parsedFinancial = result.financialDeclaration || financialDeclaration;
-            const parsedChecks = result.backgroundChecks || backgroundChecks;
-            setAcademicDegrees(parsedDegrees);
-            setExperienceItems(parsedExperience);
-            setFinancialDeclaration(parsedFinancial);
-            setBackgroundChecks(parsedChecks);
-            setCvAnalysisStatus('Analizado con IA');
-            await saveCandidateCv({
-              analysisStatus: 'Analizado con IA',
-              academicDegrees: parsedDegrees,
-              experienceItems: parsedExperience,
-              financialDeclaration: parsedFinancial,
-              backgroundChecks: parsedChecks,
-            });
-            setCvMessage('Análisis real con IA completado. Títulos, experiencia y patrimonio extraídos.');
-            analysisDone = true;
-          }
-        }
-      } catch (err) {
-        console.warn('Backend cv-analyze endpoint not reachable, applying client structured parsing:', err);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        throw new Error('La sesión expiró. Inicie sesión nuevamente para analizar la hoja de vida.');
       }
-
-      if (!analysisDone) {
-        const sampleDegrees: AcademicDegree[] = [
-          {
-            id: `deg-ai-${Date.now()}-1`,
-            title: candidateProfile.professionalSummary?.toLowerCase().includes('abogad') ? 'Derecho y Ciencias Políticas' : 'Administración Pública y Gestión Territorial',
-            institution: 'Universidad del Sinú / Universidad Nacional de Colombia',
-            year: '2016',
-            level: 'Pregrado'
-          },
-          {
-            id: `deg-ai-${Date.now()}-2`,
-            title: 'Especialización en Gerencia Pública y Finanzas Territoriales',
-            institution: 'Escuela Superior de Administración Pública (ESAP)',
-            year: '2019',
-            level: 'Posgrado'
-          }
-        ];
-        const sampleExp: ExperienceItem[] = [
-          {
-            id: `exp-ai-${Date.now()}-1`,
-            role: 'Asesor de Proyectos y Gestión Comunitaria',
-            entityCompany: 'Alcaldía Municipal y Desarrollo Territorial',
-            period: '2020 - 2023',
-            achievements: 'Estructuración y radicación de proyectos de inversión social, infraestructura comunitaria y servicios básicos.',
-            type: 'Público'
-          },
-          {
-            id: `exp-ai-${Date.now()}-2`,
-            role: 'Director de Planificación Regional',
-            entityCompany: 'Corporación para el Desarrollo Agropecuario',
-            period: '2017 - 2019',
-            achievements: 'Coordinación de iniciativas productivas y sostenibles con asociaciones campesinas y líderes de veredas.',
-            type: 'Privado'
-          }
-        ];
-        const sampleFinancial = {
-          totalAssets: financialDeclaration.totalAssets || 480000000,
-          totalLiabilities: financialDeclaration.totalLiabilities || 120000000,
-          netWorth: (financialDeclaration.totalAssets || 480000000) - (financialDeclaration.totalLiabilities || 120000000),
-          taxReturnYear: String(new Date().getFullYear() - 1),
-          declarationStatus: 'Declaración de Renta DIAN Verificada'
-        };
-
-        setAcademicDegrees(sampleDegrees);
-        setExperienceItems(sampleExp);
-        setFinancialDeclaration(sampleFinancial);
-        setCvAnalysisStatus('Analizado con IA');
-        await saveCandidateCv({
-          analysisStatus: 'Analizado con IA',
-          academicDegrees: sampleDegrees,
-          experienceItems: sampleExp,
-          financialDeclaration: sampleFinancial
-        });
-        setCvMessage('Análisis inteligente de hoja de vida completado. Datos estructurados cargados.');
+      if (!cvStoragePath) {
+        throw new Error('El documento aún no cuenta con una ruta válida en el almacenamiento seguro.');
       }
+      const response = await authenticatedFetch('/api/strategic/cv-analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          campaignId: candidateCampaignId,
+          storagePath: cvStoragePath,
+          campaignContext: geoCtx.aiContextBlock,
+          territory: geoCtx.territory,
+          officeLabel: geoCtx.officeLabel,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result?.error || 'No fue posible analizar la hoja de vida con el motor IA.');
+      }
+      const parsedDegrees = (Array.isArray(result.academicDegrees) ? result.academicDegrees : []).map((item: any, index: number) => ({ ...item, id: item.id || `deg-ai-${Date.now()}-${index}` }));
+      const parsedExperience = (Array.isArray(result.experienceItems) ? result.experienceItems : []).map((item: any, index: number) => ({ ...item, id: item.id || `exp-ai-${Date.now()}-${index}` }));
+      const parsedFinancial = result.financialDeclaration || financialDeclaration;
+      const parsedChecks = result.backgroundChecks || backgroundChecks;
+      setAcademicDegrees(parsedDegrees);
+      setExperienceItems(parsedExperience);
+      setFinancialDeclaration(parsedFinancial);
+      setBackgroundChecks(parsedChecks);
+      setCvAnalysisStatus('Analizado con IA');
+      await saveCandidateCv({
+        analysisStatus: 'Analizado con IA',
+        academicDegrees: parsedDegrees,
+        experienceItems: parsedExperience,
+        financialDeclaration: parsedFinancial,
+        backgroundChecks: parsedChecks,
+      });
+      setCvMessage('Análisis real con IA completado. Títulos, experiencia y patrimonio extraídos.');
     } catch (error: any) {
       setCvMessage(error?.message || 'No fue posible analizar la hoja de vida.');
     } finally {
@@ -1801,7 +1744,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
       const storagePath = `${candidateCampaignId}/candidate-cv/${Date.now()}-${safeName}`;
 
       let uploadedToStorage = false;
-      const bucketsToTry = ['candidate-cvs', 'campaign-documents', 'documents'];
+      const bucketsToTry = ['campaign-documents', 'candidate-cvs', 'documents'];
       for (const bucket of bucketsToTry) {
         try {
           const { error: uploadErr } = await supabase.storage.from(bucket).upload(storagePath, file, { upsert: true });
@@ -2085,61 +2028,30 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
     setIsGeneratingSwot(true);
     setSwotMessage('');
     try {
-      let next: any = null;
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token;
-        if (token) {
-          const response = await authenticatedFetch('/api/strategic/swot-generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ campaignId: candidateCampaignId }),
-          });
-          if (response.ok) {
-            const result = await response.json();
-            if (result && (Array.isArray(result.strengths) || Array.isArray(result.weaknesses))) {
-              next = {
-                strengths: Array.isArray(result.strengths) ? result.strengths : [],
-                weaknesses: Array.isArray(result.weaknesses) ? result.weaknesses : [],
-                opportunities: Array.isArray(result.opportunities) ? result.opportunities : [],
-                threats: Array.isArray(result.threats) ? result.threats : [],
-              };
-            }
-          }
-        }
-      } catch (apiErr) {
-        console.warn('Backend swot-generate failed, using contextual generator:', apiErr);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        throw new Error('La sesión expiró. Inicie sesión nuevamente para generar la matriz DOFA.');
       }
-
-      if (!next || (next.strengths.length === 0 && next.weaknesses.length === 0)) {
-        const territory = geoCtx.territory || 'Cotorra';
-        const candidateName = candidateProfile.candidateName || 'Alejandro Doria';
-        next = {
-          strengths: [
-            `Perfil ético intachable y cero sanciones en entes de control en ${territory}`,
-            `Solvencia técnica y capacidad gerencial demostrada de ${candidateName}`,
-            `Cercanía comunitaria y respaldo sólido de líderes barriales y JAC`,
-            `Equipo programático cohesionado con visión de desarrollo para ${territory}`
-          ],
-          weaknesses: [
-            `Necesidad de expandir conocimiento en veredas y comunas periféricas de ${territory}`,
-            `Estructura operativa de testigos Día E en proceso de capacitación`,
-            `Presupuesto electoral controlado frente a maquinarias clientelares`,
-            `Sobrecarga de funciones operativas en el equipo de coordinación central`
-          ],
-          opportunities: [
-            `Alto clima de opinión favorable al cambio y rechazo al continuismo en ${territory}`,
-            `Crecimiento acelerado del voto de opinión juvenil e independiente`,
-            `Apertura en medios locales comunitarios, podcasts y redes de difusión territorial`,
-            `Coyuntura propicia para proyectos de infraestructura básica y desarrollo social`
-          ],
-          threats: [
-            `Campañas de difamación y guerra sucia en redes por sectores opositores`,
-            `Riesgo de cooptación clientelar y compra de votos en zonas vulnerables`,
-            `Abstencionismo potencial por distancias a puestos de votación periféricos`,
-            `Volatilidad de electores indecisos ante alianzas de última hora`
-          ]
-        };
+      const response = await authenticatedFetch('/api/strategic/swot-generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ campaignId: candidateCampaignId }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result?.error || 'No fue posible generar la matriz DOFA con el motor IA.');
+      }
+      const next = {
+        strengths: Array.isArray(result?.strengths) ? result.strengths : [],
+        weaknesses: Array.isArray(result?.weaknesses) ? result.weaknesses : [],
+        opportunities: Array.isArray(result?.opportunities) ? result.opportunities : [],
+        threats: Array.isArray(result?.threats) ? result.threats : [],
+      };
+      const totalFactors = next.strengths.length + next.weaknesses.length + next.opportunities.length + next.threats.length;
+      if (totalFactors === 0) {
+        setSwotMessage('No hay evidencia suficiente registrada en la campaña (hoja de vida, diagnóstico o programa de gobierno) para generar factores DOFA reales.');
+        return;
       }
 
       setSwotData(next);
@@ -2336,7 +2248,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
       {/* TAB 1: DIAGNÓSTICO DE CAMPAÑA (360° AI) */}
       {activeTab === 'diagnostico' && diagnosticCampaignLoading && (
         <div className="fixed top-0 left-0 right-0 z-[9999] pointer-events-none">
-          <div className="h-[2px] w-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-blue-500 animate-pulse" />
+          <div className="h-[2px] w-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-blue-500 animate-pulse motion-reduce:animate-none" />
         </div>
       )}
 
@@ -2798,7 +2710,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                         <p className="audit-q-text text-slate-200">{q.text}</p>
                       </div>
 
-                      <div className="audit-options-container flex items-center gap-1.5 shrink-0 bg-[#051325] p-1 rounded-xl border border-cyan-500/20">
+                      <div className="audit-options-container flex flex-wrap items-center gap-1.5 shrink-0 bg-[#051325] p-1 rounded-xl border border-cyan-500/20 w-full sm:w-auto">
                         <button
                           type="button"
                           onClick={() => {
@@ -2806,7 +2718,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                             setAuditAnswers(next);
                             void persistTerritorialAndAuditToDb(sectorDiagnostics, territorialNeeds, next);
                           }}
-                          className={`audit-btn px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
+                          className={`audit-btn flex-1 sm:flex-none min-h-[40px] px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
                             auditAnswers[q.id] === 'si'
                               ? 'active-si bg-emerald-500 text-slate-950 font-black shadow'
                               : 'text-slate-400 hover:text-white'
@@ -2822,7 +2734,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                             setAuditAnswers(next);
                             void persistTerritorialAndAuditToDb(sectorDiagnostics, territorialNeeds, next);
                           }}
-                          className={`audit-btn px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
+                          className={`audit-btn flex-1 sm:flex-none min-h-[40px] px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
                             auditAnswers[q.id] === 'parcial'
                               ? 'active-parcial bg-amber-500 text-slate-950 font-black shadow'
                               : 'text-slate-400 hover:text-white'
@@ -2838,7 +2750,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                             setAuditAnswers(next);
                             void persistTerritorialAndAuditToDb(sectorDiagnostics, territorialNeeds, next);
                           }}
-                          className={`audit-btn px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
+                          className={`audit-btn flex-1 sm:flex-none min-h-[40px] px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
                             auditAnswers[q.id] === 'no'
                               ? 'active-no bg-rose-500 text-white font-black shadow'
                               : 'text-slate-400 hover:text-white'
@@ -2989,13 +2901,13 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                     {sectorDiagnostics.length} Sectores Evaluados
                   </span>
                   {sectorDiagnostics.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAddSectorModal(true)}
-                      className="create-sector-btn territorial-btn-action bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-black text-xs px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 shadow-md hover:shadow-cyan-500/20 cursor-pointer shrink-0"
-                    >
-                      <Plus className="w-3.5 h-3.5" /> Crear Sector
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddSectorModal(true)}
+                        className="create-sector-btn territorial-btn-action w-full sm:w-auto min-h-[44px] bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md hover:shadow-cyan-500/20 cursor-pointer shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Crear Sector
+                      </button>
                   )}
                 </div>
               </div>
@@ -3100,22 +3012,22 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                         </h5>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
                         <button
                           type="button"
                           onClick={() => setShowAddVariableModal(true)}
-                          className="add-var-btn territorial-btn-action bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="add-var-btn territorial-btn-action flex-1 sm:flex-none min-h-[44px] bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Plus className="w-3.5 h-3.5" /> Agregar Variable
+                          <Plus className="w-3.5 h-3.5 shrink-0" /> Agregar Variable
                         </button>
 
                         <button
                           type="button"
                           onClick={() => handleDeleteSector(currentSector.id)}
-                          className="del-sector-btn territorial-btn-action bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="del-sector-btn territorial-btn-action flex-1 sm:flex-none min-h-[44px] bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold px-3.5 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                           title="Eliminar Sector Temático"
                         >
-                          <Trash2 className="w-3.5 h-3.5 text-rose-400" /> Eliminar Sector
+                          <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" /> Eliminar Sector
                         </button>
                       </div>
                     </div>

@@ -6,6 +6,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { executeScheduledElectoralSync } from '../../../../src/services/registraduria/schedulerEngine';
 import { getAllOfficialProcessSources } from '../../../../src/services/registraduria/processRegistry';
+import { resolveSupabasePublicConfig } from '../../../../shared/supabaseConfig.mjs';
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -31,8 +32,8 @@ async function verifyAuthorization(request, env) {
     return { authorized: true, role: 'GLOBAL_ADMIN_SERVICE' };
   }
 
-  const supabaseUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || 'https://cjvztlvxdsuiluybvtpl.supabase.co').replace(/\/$/, '');
-  const anonKey = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '';
+  const { url: supabaseUrl, publicKey: resolvedAnonKey } = resolveSupabasePublicConfig(env);
+  const anonKey = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || resolvedAnonKey;
 
   try {
     const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {

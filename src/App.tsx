@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { MotionConfig } from 'motion/react';
 import { Menu } from 'lucide-react';
 import { 
   ViewMode, 
@@ -22,7 +22,10 @@ import { showToast } from './components/common/ConfirmModal';
 import { LoginModal } from './components/LoginModal';
 import { RedSunBeeCampaignLanding } from './components/RedSunBeeCampaignLanding';
 import { ModuleSelectPage } from './components/ModuleSelectPage';
-import { GlobalAdminAccessModeModal } from './components/global-admin/GlobalAdminAccessModeModal';
+
+const GlobalAdminAccessModeModal = lazy(() =>
+  import('./components/global-admin/GlobalAdminAccessModeModal').then(module => ({ default: module.GlobalAdminAccessModeModal }))
+);
 
 const Sidebar = lazy(() => import('./components/Sidebar').then(module => ({ default: module.Sidebar })));
 const BottomNavBar = lazy(() => import('./components/BottomNavBar').then(module => ({ default: module.BottomNavBar || module.default })));
@@ -52,7 +55,7 @@ const initialTransactions: BankTransaction[] = [];
 
 const ModuleFallback = () => (
   <div className="fixed top-0 left-0 right-0 z-[9999] pointer-events-none">
-    <div className="h-[2px] w-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-blue-500 animate-pulse" />
+    <div className="h-[2px] w-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-blue-500 animate-pulse motion-reduce:animate-none" />
   </div>
 );
 
@@ -665,13 +668,17 @@ export default function App() {
         />
 
         {/* Superadmin Destination Selector Modal */}
-        <GlobalAdminAccessModeModal
-          isOpen={superadminModalOpen}
-          user={authUser}
-          onSelectGovernance={handleSelectGovernance}
-          onSelectModulesExploration={handleSelectModulesExploration}
-          onCancelLogout={handleLogout}
-        />
+        {superadminModalOpen && (
+          <Suspense fallback={null}>
+            <GlobalAdminAccessModeModal
+              isOpen={superadminModalOpen}
+              user={authUser}
+              onSelectGovernance={handleSelectGovernance}
+              onSelectModulesExploration={handleSelectModulesExploration}
+              onCancelLogout={handleLogout}
+            />
+          </Suspense>
+        )}
       </div>
     );
   }
@@ -701,13 +708,17 @@ export default function App() {
           targetView={loginTargetView}
         />
 
-        <GlobalAdminAccessModeModal
-          isOpen={superadminModalOpen}
-          user={authUser}
-          onSelectGovernance={handleSelectGovernance}
-          onSelectModulesExploration={handleSelectModulesExploration}
-          onCancelLogout={handleLogout}
-        />
+        {superadminModalOpen && (
+          <Suspense fallback={null}>
+            <GlobalAdminAccessModeModal
+              isOpen={superadminModalOpen}
+              user={authUser}
+              onSelectGovernance={handleSelectGovernance}
+              onSelectModulesExploration={handleSelectModulesExploration}
+              onCancelLogout={handleLogout}
+            />
+          </Suspense>
+        )}
       </div>
     );
   }
@@ -778,6 +789,7 @@ export default function App() {
 
   // Render Main Dashboard Layout Shell
   return (
+    <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 380, damping: 32, mass: 0.85 }}>
     <CampaignProvider>
     <div 
       className="app-shell h-[100dvh] min-h-0 w-full min-w-0 overflow-hidden flex flex-col bg-[#030712] text-slate-100 selection:bg-cyan-500 selection:text-black transition-colors duration-200"
@@ -788,7 +800,7 @@ export default function App() {
       {authUser && isGlobalAdminRole(authUser.role) && superadminMode === 'modules' && currentView !== 'global_admin' && currentView !== 'landing' && (
         <div className="bg-gradient-to-r from-violet-950/95 via-slate-900/95 to-cyan-950/95 border-b border-violet-500/40 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 shadow-lg z-30 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse motion-reduce:animate-none shrink-0" />
             <span className="font-extrabold text-violet-300 uppercase tracking-wider font-display">
               Modo Exploración Cero-Acceso (Superadministrador)
             </span>
@@ -839,15 +851,15 @@ export default function App() {
 
         {/* Main Content Area with Smooth Motion Transitions */}
         <main ref={mainContainerRef} className="app-main min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#040e21] via-[#020817] to-[#01040a] relative custom-scrollbar pb-28 sm:pb-32 md:pb-6">
-          {/* Top Mobile Bar for fast drawer access on phones & tablets */}
+          {/* Top Mobile Bar for fast drawer access on phones & tablets (Apple Liquid Glass) */}
           <div 
-            className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-[#051329]/95 border-b border-cyan-500/20 backdrop-blur-md"
+            className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-[#051329]/75 border-b border-white/10 backdrop-blur-2xl backdrop-saturate-[180%] shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_-0.5px_0_rgba(255,255,255,0.08)]"
             style={{ paddingTop: 'max(0.625rem, env(safe-area-inset-top))' }}
           >
             <button
               onClick={() => setSidebarOpen(true)}
               aria-label="Abrir menú"
-              className="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-emerald-400 shadow-md transition-all cursor-pointer flex items-center gap-2 text-xs font-bold"
+              className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-emerald-400 shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 text-xs font-bold"
             >
               <Menu className="w-4 h-4" />
               <span>Menú</span>
@@ -869,13 +881,46 @@ export default function App() {
                 key={`${currentView}-${liveDataRevision}`}
                 className="w-full h-full view-transition-enter"
               >
-                {/* Executive Command Center / Sala de Control (Exclusivo Desktop; desacoplado en móvil) */}
+                {/* Executive Command Center / Sala de Control */}
                 {currentView === 'primera_interfaz' && (
-                  <div className="hidden md:block w-full h-full">
-                    <PrimeraInterfaz 
-                      onLoginSuccess={handleLoginSuccess}
-                    />
-                  </div>
+                  <>
+                    <div className="md:hidden p-4 space-y-4">
+                      <div className="rounded-2xl bg-[#051329]/90 border border-cyan-500/25 p-4 space-y-3">
+                        <h2 className="text-base font-extrabold text-white">Centro de Control</h2>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          Selecciona un módulo operativo para trabajar desde tu dispositivo móvil o abre el menú lateral completo.
+                        </p>
+                        <div className="grid grid-cols-1 gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => handleSelectView('gestion_estrategica')}
+                            className="min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold text-left cursor-pointer"
+                          >
+                            Gestión Estratégica & IA
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectView('gestion_territorial')}
+                            className="min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-teal-500/15 border border-teal-500/35 text-teal-300 text-xs font-bold text-left cursor-pointer"
+                          >
+                            Operación Territorial & Censo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectView('modulo_admin')}
+                            className="min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-blue-500/15 border border-blue-500/35 text-blue-300 text-xs font-bold text-left cursor-pointer"
+                          >
+                            Módulo Administrativo & CNE
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="hidden md:block w-full h-full">
+                      <PrimeraInterfaz 
+                        onLoginSuccess={handleLoginSuccess}
+                      />
+                    </div>
+                  </>
                 )}
 
                 {/* Modulo 1: Gestion Administrativa & Financiera */}
@@ -1001,13 +1046,15 @@ export default function App() {
 
       {/* Superadmin Destination Selector Modal */}
       {superadminModalOpen && (
-        <GlobalAdminAccessModeModal
-          isOpen={superadminModalOpen}
-          user={authUser}
-          onSelectGovernance={handleSelectGovernance}
-          onSelectModulesExploration={handleSelectModulesExploration}
-          onCancelLogout={handleLogout}
-        />
+        <Suspense fallback={null}>
+          <GlobalAdminAccessModeModal
+            isOpen={superadminModalOpen}
+            user={authUser}
+            onSelectGovernance={handleSelectGovernance}
+            onSelectModulesExploration={handleSelectModulesExploration}
+            onCancelLogout={handleLogout}
+          />
+        </Suspense>
       )}
 
       {/* Mobile Bottom Navigation Bar (Visible only on < 768px) */}
@@ -1021,5 +1068,6 @@ export default function App() {
       </Suspense>
     </div>
     </CampaignProvider>
+    </MotionConfig>
   );
 }

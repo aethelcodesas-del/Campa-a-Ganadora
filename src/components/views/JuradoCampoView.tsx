@@ -727,11 +727,11 @@ export const JuradoCampoView: React.FC<JuradoCampoViewProps> = ({ onSelectView, 
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full md:w-auto">
               <select
                 value={adminPuestoId}
                 onChange={e => setAdminPuestoId(e.target.value)}
-                className="bg-slate-900 border border-slate-750 rounded-xl px-3 py-2 text-xs text-slate-100 font-bold outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 cursor-pointer transition-all"
+                className="w-full sm:w-auto min-h-[44px] bg-slate-900 border border-slate-750 rounded-xl px-3 py-2 text-xs text-slate-100 font-bold outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 cursor-pointer transition-all"
               >
                 {officialPuestos.map(p => (
                   <option key={p.id} value={p.id}>
@@ -743,7 +743,7 @@ export const JuradoCampoView: React.FC<JuradoCampoViewProps> = ({ onSelectView, 
               <select
                 value={adminMesaNum}
                 onChange={e => setAdminMesaNum(Number(e.target.value))}
-                className="bg-slate-900 border border-slate-750 rounded-xl px-3 py-2 text-xs text-cyan-300 font-black outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 cursor-pointer transition-all"
+                className="w-full sm:w-auto min-h-[44px] bg-slate-900 border border-slate-750 rounded-xl px-3 py-2 text-xs text-cyan-300 font-black outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 cursor-pointer transition-all"
               >
                 {Array.from({ length: selectedPuesto?.mesas || 18 }, (_, i) => i + 1).map(m => (
                   <option key={m} value={m}>

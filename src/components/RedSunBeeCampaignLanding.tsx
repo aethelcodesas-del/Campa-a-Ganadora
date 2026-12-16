@@ -7,6 +7,7 @@ import {
   CampanaGanadoraItem,
 } from '../data/campanaGanadoraModules';
 import { CampanaGanadoraDetailModal } from './common/CampanaGanadoraDetailModal';
+import { useAppleTheme } from '../utils/appleTheme';
 import { BallotBrainIcon } from './common/CampaignLogoIcon';
 import { LandingParticleNetwork } from './landing/LandingParticleNetwork';
 import {
@@ -57,6 +58,7 @@ interface RedSunBeeCampaignLandingProps {
 }
 
 export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> = ({ onLogin }) => {
+  const { theme: appleTheme } = useAppleTheme();
   const landingRootRef = useRef<HTMLDivElement>(null);
   const [showCinematicIntro, setShowCinematicIntro] = useState(false);
   // Navigation & Drawer State
@@ -199,13 +201,14 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
     e.preventDefault();
     if (!aiPromptInput.trim()) return;
     setIsAiGenerating(true);
-    setAiResponse('Procesando consulta estratégica con modelo de lenguaje político Campaña Ganadora...');
+    setAiResponse('Generando vista previa de ejemplo (simulación local)...');
     setTimeout(() => {
       setIsAiGenerating(false);
       setAiResponse(
-        `Estrategia Generada para: "${aiPromptInput}":\n• Mensaje Fuerza: "Propuestas concretas con impacto medible en los primeros 100 días".\n• Canal Recomendado: Redes sociales + Volanteo focalizado en puesto de votación con mayor densidad.\n• Tasa de conversión proyectada: +18.4% sobre electorado neutro.`
+        `[Vista previa de ejemplo — simulación local, no ejecuta IA en vivo]\n` +
+        `Tema consultado: "${aiPromptInput}":\n• Mensaje Fuerza: "Propuestas concretas con impacto medible en los primeros 100 días".\n• Canal Sugerido: Redes sociales + Volanteo focalizado en puestos prioritarios.`
       );
-    }, 1200);
+    }, 600);
   };
 
   const handleOpenModuleById = (moduleId: string) => {
@@ -301,8 +304,8 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
   ];
 
   return (
-    <div ref={landingRootRef} className="lusion-landing min-h-screen bg-[#080808] text-white font-sans selection:bg-[#FF4D4D] selection:text-white relative overflow-x-clip">
-      <div className="lusion-page-progress fixed left-0 top-0 z-[80] h-[2px] w-full origin-left pointer-events-none" />
+    <div ref={landingRootRef} className="lusion-landing min-h-screen bg-[#040812] text-white font-sans selection:bg-[#0A84FF] selection:text-white relative overflow-x-clip">
+      <div className="apple-page-progress fixed left-0 top-0 z-[80] h-[2.5px] w-full origin-left pointer-events-none" />
       <AnimatePresence>
         {showCinematicIntro && (
           <motion.div
@@ -347,11 +350,23 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
         ))}
       </div>
 
-      {/* Dynamic Background Ambient Lighting */}
+      {/* Dynamic Background Ambient Lighting (Single Commercial Apple Sapphire Blue) */}
       <div className="fixed inset-0 pointer-events-none z-0 transform-gpu">
         <LandingParticleNetwork />
-        <div className="lusion-ambient lusion-ambient-a absolute top-[-10%] left-[15%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-br from-[#FF4D4D]/10 via-[#FF7A3D]/10 to-[#FF6B81]/10 blur-[100px] pointer-events-none opacity-60" />
-        <div className="lusion-ambient lusion-ambient-b absolute bottom-[5%] right-[-5%] w-[45vw] h-[45vw] rounded-full bg-gradient-to-tr from-[#FF2E2E]/10 via-[#FF7A3D]/10 to-transparent blur-[110px] pointer-events-none opacity-50" />
+        <div
+          className="lusion-ambient lusion-ambient-a absolute top-[-12%] left-[12%] w-[52vw] h-[52vw] rounded-full blur-[110px] pointer-events-none transition-all duration-700"
+          style={{
+            background: 'radial-gradient(circle, rgba(10,132,255,0.16) 0%, rgba(100,210,255,0.1) 52%, transparent 75%)',
+            opacity: 0.72,
+          }}
+        />
+        <div
+          className="lusion-ambient lusion-ambient-b absolute bottom-[4%] right-[-6%] w-[46vw] h-[46vw] rounded-full blur-[115px] pointer-events-none transition-all duration-700"
+          style={{
+            background: 'radial-gradient(circle, rgba(94,92,230,0.14) 0%, rgba(10,132,255,0.08) 48%, transparent 74%)',
+            opacity: 0.62,
+          }}
+        />
         <div className="lusion-mesh-wave absolute inset-0" />
         <div className="lusion-scroll-depth absolute inset-0" />
         <div className="lusion-orbit-field absolute left-1/2 top-1/2" />
@@ -362,59 +377,62 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
         <div className="lusion-film-grain absolute inset-0 opacity-[0.035]" />
       </div>
 
-      {/* SECTION 1: NAVBAR (Anchored & Permanently Fixed at Top of Viewport) */}
-      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl bg-[#080808]/95 border-b border-white/10 shadow-2xl shadow-black/90 transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
-          {/* Brand Logo - Fixed No-Shrink */}
+      {/* SECTION 1: NAVBAR (Apple iOS Liquid Glass Floating Bar) */}
+      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-2xl backdrop-saturate-[190%] bg-[#060C1A]/82 border-b border-white/12 shadow-[0_10px_34px_rgba(0,0,0,0.42),inset_0_-0.5px_0_rgba(255,255,255,0.12)] transition-all duration-300">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+          {/* Brand Logo - Apple Squircle Badge */}
           <div
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer shrink-0"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 shrink"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#FF4D4D] via-[#FF7A3D] to-[#FF6B81] p-0.5 shadow-lg shadow-[#FF4D4D]/30 flex items-center justify-center shrink-0">
-              <div className="w-full h-full bg-[#080808] rounded-[10px] flex items-center justify-center">
-                <BallotBrainIcon className="w-6 h-6 sm:w-7 sm:h-7 text-[#FF6A52] drop-shadow-[0_0_8px_rgba(255,77,77,0.65)]" />
+            <div
+              className="ios-app-icon w-9 h-9 sm:w-10 sm:h-10 shrink-0 p-[1.5px]"
+              style={{ background: appleTheme.buttonGradient, boxShadow: `0 8px 22px -6px ${appleTheme.glowRgba}` }}
+            >
+              <div className="w-full h-full bg-[#060D1C]/90 rounded-[25%] flex items-center justify-center">
+                <BallotBrainIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-base sm:text-xl font-black tracking-tight text-white">
-                Campaña <span className="text-redsun-gradient font-black">Ganadora</span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-sm sm:text-xl font-black tracking-tight text-white truncate">
+                Campaña <span className="text-apple-gradient font-black">Ganadora</span>
               </span>
-              <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#FF4D4D]/20 text-[#FF7A3D] border border-[#FF4D4D]/30">
+              <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 bg-[#0A84FF]/15 text-[#64D2FF] border-[#0A84FF]/35">
                 AI
               </span>
             </div>
           </div>
 
-          {/* Desktop & Wide Screen Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 text-xs font-semibold text-zinc-300">
+          {/* Desktop & Wide Screen Navigation Links (iOS Segmented Pill) */}
+          <nav className="hidden lg:flex items-center gap-1 p-1 rounded-full ios-segmented-control text-xs font-semibold text-zinc-300">
             <a
               href="#producto"
-              className="px-2.5 py-1.5 rounded-lg hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
             >
               Módulos Electorales
             </a>
             <a
               href="#demo"
-              className="px-2.5 py-1.5 rounded-lg hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
             >
               Demo Interactiva
             </a>
             <a
               href="#precios"
-              className="px-2.5 py-1.5 rounded-lg hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
             >
               Planes
             </a>
             <a
               href="#faq"
-              className="px-2.5 py-1.5 rounded-lg hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
             >
               FAQ
             </a>
           </nav>
 
           {/* Right Header Actions */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               id="btn-nav-iniciar-sesion"
@@ -424,7 +442,8 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 onLogin?.();
               }}
               aria-label="Iniciar Sesión"
-              className="px-4 sm:px-5 py-2 rounded-full bg-gradient-to-r from-[#FF4D4D] via-[#FF7A3D] to-[#FF6B81] hover:brightness-110 active:scale-[0.98] text-white font-extrabold text-xs shadow-lg shadow-red-950/60 cursor-pointer flex items-center gap-2 border border-white/20 transition-all hover:scale-[1.03] whitespace-nowrap"
+              style={{ background: appleTheme.buttonGradient, boxShadow: `0 10px 26px -6px ${appleTheme.glowRgba}` }}
+              className="px-3 sm:px-5 py-2 min-h-[44px] rounded-full hover:brightness-110 active:scale-[0.97] text-white font-extrabold text-[11px] sm:text-xs cursor-pointer flex items-center gap-1.5 sm:gap-2 border border-white/25 transition-all hover:scale-[1.02] whitespace-nowrap"
             >
               <Lock className="w-3.5 h-3.5 text-white shrink-0" />
               <span>Iniciar Sesión</span>
@@ -437,7 +456,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 e.stopPropagation();
                 setMobileMenuOpen(!mobileMenuOpen);
               }}
-              className="lg:hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 active:bg-white/15 border border-white/10 text-white cursor-pointer transition-colors shrink-0"
+              className="lg:hidden min-h-[44px] min-w-[44px] p-2 rounded-2xl bg-white/8 hover:bg-white/15 active:bg-white/20 border border-white/15 text-white cursor-pointer transition-colors shrink-0 flex items-center justify-center"
               aria-label="Abrir menú"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -454,58 +473,63 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
         <div className="fixed inset-0 z-50 bg-[#080808]/98 backdrop-blur-2xl flex flex-col justify-between p-6 sm:p-8 lg:hidden animate-fade-in">
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF4D4D] to-[#FF7A3D] p-0.5 flex items-center justify-center">
-                <div className="w-full h-full bg-[#080808] rounded-[10px] flex items-center justify-center">
-                  <BallotBrainIcon className="w-6 h-6 text-[#FF6A52] drop-shadow-[0_0_8px_rgba(255,77,77,0.65)]" />
+              <div className="ios-app-icon w-9 h-9 p-0.5">
+                <div className="w-full h-full bg-[#060D1C]/90 rounded-[25%] flex items-center justify-center">
+                  <BallotBrainIcon className="w-5 h-5 text-[#64D2FF]" />
                 </div>
               </div>
               <span className="text-base font-extrabold text-white">Campaña Ganadora AI</span>
             </div>
             <button
               type="button"
+              aria-label="Cerrar menú"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 setMobileMenuOpen(false);
               }}
-              className="p-2 rounded-xl bg-white/10 text-white"
+              className="min-h-[44px] min-w-[44px] p-2 rounded-xl bg-white/10 text-white flex items-center justify-center cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <nav className="flex flex-col gap-6 text-lg font-bold text-zinc-200 my-auto">
+          <nav className="flex flex-col gap-3 text-base font-bold text-zinc-200 my-auto ios-grouped-list p-2">
             <a
               href="#producto"
               onClick={() => setMobileMenuOpen(false)}
-              className="hover:text-[#FF4D4D] transition"
+              className="ios-grouped-row px-4 py-3.5 rounded-xl flex items-center justify-between hover:bg-white/5 transition"
             >
-              Módulos Electorales
+              <span>Módulos Electorales</span>
+              <ArrowRight className="w-4 h-4 opacity-50" />
             </a>
             <a
               href="#demo"
               onClick={() => setMobileMenuOpen(false)}
-              className="hover:text-[#FF4D4D] transition"
+              className="ios-grouped-row px-4 py-3.5 rounded-xl flex items-center justify-between hover:bg-white/5 transition"
             >
-              Demo Interactiva
+              <span>Demo Interactiva</span>
+              <ArrowRight className="w-4 h-4 opacity-50" />
             </a>
             <a
               href="#precios"
               onClick={() => setMobileMenuOpen(false)}
-              className="hover:text-[#FF4D4D] transition"
+              className="ios-grouped-row px-4 py-3.5 rounded-xl flex items-center justify-between hover:bg-white/5 transition"
             >
-              Planes y Precios
+              <span>Planes y Precios</span>
+              <ArrowRight className="w-4 h-4 opacity-50" />
             </a>
             <a
               href="#faq"
               onClick={() => setMobileMenuOpen(false)}
-              className="hover:text-[#FF4D4D] transition"
+              className="ios-grouped-row px-4 py-3.5 rounded-xl flex items-center justify-between hover:bg-white/5 transition"
             >
-              Preguntas Frecuentes
+              <span>Preguntas Frecuentes</span>
+              <ArrowRight className="w-4 h-4 opacity-50" />
             </a>
           </nav>
 
-          <div className="space-y-3 pt-6 border-t border-white/10">
+          <div className="space-y-3 pt-4 border-t border-white/10">
             <button
               type="button"
               onClick={(e) => {
@@ -514,7 +538,8 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 setMobileMenuOpen(false);
                 onLogin?.();
               }}
-              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#FF4D4D] via-[#FF7A3D] to-[#FF6B81] text-white font-extrabold text-sm shadow-xl flex items-center justify-center gap-2 cursor-pointer"
+              style={{ background: appleTheme.buttonGradient }}
+              className="w-full py-3.5 rounded-full text-white font-extrabold text-sm shadow-xl flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
               <span>Iniciar Sesión</span>
@@ -549,22 +574,26 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           <span className="lusion-particle lusion-particle-c" />
         </div>
         <div className="relative z-10 w-full text-center space-y-7 max-w-[1500px] mx-auto">
-          {/* Badge */}
+          {/* Dynamic Island / Apple Live Activity Badge */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
             style={{ willChange: 'transform, opacity' }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-[#FF7A3D] text-xs font-bold shadow-lg"
+            className="ios-dynamic-island inline-flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-bold"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#FF4D4D]" />
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0 bg-[#0A84FF]"
+              style={{ boxShadow: '0 0 10px rgba(10,132,255,0.65)' }}
+            />
+            <Sparkles className="w-3.5 h-3.5 shrink-0 text-[#64D2FF]" />
             <span>Suite Integral para Ganar Elecciones en Colombia</span>
           </motion.div>
 
-          {/* Fluid Cinematic Headline */}
+          {/* Fluid Apple Display Headline */}
           <h1
             style={{ willChange: 'transform, opacity' }}
-            className="lusion-campaign-hero font-black text-white uppercase"
+            className="lusion-campaign-hero font-display font-extrabold text-white tracking-[-0.032em]"
           >
             <motion.span
               initial={{ opacity: 0, y: 12 }}
@@ -580,9 +609,21 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1, duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
               style={{ willChange: 'transform, opacity' }}
-              className="lusion-hero-word lusion-hero-word-bottom block text-redsun-gradient"
+              className="lusion-hero-word lusion-hero-word-bottom block text-apple-gradient"
             >
-              Ganadora<span className="lusion-ai-mark">AI</span>
+              Ganadora
+              <span
+                className="lusion-ai-mark"
+                style={{
+                  borderColor: 'rgba(10,132,255,0.55)',
+                  background: 'rgba(8,18,38,0.88)',
+                  color: '#64D2FF',
+                  WebkitTextFillColor: '#64D2FF',
+                  boxShadow: '0 0 28px rgba(10,132,255,0.34)',
+                }}
+              >
+                AI
+              </span>
             </motion.span>
           </h1>
 
@@ -603,7 +644,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.38, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
             style={{ willChange: 'transform, opacity' }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4"
+            className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-3"
           >
             <button
               type="button"
@@ -612,18 +653,49 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 e.stopPropagation();
                 onLogin?.();
               }}
-              className="redsun-btn-primary w-full sm:w-auto text-sm sm:text-base py-4 px-8"
+              className="ios-btn-primary w-full sm:w-auto text-sm sm:text-base py-4 px-8 min-h-[48px]"
             >
               <span>Acceder al Sistema</span>
               <ArrowRight className="w-5 h-5" />
             </button>
             <a
               href="#pilares"
-              className="redsun-btn-secondary w-full sm:w-auto text-sm sm:text-base py-4 px-8"
+              className="ios-btn-secondary w-full sm:w-auto text-sm sm:text-base py-4 px-8 min-h-[48px]"
             >
-              <Play className="w-4 h-4 text-[#FF4D4D] fill-current" />
+              <Play className="w-4 h-4 fill-current text-[#0A84FF]" />
               <span>Explorar los 5 Pilares</span>
             </a>
+          </motion.div>
+
+          {/* Apple Sapphire iOS Widget Dock Preview */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="pt-4 flex flex-wrap items-center justify-center gap-2.5 max-w-3xl mx-auto"
+          >
+            {[
+              { id: 'estrategia', label: 'Estrategia IA', icon: Sparkles },
+              { id: 'territorio', label: 'Territorio 1x10', icon: MapPin },
+              { id: 'dia_d', label: 'Día D · E-14', icon: Vote },
+              { id: 'administracion', label: 'Finanzas CNE', icon: Building2 },
+              { id: 'seguridad', label: 'Seguridad RBAC', icon: ShieldCheck },
+            ].map((pill) => {
+              const Icon = pill.icon;
+              return (
+                <a
+                  key={pill.id}
+                  href="#pilares"
+                  onClick={() => setActivePillarCategory(pill.id)}
+                  className="ios-liquid-pill px-3.5 py-2 rounded-2xl inline-flex items-center gap-2 text-xs font-bold hover:scale-[1.03] active:scale-[0.97] transition-all"
+                >
+                  <span className="ios-app-icon w-6 h-6">
+                    <Icon className="w-3.5 h-3.5" />
+                  </span>
+                  <span>{pill.label}</span>
+                </a>
+              );
+            })}
           </motion.div>
         </div>
         <motion.a
@@ -633,7 +705,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           transition={{ delay: 0.25, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
           className="absolute bottom-5 right-5 hidden items-center gap-3 text-[10px] font-bold uppercase tracking-[0.28em] text-zinc-500 transition-colors hover:text-white sm:flex"
         >
-          Desliza para explorar <span className="lusion-scroll-line" />
+          Desliza para explorar <span className="apple-scroll-line" />
         </motion.a>
       </section>
 
@@ -665,9 +737,9 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
             ].map((logo, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 border border-white/10 shrink-0 text-sm font-extrabold tracking-wide text-zinc-300 hover:text-white hover:border-[#FF4D4D]/40 transition cursor-default"
+                className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/5 border border-white/10 shrink-0 text-sm font-extrabold tracking-wide text-zinc-300 hover:text-white hover:border-[#0A84FF]/45 transition cursor-default"
               >
-                <Award className="w-4 h-4 text-[#FF4D4D]" />
+                <Award className="w-4 h-4 text-[#0A84FF]" />
                 <span>{logo}</span>
               </div>
             ))}
@@ -686,7 +758,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
         className="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12 scroll-mt-20"
       >
         <div className="text-center space-y-4 max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-black uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0A84FF]/12 border border-[#0A84FF]/35 text-[#64D2FF] text-xs font-black uppercase tracking-wider">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Metodología de Victoria Electoral</span>
           </div>
@@ -700,8 +772,8 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
 
         {/* Category Filter Pills & Search Bar */}
         <div className="space-y-6">
-          {/* Centered Category Pills matching layout */}
-          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-w-4xl mx-auto">
+          {/* Centered Category Pills (Single Apple Sapphire iOS Segmented Bar) */}
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 max-w-5xl mx-auto p-1.5 rounded-[28px] ios-segmented-control">
             {CAMPANA_GANADORA_CATEGORIES.map((cat) => {
               const isActive = activePillarCategory === cat.id;
               return (
@@ -710,12 +782,16 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                   onClick={() => {
                     setActivePillarCategory(cat.id);
                   }}
-                  className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer select-none flex items-center gap-2 ${
+                  style={isActive ? { background: appleTheme.buttonGradient } : undefined}
+                  className={`min-h-[44px] px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer select-none flex items-center gap-2 ${
                     isActive
-                      ? 'bg-gradient-to-r from-[#FF4D4D] to-[#FF7A3D] text-white shadow-xl shadow-[#FF4D4D]/30 ring-2 ring-[#FF4D4D]/50 scale-105 border-transparent'
-                      : 'bg-[#151515] text-zinc-300 hover:text-white hover:bg-[#222222] border border-white/10 hover:border-white/20'
+                      ? 'text-white shadow-lg scale-[1.02]'
+                      : 'text-zinc-300 hover:text-white hover:bg-white/10'
                   }`}
                 >
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${isActive ? 'bg-white' : 'bg-[#0A84FF]'}`}
+                  />
                   <span>{cat.title}</span>
                 </button>
               );
@@ -725,10 +801,10 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           {/* Search Box & Quick Info Banner */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-white/10 pb-4 pt-2">
             <div className="text-xs text-zinc-400 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#FF4D4D] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[#0A84FF] animate-pulse" />
               <span>
                 Mostrando <strong className="text-white font-bold">{filteredModules.length}</strong> herramientas de{' '}
-                <span className="text-[#FF7A3D] font-bold">
+                <span className="text-[#64D2FF] font-bold">
                   {CAMPANA_GANADORA_CATEGORIES.find((c) => c.id === activePillarCategory)?.title || 'Todas las Categorías'}
                 </span>
               </span>
@@ -741,7 +817,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 value={searchModuleQuery}
                 onChange={(e) => setSearchModuleQuery(e.target.value)}
                 placeholder="Buscar en este pilar..."
-                className="w-full pl-10 pr-4 py-2 rounded-full bg-white/5 border border-white/10 text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-[#FF4D4D] transition"
+                className="w-full pl-10 pr-4 py-2 rounded-full bg-white/5 border border-white/10 text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-[#0A84FF] transition"
               />
               {searchModuleQuery && (
                 <button
@@ -755,7 +831,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           </div>
         </div>
 
-        {/* Grid of Developed Modules */}
+        {/* Grid of Developed Modules (Apple Sapphire Liquid Glass) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <AnimatePresence mode="popLayout">
             {filteredModules.map((item) => (
@@ -767,21 +843,26 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 exit={{ opacity: 0, scale: 0.95, y: -10 }}
                 transition={{ duration: 0.25, ease: 'easeOut' }}
                 onClick={() => setSelectedModule(item)}
-                className="p-6 rounded-[24px] bg-[#111111] border border-white/10 hover:border-[#FF4D4D]/60 hover:bg-[#161616] transition-all duration-300 group cursor-pointer flex flex-col justify-between space-y-4 shadow-xl hover:shadow-2xl hover:shadow-red-950/20"
+                className="ios-liquid-glass p-6 rounded-[26px] transition-all duration-300 group cursor-pointer flex flex-col justify-between space-y-4 hover:-translate-y-1"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className={`text-[10px] font-black uppercase tracking-wider ${item.categoryColor}`}>
-                      {item.categoryLabel}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-zinc-400 border border-white/10">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="ios-app-icon w-8 h-8 shrink-0">
+                        <Layers className="w-4 h-4" />
+                      </span>
+                      <span className="text-[10px] font-black uppercase tracking-wider truncate text-[#64D2FF]">
+                        {item.categoryLabel}
+                      </span>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 bg-[#0A84FF]/15 text-[#64D2FF] border-[#0A84FF]/30">
                       {item.metricBadge}
                     </span>
                   </div>
 
-                  <h3 className="text-base sm:text-lg font-black text-white group-hover:text-[#FF7A3D] transition-colors flex items-center justify-between">
+                  <h3 className="text-base sm:text-lg font-black text-white transition-colors flex items-center justify-between gap-2">
                     <span>{item.title}</span>
-                    <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-white transition-transform group-hover:translate-x-0.5" />
+                    <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
                   </h3>
 
                   <p className="text-xs text-zinc-400 leading-relaxed line-clamp-2">
@@ -793,7 +874,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                   <span className="text-[11px] text-zinc-500 font-medium truncate max-w-[190px]">
                     {item.recommendedRole}
                   </span>
-                  <span className="text-[#FF4D4D] font-bold text-xs flex items-center gap-1 group-hover:underline">
+                  <span className="font-bold text-xs flex items-center gap-1 group-hover:underline text-[#0A84FF]">
                     Ver Desarrollo →
                   </span>
                 </div>
@@ -860,30 +941,30 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: '-40px' }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="p-8 rounded-[28px] bg-gradient-to-br from-[#FF4D4D]/15 via-transparent to-[#FF7A3D]/10 border border-[#FF4D4D]/40 space-y-6 relative overflow-hidden"
+            className="ios-liquid-glass p-8 rounded-[28px] border border-[#0A84FF]/40 space-y-6 relative overflow-hidden"
           >
-            <div className="absolute top-0 right-0 p-8 text-[#FF4D4D]/10 pointer-events-none">
+            <div className="absolute top-0 right-0 p-8 text-[#0A84FF]/10 pointer-events-none">
               <Sparkles className="w-32 h-32" />
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-[#FF4D4D] to-[#FF7A3D] text-white text-xs font-bold shadow-lg">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-apple-gradient text-white text-xs font-bold shadow-lg">
               <Check className="w-4 h-4" />
               <span>Ecosistema Campaña Ganadora AI</span>
             </div>
             <ul className="space-y-4 text-xs sm:text-sm text-white font-medium">
               <li className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF4D4D] shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-[#0A84FF] shrink-0" />
                 <span>CRM electoral unificado con segmentación 1x10 y validación de puesto en censo.</span>
               </li>
               <li className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF4D4D] shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-[#0A84FF] shrink-0" />
                 <span>Mapas de calor en vivo que muestran el avance de votos objetivo por comuna y barrio.</span>
               </li>
               <li className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF4D4D] shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-[#0A84FF] shrink-0" />
                 <span>Validación OCR de actas E-14 en 10 segundos con detección instantánea de alteraciones.</span>
               </li>
               <li className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF4D4D] shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-[#0A84FF] shrink-0" />
                 <span>Control financiero CNE Cuentas Claras automatizado con semáforo de topes legales.</span>
               </li>
             </ul>
@@ -909,8 +990,8 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           </p>
         </div>
 
-        {/* Tab Selector Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        {/* Tab Selector Buttons (Single Apple Sapphire iOS Segmented Pill Tabs) */}
+        <div className="flex flex-wrap items-center justify-center gap-2 p-2 rounded-[26px] ios-segmented-control max-w-4xl mx-auto">
           {[
             { id: 'ai', label: 'Copiloto IA Generativo', icon: Bot },
             { id: 'crm', label: 'CRM & Líderes 1x10', icon: Users },
@@ -923,10 +1004,11 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
               <button
                 key={tab.id}
                 onClick={() => setActiveTabDemo(tab.id as any)}
-                className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center gap-2.5 transition-all cursor-pointer ${
+                style={isActive ? { background: appleTheme.buttonGradient } : undefined}
+                className={`min-h-[44px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-extrabold flex items-center gap-2.5 transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#FF4D4D] via-[#FF7A3D] to-[#FF6B81] text-white shadow-xl shadow-[#FF4D4D]/20 scale-105'
-                    : 'bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 border border-white/10'
+                    ? 'text-white shadow-xl scale-[1.02]'
+                    : 'text-zinc-300 hover:text-white hover:bg-white/10'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -936,13 +1018,13 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           })}
         </div>
 
-        {/* Tab Showcase Canvas */}
-        <div className="p-6 sm:p-10 rounded-[32px] bg-[#111111] border border-white/15 shadow-2xl space-y-6">
+        {/* Tab Showcase Canvas (iOS Liquid Glass Window) */}
+        <div className="ios-liquid-glass p-6 sm:p-10 rounded-[32px] space-y-6">
           {activeTabDemo === 'ai' && (
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-[#FF4D4D]/20 text-[#FF4D4D]">
+                  <div className="ios-app-icon w-10 h-10">
                     <Bot className="w-5 h-5" />
                   </div>
                   <div>
@@ -959,7 +1041,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                     value={aiPromptInput}
                     onChange={(e) => setAiPromptInput(e.target.value)}
                     placeholder="Escribe un tema o instrucción para el copiloto..."
-                    className="flex-1 px-4 py-3.5 rounded-2xl bg-black/60 border border-white/15 text-white placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:border-[#FF4D4D]"
+                    className="flex-1 px-4 py-3.5 rounded-2xl bg-black/60 border border-white/15 text-white placeholder-zinc-500 text-xs sm:text-sm focus:outline-none focus:border-[#0A84FF]"
                   />
                   <button
                     type="submit"
@@ -973,7 +1055,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
               </form>
 
               <div className="p-5 rounded-2xl bg-black/80 border border-white/10 space-y-2">
-                <span className="text-[10px] font-mono text-[#FF7A3D] font-bold block">
+                <span className="text-[10px] font-mono text-[#64D2FF] font-bold block">
                   RESULTADO SIMULADO CAMPAÑA GANADORA AI:
                 </span>
                 <p className="text-xs sm:text-sm text-zinc-200 font-mono whitespace-pre-line leading-relaxed">
@@ -1002,7 +1084,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 </div>
                 <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                   <span className="text-xs text-zinc-400 font-bold">Líderes de Zona</span>
-                  <span className="text-2xl font-black text-[#FF7A3D]">48</span>
+                  <span className="text-2xl font-black text-[#64D2FF]">48</span>
                   <span className="text-[10px] text-zinc-500 block">En Terreno</span>
                 </div>
               </div>
@@ -1013,10 +1095,10 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
             <div className="space-y-6 animate-fade-in">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <h4 className="text-base font-bold text-white">Mapa de Cobertura por Puestos de Votación</h4>
-                <span className="text-xs text-[#FF4D4D] font-bold">12 Comunas Monitoreadas</span>
+                <span className="text-xs text-[#64D2FF] font-bold">12 Comunas Monitoreadas</span>
               </div>
               <div className="p-6 rounded-2xl bg-black/60 border border-white/10 text-center space-y-3">
-                <MapPin className="w-10 h-10 text-[#FF4D4D] mx-auto animate-bounce" />
+                <MapPin className="w-10 h-10 text-[#0A84FF] mx-auto animate-bounce" />
                 <p className="text-xs text-zinc-300">
                   Visualiza municipios y concentraciones de simpatizantes con actualización en tiempo real desde la app móvil.
                 </p>
@@ -1109,7 +1191,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
         className="mx-auto max-w-7xl space-y-12 px-4 py-24 sm:px-6 lg:px-8"
       >
         <div className="mx-auto max-w-3xl space-y-4 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#FF6A52]/30 bg-[#FF6A52]/10 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-[#FF7A3D]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#0A84FF]/30 bg-[#0A84FF]/12 px-4 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-[#64D2FF]">
             <Sparkles className="h-3.5 w-3.5" /> Etapa de lanzamiento comercial
           </div>
           <h2 className="text-redsun-h2 font-black text-white">
@@ -1139,17 +1221,17 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
               transition={{ duration: 0.5, delay: index * 0.07 }}
               className="redsun-card group space-y-4 p-6"
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#FF6A52]/25 bg-[#FF6A52]/10 text-[#FF6A52] transition-transform group-hover:scale-105"><Icon className="h-5 w-5" /></div>
+              <div className="ios-app-icon h-11 w-11 transition-transform group-hover:scale-105"><Icon className="h-5 w-5" /></div>
               <h3 className="text-base font-black text-white">{item.title}</h3>
               <p className="text-xs leading-6 text-zinc-400">{item.text}</p>
             </motion.div>
           )})}
         </div>
 
-        <div className="grid gap-6 rounded-[32px] border border-white/10 bg-gradient-to-br from-white/[0.06] to-transparent p-7 md:grid-cols-3 md:p-10">
-          <div><p className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#FF6A52]">1. Configuración</p><h3 className="font-black text-white">Defina la contienda</h3><p className="mt-2 text-xs leading-6 text-zinc-400">Registre candidato, cargo, territorio, fecha electoral, equipo y módulos habilitados.</p></div>
-          <div><p className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#FF7A3D]">2. Implementación</p><h3 className="font-black text-white">Cargue la información</h3><p className="mt-2 text-xs leading-6 text-zinc-400">Incorpore sus datos reales y asigne responsables para comenzar la operación.</p></div>
-          <div><p className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#FF6B81]">3. Seguimiento</p><h3 className="font-black text-white">Controle los avances</h3><p className="mt-2 text-xs leading-6 text-zinc-400">Revise resultados, pendientes y actividad del equipo desde los paneles autorizados.</p></div>
+        <div className="ios-liquid-glass grid gap-6 rounded-[32px] p-7 md:grid-cols-3 md:p-10">
+          <div><p className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#64D2FF]">1. Configuración</p><h3 className="font-black text-white">Defina la contienda</h3><p className="mt-2 text-xs leading-6 text-zinc-400">Registre candidato, cargo, territorio, fecha electoral, equipo y módulos habilitados.</p></div>
+          <div><p className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#0A84FF]">2. Implementación</p><h3 className="font-black text-white">Cargue la información</h3><p className="mt-2 text-xs leading-6 text-zinc-400">Incorpore sus datos reales y asigne responsables para comenzar la operación.</p></div>
+          <div><p className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#64D2FF]">3. Seguimiento</p><h3 className="font-black text-white">Controle los avances</h3><p className="mt-2 text-xs leading-6 text-zinc-400">Revise resultados, pendientes y actividad del equipo desde los paneles autorizados.</p></div>
         </div>
       </motion.section>
 
@@ -1170,20 +1252,22 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
             Elige el plan acorde al tipo de elección y tamaño de tu campaña política.
           </p>
 
-          {/* Billing Toggle */}
-          <div className="inline-flex items-center gap-3 p-1.5 rounded-full bg-white/5 border border-white/10 mt-4">
+          {/* Billing Toggle (Apple iOS UISegmentedControl) */}
+          <div className="ios-segmented-control inline-flex items-center gap-1.5 mt-4">
             <button
               onClick={() => setBillingCycle('monthly')}
-              className={`px-5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
-                billingCycle === 'monthly' ? 'bg-[#FF4D4D] text-white shadow' : 'text-zinc-400'
+              style={billingCycle === 'monthly' ? { background: appleTheme.buttonGradient } : undefined}
+              className={`min-h-[40px] px-5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
+                billingCycle === 'monthly' ? 'text-white shadow-md' : 'text-zinc-400'
               }`}
             >
               Mensual
             </button>
             <button
               onClick={() => setBillingCycle('annual')}
-              className={`px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                billingCycle === 'annual' ? 'bg-[#FF4D4D] text-white shadow' : 'text-zinc-400'
+              style={billingCycle === 'annual' ? { background: appleTheme.buttonGradient } : undefined}
+              className={`min-h-[40px] px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                billingCycle === 'annual' ? 'text-white shadow-md' : 'text-zinc-400'
               }`}
             >
               <span>Anual</span>
@@ -1206,13 +1290,13 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className={`redsun-card relative flex flex-col justify-between space-y-6 p-6 sm:p-7 lg:p-8 ${plan.highlighted ? 'border-2 border-[#FF4D4D] redsun-glow-coral' : ''}`}
+                  className={`redsun-card relative flex flex-col justify-between space-y-6 p-6 sm:p-7 lg:p-8 ${plan.highlighted ? 'border-2 border-[#0A84FF] shadow-[0_0_40px_-10px_rgba(10,132,255,0.4)]' : ''}`}
                 >
-                  {plan.badge && <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#FF4D4D] to-[#FF7A3D] px-4 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-lg">{plan.badge}</div>}
+                  {plan.badge && <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-apple-gradient px-4 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-lg">{plan.badge}</div>}
                   <div className="space-y-6">
                     <div><h3 className="mt-1 text-xl font-black text-white sm:text-2xl">{plan.name}</h3><p className="mt-2 text-xs text-zinc-400">{plan.description}</p></div>
                     <div className="flex items-baseline gap-1"><span className="text-3xl font-black text-white sm:text-4xl">{plan.currency === 'USD' ? '$' : ''}{(billingCycle === 'annual' ? plan.annualMonthlyPrice : plan.monthlyPrice).toLocaleString('es-CO')}</span><span className="text-xs font-semibold text-zinc-400">{plan.currency} {plan.billingLabel}</span></div>
-                    <ul className="space-y-3 text-xs text-zinc-300">{plan.features.filter(Boolean).map((feature, featureIndex) => <li key={`${plan.id}-${featureIndex}`} className="flex items-start gap-2.5"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D4D]"/><span>{feature}</span></li>)}</ul>
+                    <ul className="space-y-3 text-xs text-zinc-300">{plan.features.filter(Boolean).map((feature, featureIndex) => <li key={`${plan.id}-${featureIndex}`} className="flex items-start gap-2.5"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0A84FF]"/><span>{feature}</span></li>)}</ul>
                   </div>
                   <button
                     type="button"
@@ -1255,15 +1339,15 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
 
               <ul className="space-y-3 text-xs text-zinc-300">
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#FF4D4D]" />
+                  <Check className="w-4 h-4 text-[#0A84FF]" />
                   <span>Hasta 10,000 votantes en CRM</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#FF4D4D]" />
+                  <Check className="w-4 h-4 text-[#0A84FF]" />
                   <span>Copiloto IA (500 consultas/mes)</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#FF4D4D]" />
+                  <Check className="w-4 h-4 text-[#0A84FF]" />
                   <span>Monitoreo de 20 mesas E-14</span>
                 </li>
               </ul>
@@ -1288,9 +1372,9 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="redsun-card p-6 sm:p-7 md:p-6 lg:p-8 space-y-6 md:space-y-6 lg:space-y-8 flex flex-col justify-between border-2 border-[#FF4D4D] relative redsun-glow-coral"
+            className="redsun-card p-6 sm:p-7 md:p-6 lg:p-8 space-y-6 md:space-y-6 lg:space-y-8 flex flex-col justify-between border-2 border-[#0A84FF] relative shadow-[0_0_40px_-10px_rgba(10,132,255,0.4)]"
           >
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r from-[#FF4D4D] to-[#FF7A3D] text-white text-[10px] font-black uppercase tracking-wider shadow-lg">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-apple-gradient text-white text-[10px] font-black uppercase tracking-wider shadow-lg">
               MÁS POPULAR
             </div>
 
@@ -1309,19 +1393,19 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
 
               <ul className="space-y-3 text-xs text-white">
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#FF4D4D]" />
+                  <CheckCircle2 className="w-4 h-4 text-[#0A84FF]" />
                   <span>Hasta 100,000 votantes en CRM</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#FF4D4D]" />
+                  <CheckCircle2 className="w-4 h-4 text-[#0A84FF]" />
                   <span>Copiloto IA Ilimitado</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#FF4D4D]" />
+                  <CheckCircle2 className="w-4 h-4 text-[#0A84FF]" />
                   <span>Escrutinio OCR E-14 sin límite</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#FF4D4D]" />
+                  <CheckCircle2 className="w-4 h-4 text-[#0A84FF]" />
                   <span>Cuentas Claras CNE & Topes</span>
                 </li>
               </ul>
@@ -1363,15 +1447,15 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
 
               <ul className="space-y-3 text-xs text-zinc-300">
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#FF4D4D]" />
+                  <Check className="w-4 h-4 text-[#0A84FF]" />
                   <span>Votantes ilimitados en CRM</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#FF4D4D]" />
+                  <Check className="w-4 h-4 text-[#0A84FF]" />
                   <span>Módulo Jurídico E-24 / E-26 Completo</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#FF4D4D]" />
+                  <Check className="w-4 h-4 text-[#0A84FF]" />
                   <span>Soporte prioritario Día D 24/7 en vivo</span>
                 </li>
               </ul>
@@ -1407,32 +1491,33 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           </h2>
         </div>
 
-        <div className="space-y-4">
+        <div className="ios-grouped-list">
           {faqItems.map((faq, index) => {
             const isOpen = openFaqIndex === index;
             return (
               <motion.div
                 key={index}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: index * 0.05 }}
-                className="rounded-2xl bg-[#111111] border border-white/10 overflow-hidden transition-all duration-300"
+                transition={{ duration: 0.35, delay: index * 0.04 }}
+                className="ios-grouped-row overflow-hidden transition-all duration-300"
               >
                 <button
                   type="button"
                   onClick={() => toggleFaq(index)}
-                  className="w-full p-6 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-white hover:text-[#FF4D4D] transition cursor-pointer"
+                  className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-white transition cursor-pointer"
                 >
                   <span>{faq.question}</span>
                   <ChevronDown
-                    className={`w-5 h-5 text-[#FF4D4D] shrink-0 transition-transform duration-300 ${
+                    style={{ color: appleTheme.accent }}
+                    className={`w-5 h-5 shrink-0 transition-transform duration-300 ${
                       isOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-6 pb-6 text-xs sm:text-sm text-zinc-400 leading-relaxed animate-fade-in border-t border-white/5 pt-4">
+                  <div className="px-5 sm:px-6 pb-6 text-xs sm:text-sm text-zinc-400 leading-relaxed animate-fade-in pt-1">
                     {faq.answer}
                   </div>
                 )}
@@ -1450,13 +1535,16 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
       >
-        <div className="p-10 sm:p-16 rounded-[36px] bg-gradient-to-r from-[#FF4D4D] via-[#FF7A3D] to-[#FF6B81] text-white text-center space-y-8 relative overflow-hidden shadow-2xl">
-          <div className="absolute inset-0 bg-black/20 pointer-events-none" />
+        <div
+          className="p-10 sm:p-16 rounded-[36px] text-white text-center space-y-8 relative overflow-hidden shadow-2xl border border-white/20"
+          style={{ background: appleTheme.buttonGradient, boxShadow: `0 24px 60px -12px ${appleTheme.glowRgba}` }}
+        >
+          <div className="absolute inset-0 bg-black/15 pointer-events-none" />
           <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight">
+            <h2 className="text-3xl sm:text-5xl font-black tracking-tight !text-white">
               ¿Listo para Asegurar la Victoria de Tu Campaña con IA?
             </h2>
-            <p className="text-sm sm:text-lg text-white/90 max-w-xl mx-auto font-medium">
+            <p className="text-sm sm:text-lg !text-white/90 max-w-xl mx-auto font-medium">
               Ingresa a Campaña Ganadora AI hoy mismo y blinda cada voto en tu territorio.
             </p>
             <div className="pt-4 flex justify-center">
@@ -1467,7 +1555,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                   e.stopPropagation();
                   onLogin?.();
                 }}
-                className="px-8 py-4 rounded-full bg-white text-black font-extrabold text-sm hover:bg-zinc-100 transition shadow-xl cursor-pointer"
+                className="px-8 py-4 rounded-full bg-white !text-slate-950 font-extrabold text-sm hover:bg-zinc-100 transition shadow-xl cursor-pointer"
               >
                 Ingresar al Sistema Ahora
               </button>
@@ -1477,7 +1565,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
       </motion.section>
 
       {/* PIE DE PÁGINA */}
-      <footer className="mt-10 border-t border-white/10 bg-[#050505] px-4 py-12 sm:px-6 lg:px-8">
+      <footer className="mt-10 border-t border-white/10 bg-[#030711] px-4 py-12 sm:px-6 lg:px-8">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
           <div className="max-w-md space-y-4">
             <button
@@ -1486,14 +1574,14 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
               className="inline-flex items-center gap-3 text-left cursor-pointer"
               aria-label="Volver al inicio"
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF4D4D] to-[#FF7A3D] p-0.5 shadow-lg shadow-red-950/40">
-                <div className="flex h-full w-full items-center justify-center rounded-[14px] bg-[#080808]">
-                  <BallotBrainIcon className="h-7 w-7 text-[#FF6A52]" />
+              <div className="ios-app-icon h-11 w-11 p-0.5">
+                <div className="flex h-full w-full items-center justify-center rounded-[25%] bg-[#060D1C]">
+                  <BallotBrainIcon className="h-7 w-7 text-[#64D2FF]" />
                 </div>
               </div>
               <div>
                 <p className="text-base font-black text-white">Campaña Ganadora AI</p>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF6A52]">Tecnología electoral</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#64D2FF]">Tecnología electoral</p>
               </div>
             </button>
             <p className="text-sm leading-6 text-zinc-400">
@@ -1503,9 +1591,9 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
               <div className="pt-2">
                 <h3 className="mb-3 text-xs font-black uppercase tracking-[0.18em] text-white">Información de contacto</h3>
                 <div className="grid gap-1.5 text-xs text-zinc-400">
-                  {commercialConfig.contact.email && <a className="hover:text-[#FF6A52]" href={`mailto:${commercialConfig.contact.email}`}>{commercialConfig.contact.email}</a>}
-                  {commercialConfig.contact.phone && <a className="hover:text-[#FF6A52]" href={`tel:${commercialConfig.contact.phone}`}>{commercialConfig.contact.phone}</a>}
-                  {commercialConfig.contact.whatsapp && <a className="hover:text-[#FF6A52]" href={`https://wa.me/${commercialConfig.contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">WhatsApp: {commercialConfig.contact.whatsapp}</a>}
+                  {commercialConfig.contact.email && <a className="hover:text-[#64D2FF]" href={`mailto:${commercialConfig.contact.email}`}>{commercialConfig.contact.email}</a>}
+                  {commercialConfig.contact.phone && <a className="hover:text-[#64D2FF]" href={`tel:${commercialConfig.contact.phone}`}>{commercialConfig.contact.phone}</a>}
+                  {commercialConfig.contact.whatsapp && <a className="hover:text-[#64D2FF]" href={`https://wa.me/${commercialConfig.contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">WhatsApp: {commercialConfig.contact.whatsapp}</a>}
                   {(commercialConfig.contact.address || commercialConfig.contact.city) && <p>{[commercialConfig.contact.address, commercialConfig.contact.city].filter(Boolean).join(' · ')}</p>}
                   {commercialConfig.contact.schedule && <p>{commercialConfig.contact.schedule}</p>}
                 </div>
@@ -1516,10 +1604,10 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           <div>
             <h3 className="mb-4 text-xs font-black uppercase tracking-[0.18em] text-white">Explorar</h3>
             <nav className="grid gap-3 text-sm text-zinc-400" aria-label="Navegación del pie de página">
-              <a href="#producto" className="transition-colors hover:text-[#FF6A52]">Módulos electorales</a>
-              <a href="#demo" className="transition-colors hover:text-[#FF6A52]">Demostración del sistema</a>
-              <a href="#precios" className="transition-colors hover:text-[#FF6A52]">Planes disponibles</a>
-              <a href="#faq" className="transition-colors hover:text-[#FF6A52]">Preguntas frecuentes</a>
+              <a href="#producto" className="transition-colors hover:text-[#64D2FF]">Módulos electorales</a>
+              <a href="#demo" className="transition-colors hover:text-[#64D2FF]">Demostración del sistema</a>
+              <a href="#precios" className="transition-colors hover:text-[#64D2FF]">Planes disponibles</a>
+              <a href="#faq" className="transition-colors hover:text-[#64D2FF]">Preguntas frecuentes</a>
             </nav>
           </div>
 
@@ -1533,7 +1621,8 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 e.stopPropagation();
                 onLogin?.();
               }}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#FF4D4D] via-[#FF7A3D] to-[#FF6B81] px-5 py-2.5 text-xs font-black text-white shadow-lg shadow-red-950/40 transition hover:brightness-110 cursor-pointer"
+              style={{ background: appleTheme.buttonGradient }}
+              className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-black !text-white shadow-lg transition hover:brightness-110 cursor-pointer"
             >
               <Lock className="h-3.5 w-3.5" />
               Iniciar sesión
@@ -1561,17 +1650,19 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 20 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-              className="bg-[#0d0d0d] border border-white/15 rounded-[32px] p-8 max-w-md w-full space-y-6 relative shadow-2xl"
+              transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+              className="ios-sheet-modal my-auto p-6 sm:p-8 max-w-md w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain space-y-6 relative"
             >
+              <div className="ios-sheet-grabber -mt-3 mb-2" />
               <button
                 type="button"
+                aria-label="Cerrar registro"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -1579,16 +1670,17 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                   setModalSubmitted(false);
                   setModalError(null);
                 }}
-                className="absolute top-5 right-5 p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition cursor-pointer"
+                className="absolute top-5 right-5 min-h-[44px] min-w-[44px] p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition cursor-pointer flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
 
               <div className="space-y-2 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FF4D4D] to-[#FF7A3D] p-0.5 mx-auto flex items-center justify-center shadow-lg shadow-red-950/50">
-                  <div className="w-full h-full bg-[#080808] rounded-[14px] flex items-center justify-center">
-                    <Sparkles className="w-7 h-7 text-[#FF4D4D]" />
-                  </div>
+                <div
+                  className="ios-app-icon w-14 h-14 p-0.5 mx-auto"
+                  style={{ background: appleTheme.buttonGradient, boxShadow: `0 12px 26px -6px ${appleTheme.glowRgba}` }}
+                >
+                  <Sparkles className="w-7 h-7 text-white" />
                 </div>
                 <h3 className="text-xl font-black text-white">Crear Cuenta de Campaña Ganadora</h3>
                 <p className="text-xs text-zinc-400">
@@ -1635,7 +1727,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                         value={modalFullName}
                         onChange={(e) => setModalFullName(e.target.value)}
                         placeholder="Nombre del candidato o gerente"
-                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#FF4D4D] transition-colors"
+                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#0A84FF] transition-colors"
                       />
                     </div>
 
@@ -1647,7 +1739,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                         value={modalCampaignName}
                         onChange={(e) => setModalCampaignName(e.target.value)}
                         placeholder="Ej: Campaña Alcaldía 2027"
-                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#FF4D4D] transition-colors"
+                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#0A84FF] transition-colors"
                       />
                     </div>
 
@@ -1659,7 +1751,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                         value={modalEmail}
                         onChange={(e) => setModalEmail(e.target.value)}
                         placeholder="candidato@campanaganadora.co"
-                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#FF4D4D] transition-colors"
+                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#0A84FF] transition-colors"
                       />
                     </div>
 
@@ -1672,7 +1764,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                         value={modalPassword}
                         onChange={(e) => setModalPassword(e.target.value)}
                         placeholder="Contraseña segura"
-                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#FF4D4D] transition-colors"
+                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#0A84FF] transition-colors"
                       />
                     </div>
 
@@ -1683,7 +1775,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                         value={modalPhone}
                         onChange={(e) => setModalPhone(e.target.value)}
                         placeholder="+57 300 000 0000"
-                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#FF4D4D] transition-colors"
+                        className="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/10 text-white text-xs placeholder-zinc-600 focus:outline-none focus:border-[#0A84FF] transition-colors"
                       />
                     </div>
                   </div>
@@ -1716,7 +1808,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                         setIsModalOpen(false);
                         onLogin?.();
                       }}
-                      className="text-[#FF4D4D] hover:underline font-bold cursor-pointer"
+                      className="text-[#64D2FF] hover:underline font-bold cursor-pointer"
                     >
                       Inicia Sesión aquí →
                     </button>
@@ -1732,11 +1824,14 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
       <AnimatePresence>
         {showScrollTop && (
           <motion.button
+            type="button"
+            aria-label="Volver al inicio"
             initial={{ opacity: 0, scale: 0.5, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.5, y: 15 }}
             onClick={scrollToTop}
-            className="fixed bottom-5 right-5 z-50 px-3 py-1.5 sm:px-3 sm:py-1.5 rounded-full bg-gradient-to-r from-[#FF4D4D] via-[#FF7A3D] to-[#FF6B81] text-white shadow-lg shadow-[#FF4D4D]/30 hover:scale-105 active:scale-95 transition-all duration-200 flex items-center gap-1.5 border border-white/25 group cursor-pointer"
+            style={{ background: appleTheme.buttonGradient, boxShadow: `0 12px 28px -6px ${appleTheme.glowRgba}` }}
+            className="fixed bottom-5 right-5 z-50 min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-full !text-white hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center gap-1.5 border border-white/25 group cursor-pointer"
             title="Volver al inicio"
           >
             <ArrowUp className="w-3.5 h-3.5 group-hover:-translate-y-0.5 transition-transform" />

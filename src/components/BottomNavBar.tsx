@@ -27,32 +27,35 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
       id: 'gestion_estrategica' as ViewMode,
       label: 'Estrategia',
       icon: Sparkles,
-      activeColor: 'text-emerald-400',
-      activeBg: 'bg-emerald-500/15'
+      activeColor: 'text-[#64D2FF]',
+      activeBg: 'bg-[#0A84FF]/18 border border-[#0A84FF]/35',
+      dotColor: 'bg-[#64D2FF]',
     },
     {
       id: 'gestion_territorial' as ViewMode,
       label: 'Territorio',
       icon: MapPin,
-      activeColor: 'text-teal-400',
-      activeBg: 'bg-teal-500/15'
+      activeColor: 'text-[#64D2FF]',
+      activeBg: 'bg-[#0A84FF]/18 border border-[#0A84FF]/35',
+      dotColor: 'bg-[#64D2FF]',
     },
     {
       id: 'modulo_admin' as ViewMode,
       label: 'Admin',
       icon: Building2,
-      activeColor: 'text-blue-400',
-      activeBg: 'bg-blue-500/15'
+      activeColor: 'text-[#64D2FF]',
+      activeBg: 'bg-[#0A84FF]/18 border border-[#0A84FF]/35',
+      dotColor: 'bg-[#64D2FF]',
     },
   ];
 
   return (
     <nav 
       aria-label="Navegación móvil"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#051329]/95 border-t border-cyan-500/25 backdrop-blur-xl shadow-2xl transition-all duration-200"
-      style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+      className="ios-bottom-dock md:hidden fixed left-3 right-3 z-40 rounded-[26px] bg-[#0B1020]/82 border border-white/15 backdrop-blur-2xl backdrop-saturate-[185%] shadow-[0_16px_42px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-300 px-1.5 py-1.5"
+      style={{ bottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="grid grid-cols-4 items-center justify-around h-14 px-1 max-w-lg mx-auto">
+      <div className="grid grid-cols-4 items-center justify-around gap-1 max-w-lg mx-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentView === item.id;
@@ -64,7 +67,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                 onSelectView(item.id);
                 document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className={`flex flex-col items-center justify-center min-h-[44px] min-w-[44px] w-full py-1 rounded-xl transition-all duration-150 cursor-pointer ${
+              className={`flex flex-col items-center justify-center min-h-[44px] min-w-[44px] w-full py-1.5 rounded-[20px] transition-all duration-150 cursor-pointer ${
                 isActive 
                   ? `${item.activeBg} ${item.activeColor} font-bold` 
                   : 'text-slate-400 hover:text-slate-200 active:scale-95'
@@ -74,7 +77,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               <div className="relative">
                 <Icon className={`w-5 h-5 transition-transform ${isActive ? 'scale-110' : ''}`} />
                 {isActive && (
-                  <span className="absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
+                  <span className={`absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full ${item.dotColor} animate-ping motion-reduce:animate-none`} />
                 )}
               </div>
               <span className="text-[10px] mt-0.5 tracking-tight leading-none truncate max-w-full px-0.5">
@@ -84,14 +87,14 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
           );
         })}
 
-        {/* 5th Button: Open Full Drawer Menu */}
+        {/* 4th Button: Open Full Drawer Menu */}
         <button
           onClick={onOpenSidebar}
           aria-label="Abrir menú completo de navegación"
-          className="flex flex-col items-center justify-center min-h-[44px] min-w-[44px] w-full py-1 rounded-xl text-slate-400 hover:text-cyan-300 active:scale-95 transition-all cursor-pointer"
+          className="flex flex-col items-center justify-center min-h-[44px] min-w-[44px] w-full py-1.5 rounded-[20px] text-slate-400 hover:text-white active:scale-95 transition-all cursor-pointer"
         >
-          <div className="relative p-1 rounded-lg bg-slate-800/80 border border-slate-700/60 text-slate-300">
-            <Menu className="w-4 h-4" />
+          <div className="ios-app-icon ios-icon-prism w-6 h-6 text-white">
+            <Menu className="w-3.5 h-3.5" />
           </div>
           <span className="text-[10px] mt-0.5 tracking-tight leading-none text-slate-300">
             Menú

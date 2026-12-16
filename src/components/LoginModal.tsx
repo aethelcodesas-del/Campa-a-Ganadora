@@ -520,6 +520,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
       if (profileError || !profile) {
         await supabase.auth.signOut();
+        const rawErr = `${profileError?.code || ''} ${profileError?.message || ''}`.toLowerCase();
+        if (rawErr.includes('pgrst205') || rawErr.includes('schema cache') || rawErr.includes('does not exist')) {
+          throw new Error('La tabla public.profiles aún no está creada en Supabase. Ejecuta el script SQL de migración en tu proyecto Supabase.');
+        }
         throw new Error('Tu cuenta no tiene un perfil autorizado en el sistema.');
       }
       if (!['ACTIVE', 'ACTIVO'].includes(String(profile.status || '').toUpperCase())) {
@@ -648,7 +652,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -658,26 +662,30 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           className="fixed inset-0 bg-[#020617]/85 backdrop-blur-md"
         />
 
-        {/* Modal Container */}
+        {/* Modal Container (Apple iOS Sheet) */}
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Acceso al sistema"
           layout
           initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative w-full mx-auto bg-[#080d1b] border border-slate-800/80 rounded-3xl shadow-2xl shadow-cyan-950/40 z-10 text-slate-100 overflow-hidden box-border font-sans will-change-[transform,opacity] transform-gpu ${
+          className={`relative w-full mx-auto my-auto ios-sheet-modal backdrop-blur-2xl backdrop-saturate-[180%] z-10 text-slate-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92dvh] overflow-y-auto overscroll-contain box-border font-sans will-change-[transform,opacity] transform-gpu ${
             step === 'select_environment' ? 'max-w-5xl p-5 sm:p-7' : 'max-w-4xl p-0'
           }`}
         >
-          {/* Ambient Lighting */}
-          <div className={`absolute -top-24 -left-24 w-72 h-72 rounded-full blur-3xl pointer-events-none transform-gpu transition-colors duration-500 ${step === 'credentials' ? currentTheme.ambientGlow : 'bg-cyan-500/10'}`} />
-          <div className={`absolute -bottom-24 -right-24 w-72 h-72 rounded-full blur-3xl pointer-events-none transform-gpu transition-colors duration-500 ${step === 'credentials' ? currentTheme.ambientGlow : 'bg-blue-500/10'}`} />
+          {step === 'select_environment' && <div className="ios-sheet-grabber mb-4" />}
+          {/* Ambient Lighting (Single Commercial Apple Sapphire Blue) */}
+          <div className={`absolute -top-24 -left-24 w-72 h-72 rounded-full blur-3xl pointer-events-none transform-gpu transition-colors duration-500 ${step === 'credentials' ? currentTheme.ambientGlow : 'bg-[#0A84FF]/14'}`} />
+          <div className={`absolute -bottom-24 -right-24 w-72 h-72 rounded-full blur-3xl pointer-events-none transform-gpu transition-colors duration-500 ${step === 'credentials' ? currentTheme.ambientGlow : 'bg-[#5E5CE6]/14'}`} />
 
           {/* Close button for Step 1 */}
           {step === 'select_environment' && (
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition-all cursor-pointer z-20"
+              className="absolute top-4 right-4 min-h-[44px] min-w-[44px] p-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white transition-all cursor-pointer z-20 flex items-center justify-center"
               aria-label="Cerrar modal"
             >
               <X className="w-4 h-4" />
@@ -735,10 +743,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                       <div>
                         {/* Top Icon & Badge */}
                         <div className="flex items-center justify-between mb-3">
-                          <div className={`w-10 h-10 rounded-xl ${env.colorScheme.iconBg} border flex items-center justify-center ${env.colorScheme.iconText} group-hover:scale-105 transition-transform duration-[160ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] shadow-inner shrink-0 will-change-transform transform-gpu`}>
-                            <Icon className="w-5 h-5" />
+                          <div className="ios-app-icon w-11 h-11 group-hover:scale-105 transition-transform duration-[160ms] shrink-0">
+                            <Icon className="w-5 h-5 text-white" />
                           </div>
-                          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${env.colorScheme.badgeBg} ${env.colorScheme.badgeText} border ${env.colorScheme.badgeBorder}`}>
+                          <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#64D2FF] border border-[#0A84FF]/30">
                             {env.badge}
                           </span>
                         </div>
@@ -860,7 +868,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     className={`inline-flex items-center gap-1.5 mt-5 px-3.5 py-1.5 rounded-full bg-slate-900/80 border text-xs font-medium transition-all duration-300 cursor-pointer group shadow-sm ${currentTheme.backBtn}`}
                   >
                     <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                    <span>← Cambiar de módulo</span>
+                    <span>Cambiar de módulo</span>
                   </button>
                 </div>
 

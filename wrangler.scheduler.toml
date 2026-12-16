@@ -7,6 +7,6 @@ compatibility_flags = ["nodejs_compat"]
 crons = ["0 3 * * SUN"]
 
 [vars]
-VITE_SUPABASE_URL = "https://cjvztlvxdsuiluybvtpl.supabase.co"
+VITE_SUPABASE_URL = "https://stdisfnpzrsiftejubwv.supabase.co"
 # Las credenciales secretas (SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET, SYNC_ADMIN_KEY)
 # se configuran exclusivamente en Cloudflare vía `wrangler secret put` o Dashboard

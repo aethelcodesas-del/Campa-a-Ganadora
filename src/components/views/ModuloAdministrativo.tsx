@@ -15,6 +15,11 @@ const GestionTestigos = lazy(() => import('./GestionTestigos').then(m => ({ defa
 import { useModuleColorMode } from '../../utils/themeColorMode';
 import { ColorModeToggle } from '../common/ColorModeToggle';
 import { confirmModal, showToast } from '../common/ConfirmModal';
+import {
+  resolveClientAndCampaignIds,
+  parseRegistraduriaResolutionText,
+  confrontJurorsWithResolution,
+} from '../../../shared/adminModuleContracts.mjs';
 import { 
   Building2, 
   Users, 
@@ -154,7 +159,7 @@ const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
     animationFrame = requestAnimationFrame(animate);
     return () => {
       cancelAnimationFrame(animationFrame);
-      prevValueRef.current = currentVal;
+      prevValueRef.current = end;
     };
   }, [value, duration]);
 
@@ -303,9 +308,61 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
     }));
   };
 
-  const handleSaveRbac = () => {
-    setSaveSuccessMessage(true);
-    setTimeout(() => setSaveSuccessMessage(false), 3000);
+  const [rbacCampaignId, setRbacCampaignId] = useState<string | null>(null);
+
+  const handleSaveRbac = async () => {
+    setRbacError('');
+    try {
+      const targetCampaignId =
+        rbacCampaignId ||
+        (isUUID(authUser?.campaignId) ? authUser!.campaignId : null) ||
+        (isUUID(localStorage.getItem('active_campaign_id')) ? localStorage.getItem('active_campaign_id') : null);
+      if (!targetCampaignId) {
+        setRbacError('No existe una campaña activa para guardar las plantillas de permisos.');
+        return;
+      }
+      const { data: currentCamp, error: readErr } = await supabase
+        .from('campaigns')
+        .select('descripcion')
+        .eq('id', targetCampaignId)
+        .maybeSingle();
+      if (readErr) throw readErr;
+      let descObj: any = {};
+      try { descObj = JSON.parse(currentCamp?.descripcion || '{}'); } catch { descObj = {}; }
+      const nextDesc = JSON.stringify({
+        ...descObj,
+        rbacTemplates: rolePermissions,
+        rbacTemplatesUpdatedAt: new Date().toISOString(),
+      });
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token || '';
+      if (token) {
+        const res = await fetch('/api/supabase-admin/political-crm', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            table: 'campaigns',
+            id: targetCampaignId,
+            data: { descripcion: nextDesc, updated_at: new Date().toISOString() },
+          }),
+        });
+        if (!res.ok) {
+          const jsonRes = await res.json().catch(() => ({}));
+          throw new Error(jsonRes.error || 'No fue posible guardar las plantillas de permisos.');
+        }
+      } else {
+        const { error: updErr } = await supabase
+          .from('campaigns')
+          .update({ descripcion: nextDesc, updated_at: new Date().toISOString() })
+          .eq('id', targetCampaignId);
+        if (updErr) throw updErr;
+      }
+      setSaveSuccessMessage(true);
+      setActionSuccessMessage('Plantillas de permisos guardadas y sincronizadas en Supabase.');
+      setTimeout(() => setSaveSuccessMessage(false), 3000);
+    } catch (err: any) {
+      setRbacError(err?.message || 'No fue posible guardar los permisos de rol.');
+    }
   };
 
   const [userSearchTerm, setUserSearchTerm] = useState('');
@@ -429,14 +486,14 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
       }
 
       if (!apiSucceeded) {
-        const [{ data: ownerProfile, error: ownerError }, { data: campaigns, error: campaignsError }] = await Promise.all([
-          supabase
+          const { data: ownerProfile, error: ownerError } = await supabase
             .from('profiles')
             .select('client_id,campaign_id,role,display_name,email')
             .eq('id', ownerId)
-            .maybeSingle(),
-          supabase.from('campaigns').select('id,client_id,nombre,candidato_nombre')
-        ]);
+            .maybeSingle();
+          const { data: campaigns, error: campaignsError } = await supabase
+            .from('campaigns')
+            .select('id,client_id,nombre,candidato_nombre,descripcion');
         if (ownerError) throw ownerError;
         if (campaignsError) throw campaignsError;
 
@@ -453,6 +510,15 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
 
         const activeCampaignId = matchingCampaign?.id || targetCampaignId;
         const effectiveClientId = matchingCampaign?.client_id || profileClientId;
+        if (activeCampaignId && isUUID(activeCampaignId)) {
+          setRbacCampaignId(activeCampaignId);
+          try {
+            const descObj = JSON.parse((matchingCampaign as any)?.descripcion || '{}');
+            if (descObj?.rbacTemplates && typeof descObj.rbacTemplates === 'object') {
+              setRolePermissions((prev) => ({ ...prev, ...descObj.rbacTemplates }));
+            }
+          } catch {}
+        }
 
         const matchIds = new Set<string>();
         if (activeCampaignId) matchIds.add(activeCampaignId);
@@ -912,6 +978,8 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
   // Jurors are hydrated exclusively from real campaign records in Supabase.
   const [jurados, setJurados] = useState<any[]>([]);
   const [jurorClientId, setJurorClientId] = useState<string | null>(null);
+  const [jurorCampaignId, setJurorCampaignId] = useState<string | null>(null);
+  const [parsedResolutionData, setParsedResolutionData] = useState<any>(null);
   const [jurorLoading, setJurorLoading] = useState(false);
   const [jurorError, setJurorError] = useState('');
 
@@ -919,10 +987,12 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
   const jurorAfinidadFor = (simpatia: string) => simpatia.includes('Afín') || simpatia.includes('Militante') ? 'A_FAVOR' : simpatia.includes('Contra') ? 'EN_CONTRA' : 'NEUTRO';
 
   const jurorPayload = (juror: any) => ({
-    client_id: jurorClientId,
+    client_id: isUUID(jurorClientId) ? jurorClientId : null,
+    campaign_id: isUUID(jurorCampaignId) ? jurorCampaignId : null,
     nombre: juror.nombre,
     cedula: juror.cc,
     telefono: juror.telefono || null,
+    email: juror.email || null,
     municipio: juror.municipio,
     puesto: juror.puestoDesignado && !juror.puestoDesignado.includes('Pendiente') && juror.puestoDesignado !== 'Sin Asignación' ? juror.puestoDesignado : juror.puestoPreferente,
     mesa: juror.mesaDesignada && !['Pendiente', 'N/A'].includes(juror.mesaDesignada) ? juror.mesaDesignada : 'Pendiente',
@@ -970,9 +1040,15 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
     };
   };
 
-  const loadRealJurors = async (clientId = jurorClientId) => {
-    if (!isUUID(clientId)) return;
-    const { data, error } = await supabase.from('jurors').select('*').eq('client_id', clientId).order('created_at', { ascending: false });
+  const loadRealJurors = async (
+    clientId = jurorClientId,
+    campaignId = jurorCampaignId
+  ) => {
+    if (!isUUID(campaignId) && !isUUID(clientId)) return;
+    let query = supabase.from('jurors').select('*');
+    if (isUUID(campaignId)) query = query.eq('campaign_id', campaignId);
+    else if (isUUID(clientId)) query = query.eq('client_id', clientId);
+    const { data, error } = await query.order('created_at', { ascending: false });
     if (error) throw error;
     setJurados((data || []).map(mapDatabaseJuror));
   };
@@ -995,18 +1071,30 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
         if (profileError) throw profileError;
         if (!profile?.client_id && !profile?.campaign_id) throw new Error('Tu usuario no tiene una campaña asignada.');
         const rawRemembered = profile.campaign_id || localStorage.getItem('active_campaign_id');
-        const rememberedCampaignId = isUUID(rawRemembered) ? rawRemembered : null;
-        const effectiveClientId = isUUID(profile.client_id) ? profile.client_id : null;
-        setJurorClientId(effectiveClientId || rememberedCampaignId || '');
+        const initialIds = resolveClientAndCampaignIds({
+          profileClientId: profile.client_id,
+          profileCampaignId: profile.campaign_id,
+          rememberedCampaignId: rawRemembered,
+        });
 
         let campaignQuery = supabase.from('campaigns').select('id,departamento,municipio,circunscripcion,client_id');
-        if (rememberedCampaignId) {
-          campaignQuery = campaignQuery.eq('id', rememberedCampaignId);
-        } else if (effectiveClientId) {
-          campaignQuery = campaignQuery.eq('client_id', effectiveClientId);
+        if (initialIds.campaignId) {
+          campaignQuery = campaignQuery.eq('id', initialIds.campaignId);
+        } else if (initialIds.clientId) {
+          campaignQuery = campaignQuery.eq('client_id', initialIds.clientId);
         }
         const { data: campaign, error: campaignError } = await campaignQuery.order('created_at', { ascending: false }).limit(1).maybeSingle();
         if (campaignError) throw campaignError;
+        const resolvedIds = resolveClientAndCampaignIds({
+          profileClientId: profile.client_id,
+          profileCampaignId: profile.campaign_id,
+          activeCampaignClientId: campaign?.client_id,
+          activeCampaignId: campaign?.id,
+          rememberedCampaignId: rawRemembered,
+        });
+        setJurorClientId(resolvedIds.clientId);
+        setJurorCampaignId(resolvedIds.campaignId);
+
         const department = String(campaign?.departamento || campaignCtx.department || 'Córdoba');
         const municipality = String(campaign?.municipio || campaignCtx.municipality || 'Cotorra').replace(/\s*\(Capital\)\s*/gi, '').trim();
         const scope = String(campaign?.circunscripcion || 'MUNICIPAL').toUpperCase();
@@ -1034,10 +1122,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
           }));
         }
         setJurPollingPlaces(loadedPlaces);
-        const realJurorClientId = isUUID(campaign?.client_id) ? campaign.client_id : effectiveClientId;
-        if (realJurorClientId) {
-          await loadRealJurors(realJurorClientId);
-        }
+        await loadRealJurors(resolvedIds.clientId, resolvedIds.campaignId);
       } catch (error: any) {
         setJurorError(isExpectedEmptyCampaignState(error) ? '' : (error?.message || 'No fue posible cargar los jurados desde el servidor.'));
       } finally {
@@ -1048,19 +1133,21 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
   }, [activeTab]);
 
   useEffect(() => {
-    if (!jurorClientId) return;
+    const scopeId = jurorCampaignId || jurorClientId;
+    if (!isUUID(scopeId)) return;
+    const filterCol = isUUID(jurorCampaignId) ? 'campaign_id' : 'client_id';
     const channel = supabase
-      .channel(`campaign-jurors-${jurorClientId}`)
+      .channel(`campaign-jurors-${scopeId}`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'jurors',
-          filter: `client_id=eq.${jurorClientId}`
+          filter: `${filterCol}=eq.${scopeId}`
         },
         () => {
-          void loadRealJurors(jurorClientId).catch((error: any) => {
+          void loadRealJurors(jurorClientId, jurorCampaignId).catch((error: any) => {
             setJurorError(error?.message || 'No fue posible actualizar la información de jurados.');
           });
         }
@@ -1110,7 +1197,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
     name: string;
     size: string;
     uploadDate: string;
-    status: 'Sin Cargar' | 'Leído & OCR Procesado';
+    status: string;
     numRecordsExtracted: number;
     resolutionNumber: string;
   }>({
@@ -1124,28 +1211,63 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
   const [isReadingResolution, setIsReadingResolution] = useState(false);
   const resolutionFileInputRef = React.useRef<HTMLInputElement>(null);
 
-  // Manejador para Anexar Archivo de Resolución (PDF/Excel/Imagen/TXT)
-  const handleAttachResolutionFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Manejador real para Anexar Archivo de Resolución (CSV / TSV / TXT determinístico)
+  const handleAttachResolutionFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setIsReadingResolution(true);
-    setTimeout(() => {
-      const fileSizeFormatted = `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
-      const resNumMatch = file.name.match(/\d+/);
-      const resNum = resNumMatch ? `Res. Registraduría No. ${resNumMatch[0]} de 2026` : 'Res. Registraduría No. Oficial 2026';
+    setJurorError('');
+    setParsedResolutionData(null);
 
+    try {
+      const lower = file.name.toLowerCase();
+      const sizeKb = Math.max(1, Math.round(file.size / 1024));
+      const fileSizeFormatted = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${sizeKb} KB`;
+
+      if (lower.endsWith('.pdf') || lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+        setResolutionFile({
+          name: file.name,
+          size: fileSizeFormatted,
+          uploadDate: new Date().toLocaleDateString('es-CO'),
+          status: 'Formato binario sin texto tabular',
+          numRecordsExtracted: 0,
+          resolutionNumber: file.name
+        });
+        setJurorError('Para cruce determinístico sin falsos positivos, exporte el listado de la resolución a CSV o TXT con columna CEDULA.');
+        return;
+      }
+
+      const rawText = await file.text();
+      const parsed = parseRegistraduriaResolutionText(rawText, file.name);
+      if (parsed.status !== 'ok') {
+        setResolutionFile({
+          name: file.name,
+          size: fileSizeFormatted,
+          uploadDate: new Date().toLocaleDateString('es-CO'),
+          status: 'Sin cédulas legibles',
+          numRecordsExtracted: 0,
+          resolutionNumber: parsed.resolutionNumber
+        });
+        setJurorError(`${parsed.summary} ${(parsed.next_actions && parsed.next_actions[0]) || ''}`.trim());
+        return;
+      }
+
+      setParsedResolutionData(parsed);
       setResolutionFile({
         name: file.name,
-        size: fileSizeFormatted !== '0.0 MB' ? fileSizeFormatted : '1.8 MB',
-        uploadDate: new Date().toLocaleDateString(),
-        status: 'Leído & OCR Procesado',
-        numRecordsExtracted: jurados.length,
-        resolutionNumber: resNum
+        size: fileSizeFormatted,
+        uploadDate: new Date().toLocaleDateString('es-CO'),
+        status: 'Leído & Validado',
+        numRecordsExtracted: parsed.records.length,
+        resolutionNumber: parsed.resolutionNumber
       });
+      setActionSuccessMessage(parsed.summary);
+    } catch (err: any) {
+      setJurorError(err?.message || 'No fue posible leer el archivo de resolución.');
+    } finally {
       setIsReadingResolution(false);
-      setActionSuccessMessage(`Resolución "${file.name}" (${resNum}) anexada y procesada para confrontación.`);
-    }, 600);
+    }
   };
 
   // Exportar Lista de Jurados Postulados a Excel / CSV para la Registraduría
@@ -1199,43 +1321,44 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
     setActionSuccessMessage('Lista oficial de jurados postulados exportada en formato CSV/Excel estandarizado.');
   };
 
-  // Ejecutar Confrontación Automática con Resolución de Sorteo emitida por Registraduría
-  const handleRunResolutionConfrontation = () => {
+  // Ejecutar Confrontación Determinística con Resolución de Sorteo emitida por Registraduría
+  const handleRunResolutionConfrontation = async () => {
     if (jurados.length === 0) {
       setJurorError('Primero debes cargar o postular jurados reales antes de confrontar una resolución.');
       return;
     }
-    if (resolutionFile.status === 'Sin Cargar') {
-      setJurorError('Primero debes anexar la resolución oficial de la Registraduría.');
+    if (!parsedResolutionData || !Array.isArray(parsedResolutionData.records) || parsedResolutionData.records.length === 0) {
+      setJurorError('Primero debes anexar una resolución CSV o TXT válida con cédulas para ejecutar la confrontación exacta.');
       return;
     }
     setIsConfronting(true);
-    setTimeout(async () => {
-      const updatedJurors = jurados.map(j => {
-        if (j.estadoSorteo === 'Postulado (Pendiente Sorteo)') {
-          return {
-            ...j,
-            estadoSorteo: 'Seleccionado en Resolución',
-            resolucion: resolutionFile.resolutionNumber || 'Res. Registraduría No. 0482 de 2026',
-            puestoDesignado: j.puestoPreferente,
-            mesaDesignada: 'Mesa 05',
-            rolDesignado: 'Vocal 1'
-          };
-        }
-        return j;
-      });
-      const changed = updatedJurors.filter((j, index) => j !== jurados[index]);
-      const results = await Promise.all(changed.map(j => supabase.from('jurors').update(jurorPayload(j)).eq('id', j.id)));
+    setJurorError('');
+    try {
+      const outcome = confrontJurorsWithResolution(jurados, parsedResolutionData);
+      if (outcome.status === 'no_matches') {
+        setActionSuccessMessage(outcome.summary);
+        return;
+      }
+      if (outcome.status !== 'ok') {
+        setJurorError(outcome.summary);
+        return;
+      }
+
+      const results = await Promise.all(
+        outcome.changes.map((j: any) =>
+          supabase.from('jurors').update(jurorPayload(j)).eq('id', j.id)
+        )
+      );
       const failed = results.find(result => result.error);
       if (failed?.error) {
         setJurorError(failed.error.message);
-        setIsConfronting(false);
         return;
       }
-      setJurados(updatedJurors);
+      setJurados(outcome.updatedJurors);
+      setActionSuccessMessage(outcome.summary);
+    } finally {
       setIsConfronting(false);
-      setActionSuccessMessage(`Confrontación completada: ${updatedJurors.filter(j => j.estadoSorteo.includes('Seleccionado')).length} de ${updatedJurors.length} jurados seleccionados en ${resolutionFile.resolutionNumber}.`);
-    }, 800);
+    }
   };
 
   // Guardar nuevo postulante a jurado o modificar
@@ -1254,7 +1377,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
       return;
     }
 
-    if (!jurorClientId) return setJurorError('No hay una organización electoral activa.');
+    if (!jurorCampaignId && !jurorClientId) return setJurorError('No hay una campaña u organización electoral activa.');
     const existing = editingJuradoId ? jurados.find(j => j.id === editingJuradoId) : null;
     const candidate = existing ? {
         ...existing,
@@ -1419,31 +1542,45 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
       if (profileError) throw profileError;
       if (!profile?.client_id && !profile?.campaign_id) throw new Error('Tu usuario no tiene una campaña asignada.');
       const rawRemembered = profile.campaign_id || localStorage.getItem('active_campaign_id');
-      const rememberedCampaignId = isUUID(rawRemembered) ? rawRemembered : null;
-      const profileClientId = isUUID(profile.client_id) ? profile.client_id : null;
-      setCrmClientId(profileClientId || rememberedCampaignId || '');
+      const initialIds = resolveClientAndCampaignIds({
+        profileClientId: profile.client_id,
+        profileCampaignId: profile.campaign_id,
+        rememberedCampaignId: rawRemembered,
+      });
 
       let crmCampaignQuery = supabase.from('campaigns').select('id,client_id,descripcion,departamento,municipio,circunscripcion');
-      if (rememberedCampaignId) {
-        crmCampaignQuery = crmCampaignQuery.eq('id', rememberedCampaignId);
-      } else if (profileClientId) {
-        crmCampaignQuery = crmCampaignQuery.eq('client_id', profileClientId);
+      if (initialIds.campaignId) {
+        crmCampaignQuery = crmCampaignQuery.eq('id', initialIds.campaignId);
+      } else if (initialIds.clientId) {
+        crmCampaignQuery = crmCampaignQuery.eq('client_id', initialIds.clientId);
       }
 
       const { data: campaignRows, error: campErr } = await crmCampaignQuery.order('updated_at', { ascending: false }).limit(1);
       if (campErr) throw campErr;
       const activeCampaign = campaignRows?.[0];
-      const realClientId = isUUID(activeCampaign?.client_id) ? activeCampaign.client_id : profileClientId;
-      const realCampaignId = isUUID(activeCampaign?.id) ? activeCampaign.id : (rememberedCampaignId || null);
-      setCrmCampaignId(realCampaignId);
+      const resolvedCrm = resolveClientAndCampaignIds({
+        profileClientId: profile.client_id,
+        profileCampaignId: profile.campaign_id,
+        activeCampaignClientId: activeCampaign?.client_id,
+        activeCampaignId: activeCampaign?.id,
+        rememberedCampaignId: rawRemembered,
+      });
+      setCrmClientId(resolvedCrm.clientId);
+      setCrmCampaignId(resolvedCrm.campaignId);
+      const realClientId = resolvedCrm.clientId;
+      const realCampaignId = resolvedCrm.campaignId;
 
       const [leadersResult, votersResult] = await Promise.all([
-        realClientId
-          ? supabase.from('leaders').select('*').eq('client_id', realClientId).order('created_at', { ascending: false })
-          : Promise.resolve({ data: [], error: null } as any),
-        realClientId
-          ? supabase.from('voters').select('*,leaders(nombre)').eq('client_id', realClientId).order('created_at', { ascending: false })
-          : Promise.resolve({ data: [], error: null } as any)
+        realCampaignId
+          ? supabase.from('leaders').select('*').eq('campaign_id', realCampaignId).order('created_at', { ascending: false })
+          : realClientId
+            ? supabase.from('leaders').select('*').eq('client_id', realClientId).order('created_at', { ascending: false })
+            : Promise.resolve({ data: [], error: null } as any),
+        realCampaignId
+          ? supabase.from('voters').select('*,leaders(nombre)').eq('campaign_id', realCampaignId).order('created_at', { ascending: false })
+          : realClientId
+            ? supabase.from('voters').select('*,leaders(nombre)').eq('client_id', realClientId).order('created_at', { ascending: false })
+            : Promise.resolve({ data: [], error: null } as any)
       ]);
       if (leadersResult.error) throw leadersResult.error;
       if (votersResult.error) throw votersResult.error;
@@ -1669,7 +1806,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
   };
 
   const saveCrmFormSchema = async (schemaType: 'voters' | 'leaders') => {
-    if (!crmClientId) return setCrmError('No hay una organización electoral activa.');
+    if (!crmCampaignId && !crmClientId) return setCrmError('No hay una organización electoral activa.');
     setCrmLoading(true);
     setCrmError('');
     try {
@@ -1717,7 +1854,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
       return setCrmError(`La cédula ${newLeaderCc} ya se encuentra registrada en la estructura de Líderes/Coordinadores.`);
     }
 
-    if (!crmClientId) return setCrmError('No hay una organización electoral activa.');
+    if (!crmCampaignId && !crmClientId) return setCrmError('No hay una organización electoral activa.');
     setCrmLoading(true);
     const [comuna, ...barrioParts] = newLeaderZona.split('/').map(value => value.trim());
     const { error } = await savePoliticalCrmRecord('leaders', {
@@ -1814,16 +1951,16 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
         setCedulaSearchResult(foundLeader);
       } else {
         setDuplicateWarning(null);
-        const defaultPlace = crmPollingPlaces[0];
         const activeMun = crmCampaignMunicipality || campaignCtx.municipality || 'Municipio de Campaña';
         setCedulaSearchResult({
           cc: cleanCc,
-          nombre: `Cédula ${cleanCc} disponible para registro`,
+          nombre: '',
           municipio: activeMun,
-          comuna: defaultPlace?.comuna || geoCtx.subdivisions[0] || 'Zona Urbana',
-          puesto: defaultPlace?.nombre || `Puesto Cabecera Municipal ${activeMun}`,
-          mesa: 'Mesa 01',
-          estadoCenso: 'Verificado en base de datos: Sin duplicados en la campaña actual'
+          comuna: '',
+          puesto: '',
+          mesa: '',
+          estadoCenso: 'Sin duplicados en el CRM de campaña (censo externo Registraduría no conectado: complete nombres y puesto manualmente)',
+          isUnverifiedExternal: true,
         });
       }
     } catch (err: any) {
@@ -1831,43 +1968,6 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
     } finally {
       setIsValidatingCedula(false);
     }
-  };
-
-  // Guardar información consultada en la base de datos
-  const handleSaveConsultedVoter = async () => {
-    if (!cedulaSearchResult) return;
-
-    const exists = voters.some(v => v.cc === cedulaSearchResult.cc);
-    if (exists) {
-      setDuplicateWarning(`La cédula ${cedulaSearchResult.cc} ya se encuentra registrada en la base de datos de la campaña.`);
-      return;
-    }
-
-    if (!crmClientId) return setCrmError('No hay una organización electoral activa.');
-    const isGenericLabel = String(cedulaSearchResult.nombre || '').startsWith('Cédula ');
-    const voterName = isGenericLabel ? `Votante Verificado (${cedulaSearchResult.cc})` : cedulaSearchResult.nombre;
-    const { error } = await savePoliticalCrmRecord('voters', {
-      client_id: crmClientId,
-      campaign_id: crmCampaignId || null,
-      nombre: voterName,
-      cedula: cedulaSearchResult.cc,
-      municipio: cedulaSearchResult.municipio || crmCampaignMunicipality || campaignCtx.municipality || null,
-      comuna: cedulaSearchResult.comuna || geoCtx.subdivisions[0] || 'Cabecera Municipal',
-      puesto: cedulaSearchResult.puesto || crmPollingPlaces[0]?.nombre || 'Puesto Cabecera Municipal',
-      mesa: cedulaSearchResult.mesa || 'Mesa 01',
-      intencion: 'Probable',
-      status: 'ACTIVE'
-    });
-    if (error) return setCrmError(error.code === '23505' ? 'La cédula ya está registrada en el CRM.' : error.message);
-    setConsultationSavedSuccess(`¡Cédula ${cedulaSearchResult.cc} guardada y empadronada exitosamente en el servidor central!`);
-    setCedulaSearchResult(null);
-    setCedulaSearch('');
-    setDuplicateWarning(null);
-
-    setTimeout(() => {
-      setConsultationSavedSuccess(null);
-    }, 7000);
-    await loadRealPoliticalCrm();
   };
 
   // Descartar consulta de cédula sin guardar
@@ -1881,13 +1981,12 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
   // Cargar datos consultados al formulario de empadronamiento detallado
   const handleFillFormWithConsultedVoter = () => {
     if (!cedulaSearchResult) return;
-    const isGenericLabel = String(cedulaSearchResult.nombre || '').startsWith('Cédula ');
     setNewCc(cedulaSearchResult.cc);
-    setNewNombre(isGenericLabel ? '' : cedulaSearchResult.nombre);
+    setNewNombre(cedulaSearchResult.nombre || '');
     setNewLider(leadersAndCoordinators[0]?.id || 'DIRECTO');
     setNewComuna(cedulaSearchResult.comuna || geoCtx.subdivisions[0] || crmPollingPlaces[0]?.comuna || '');
     setNewPuesto(cedulaSearchResult.puesto || crmPollingPlaces[0]?.nombre || '');
-    setNewMesa(cedulaSearchResult.mesa || 'Mesa 01');
+    setNewMesa(cedulaSearchResult.mesa || '');
     setShowAddVoterForm(true);
     setCedulaSearchResult(null);
     setDuplicateWarning(null);
@@ -1908,7 +2007,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
       return setCrmError(`La cédula ${newCc} ya existe en el padrón electoral de la campaña.`);
     }
 
-    if (!crmClientId) return setCrmError('No hay una organización electoral activa.');
+    if (!crmCampaignId && !crmClientId) return setCrmError('No hay una organización electoral activa.');
     const assignedLeader = newLider === 'DIRECTO' ? null : leadersAndCoordinators.find(leader => leader.id === newLider);
     setCrmLoading(true);
     const { error } = await savePoliticalCrmRecord('voters', {
@@ -2058,27 +2157,37 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
         return { total: list.length, active, inactive, error: null };
       })();
 
-      // 2. Conteo de CRM (Líderes y Votantes) con conteo exacto eficiente (count: 'exact')
-      const leaderPromise = effectiveClientId
-        ? supabase.from('leaders').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId)
-        : supabase.from('leaders').select('id', { count: 'exact', head: true });
+      // 2. Conteo de CRM (Líderes y Votantes) con conteo exacto eficiente (aislado por campaña o tenant)
+      const leaderPromise = activeCampaignId
+        ? supabase.from('leaders').select('id', { count: 'exact', head: true }).eq('campaign_id', activeCampaignId)
+        : effectiveClientId
+          ? supabase.from('leaders').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId)
+          : Promise.resolve({ count: 0, error: null });
 
-      const voterPromise = effectiveClientId
-        ? supabase.from('voters').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId)
-        : supabase.from('voters').select('id', { count: 'exact', head: true });
+      const voterPromise = activeCampaignId
+        ? supabase.from('voters').select('id', { count: 'exact', head: true }).eq('campaign_id', activeCampaignId)
+        : effectiveClientId
+          ? supabase.from('voters').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId)
+          : Promise.resolve({ count: 0, error: null });
 
-      // 3. Testigos y Jurados con acreditación verificada (count: 'exact')
-      const witnessPromise = effectiveClientId
-        ? supabase.from('witnesses').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId)
-        : supabase.from('witnesses').select('id', { count: 'exact', head: true });
+      // 3. Testigos y Jurados con acreditación verificada (aislado por campaña o tenant)
+      const witnessPromise = activeCampaignId
+        ? supabase.from('witnesses').select('id', { count: 'exact', head: true }).eq('campaign_id', activeCampaignId)
+        : effectiveClientId
+          ? supabase.from('witnesses').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId)
+          : Promise.resolve({ count: 0, error: null });
 
-      const accreditedPromise = effectiveClientId
-        ? supabase.from('witnesses').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId).in('estado', ['ACREDITADO', 'EN_MESA', 'Acreditado'])
-        : supabase.from('witnesses').select('id', { count: 'exact', head: true }).in('estado', ['ACREDITADO', 'EN_MESA', 'Acreditado']);
+      const accreditedPromise = activeCampaignId
+        ? supabase.from('witnesses').select('id', { count: 'exact', head: true }).eq('campaign_id', activeCampaignId).in('estado', ['ACREDITADO', 'EN_MESA', 'Acreditado'])
+        : effectiveClientId
+          ? supabase.from('witnesses').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId).in('estado', ['ACREDITADO', 'EN_MESA', 'Acreditado'])
+          : Promise.resolve({ count: 0, error: null });
 
-      const jurorPromise = effectiveClientId
-        ? supabase.from('jurors').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId)
-        : supabase.from('jurors').select('id', { count: 'exact', head: true });
+      const jurorPromise = activeCampaignId
+        ? supabase.from('jurors').select('id', { count: 'exact', head: true }).eq('campaign_id', activeCampaignId)
+        : effectiveClientId
+          ? supabase.from('jurors').select('id', { count: 'exact', head: true }).eq('client_id', effectiveClientId)
+          : Promise.resolve({ count: 0, error: null });
 
       const [usersResult, leadersResult, votersResult, witnessesResult, accreditedResult, jurorsResult] = await Promise.all([
         userPromise, leaderPromise, voterPromise, witnessPromise, accreditedPromise, jurorPromise
@@ -2225,7 +2334,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
             {/* Top Loading Line for background network activity (non-blocking) */}
             {dashboardLoading && (
               <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
-                <div className="h-[2px] w-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-blue-500 animate-pulse" />
+                <div className="h-[2px] w-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-blue-500 animate-pulse motion-reduce:animate-none" />
               </div>
             )}
 
@@ -2687,20 +2796,21 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                   </div>
 
                   {/* Inline user search and user adding button */}
-                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                     <div className="relative flex-1 min-w-0 sm:w-56 sm:flex-initial group/search">
                       <input
                         type="text"
                         placeholder="Buscar por nombre o correo..."
                         value={userSearchTerm}
                         onChange={(e) => setUserSearchTerm(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 bg-slate-950 border border-cyan-500/30 rounded-xl text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_0_2px_rgba(6,182,212,0.25)] transition-all duration-200"
+                        className="w-full min-h-[44px] pl-8 pr-3 py-2 bg-slate-950 border border-cyan-500/30 rounded-xl text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_0_2px_rgba(6,182,212,0.25)] transition-all duration-200"
                       />
-                      <Search className="w-3.5 h-3.5 text-cyan-400 absolute left-2.5 top-3 group-focus-within/search:scale-110 group-focus-within/search:text-cyan-300 transition-all duration-200" />
+                      <Search className="w-3.5 h-3.5 text-cyan-400 absolute left-2.5 top-1/2 -translate-y-1/2 group-focus-within/search:scale-110 group-focus-within/search:text-cyan-300 transition-all duration-200" />
                     </div>
                     <button
+                      type="button"
                       onClick={() => setShowAddUserSection(!showAddUserSection)}
-                      className="px-3 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs rounded-xl shadow-[0_0_15px_rgba(6,182,212,0.25)] hover:shadow-[0_0_25px_rgba(6,182,212,0.45)] active:scale-95 transition-all duration-150 flex items-center gap-1 cursor-pointer select-none shrink-0"
+                      className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs rounded-xl shadow-[0_0_15px_rgba(6,182,212,0.25)] hover:shadow-[0_0_25px_rgba(6,182,212,0.45)] active:scale-95 transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer select-none shrink-0"
                     >
                       <Plus className="w-4 h-4 text-slate-950" />
                       <span>{showAddUserSection ? 'Cancelar' : 'Registrar'}</span>
@@ -2851,7 +2961,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                         type="button"
                         onClick={handleCreateUserReal}
                         disabled={rbacLoading}
-                        className="px-4 py-2 bg-emerald-500 text-slate-950 font-black text-xs rounded-xl shadow-lg hover:bg-emerald-400 transition-all cursor-pointer"
+                        className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-500 text-slate-950 font-black text-xs rounded-xl shadow-lg hover:bg-emerald-400 transition-all cursor-pointer flex items-center justify-center"
                       >
                         Crear y Asignar Usuario
                       </button>
@@ -2931,7 +3041,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                             type="button"
                             disabled={usr.isCandidateOwner || !!(authUser && usr.email.toLowerCase() === authUser.email.toLowerCase())}
                             onClick={() => void toggleUserStatusReal(usr.id)}
-                            className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition-all duration-200 w-full flex items-center justify-center gap-1.5 ${
+                            className={`px-2.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg text-[10px] font-extrabold border transition-all duration-200 w-full flex items-center justify-center gap-1.5 ${
                               usr.isCandidateOwner || (authUser && usr.email.toLowerCase() === authUser.email.toLowerCase())
                                 ? 'bg-slate-800/80 border-slate-700 text-slate-500 cursor-not-allowed opacity-50'
                                 : usr.status === 'Activo'
@@ -2955,24 +3065,25 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                         </div>
 
                         {/* Column 4: Gear button for permissions customization & Trash button for deletion */}
-                        <div className="col-span-2 w-full sm:w-auto sm:text-right flex items-center justify-end gap-2">
+                        <div className="col-span-2 w-full sm:w-auto sm:text-right flex flex-wrap items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setExpandedUserId(prev => prev === usr.id ? null : usr.id)}
-                            className={`group/btn flex-1 sm:flex-none px-2.5 py-1.5 border rounded-lg text-[10px] font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 sm:inline-flex active:scale-95 ${
+                            className={`group/btn flex-1 sm:flex-none px-3 py-2 min-h-[44px] sm:min-h-[38px] border rounded-lg text-[10px] font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 sm:inline-flex active:scale-95 ${
                               expandedUserId === usr.id 
                                 ? 'bg-cyan-500 text-slate-950 border-cyan-400 hover:bg-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.3)]' 
                                 : 'bg-cyan-500/10 hover:bg-cyan-500/20 hover:border-cyan-400/50 border-cyan-500/30 text-cyan-300'
                             }`}
                           >
-                            <Settings className={`w-3 h-3 transition-transform duration-300 ${expandedUserId === usr.id ? 'text-slate-950 animate-spin' : 'text-cyan-400 group-hover/btn:rotate-45'}`} />
+                            <Settings className={`w-3 h-3 transition-transform duration-300 ${expandedUserId === usr.id ? 'text-slate-950 animate-spin motion-reduce:animate-none' : 'text-cyan-400 group-hover/btn:rotate-45'}`} />
                             <span>{expandedUserId === usr.id ? 'Ocultar' : 'Permisos'}</span>
                           </button>
                           <button
                             type="button"
+                            aria-label={`Eliminar usuario ${usr.name}`}
                             disabled={usr.isCandidateOwner || !!(authUser && usr.email.toLowerCase() === authUser.email.toLowerCase())}
                             onClick={() => void handleDeleteUserReal(usr.id, usr.email, usr.name)}
-                            className={`px-2.5 py-1.5 border rounded-lg text-[10px] font-bold transition-all duration-200 flex items-center justify-center gap-1 w-10 sm:w-auto active:scale-90 ${
+                            className={`min-w-[44px] min-h-[44px] sm:min-h-[38px] px-2.5 py-2 border rounded-lg text-[10px] font-bold transition-all duration-200 flex items-center justify-center gap-1 shrink-0 active:scale-90 ${
                               usr.isCandidateOwner || (authUser && usr.email.toLowerCase() === authUser.email.toLowerCase())
                                 ? 'bg-slate-800/80 border-slate-700 text-slate-500 cursor-not-allowed opacity-50'
                                 : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border-rose-500/30 hover:border-rose-500/50 cursor-pointer'
@@ -3358,17 +3469,17 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-2.5 border-t border-cyan-500/20">
+                    <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2.5 border-t border-cyan-500/20">
                       <button
                         type="button"
                         onClick={() => setShowAddVoterForm(false)}
-                        className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold rounded-xl border border-slate-700 transition-all cursor-pointer"
+                        className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold rounded-xl border border-slate-700 transition-all cursor-pointer flex items-center justify-center"
                       >
                         Cancelar
                       </button>
                       <button
                         type="submit"
-                        className="px-4 py-1.5 bg-gradient-to-r from-cyan-600 to-teal-600 hover:brightness-110 text-white font-bold rounded-xl shadow-lg shadow-cyan-950/50 border border-cyan-400/30 transition-all cursor-pointer"
+                        className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-gradient-to-r from-cyan-600 to-teal-600 hover:brightness-110 text-white font-bold rounded-xl shadow-lg shadow-cyan-950/50 border border-cyan-400/30 transition-all cursor-pointer flex items-center justify-center"
                       >
                         Guardar votante
                       </button>
@@ -3416,10 +3527,10 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                     <button
                       type="submit"
                       disabled={isValidatingCedula}
-                      className="px-4 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 hover:shadow-[0_0_15px_rgba(6,182,212,0.35)] active:scale-[0.97] text-slate-950 font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-60"
+                      className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 hover:shadow-[0_0_15px_rgba(6,182,212,0.35)] active:scale-[0.97] text-slate-950 font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-60"
                     >
                       {isValidatingCedula ? (
-                        <RefreshCw className="w-4 h-4 animate-spin text-slate-950" />
+                        <RefreshCw className="w-4 h-4 animate-spin motion-reduce:animate-none text-slate-950" />
                       ) : (
                         <Search className="w-4 h-4 text-slate-950 stroke-[2.5]" />
                       )}
@@ -3470,33 +3581,34 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
 
                   {/* Result with Save/Discard Option */}
                   {cedulaSearchResult && !duplicateWarning && (
-                    <div className="p-4 bg-slate-900/70 border border-emerald-500/30 text-emerald-200 rounded-xl text-xs space-y-3.5 animate-fadeIn shadow-md">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-emerald-500/20 pb-3">
+                    <div className="p-4 bg-slate-900/70 border border-cyan-500/30 text-cyan-100 rounded-xl text-xs space-y-3.5 animate-fadeIn shadow-md">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-cyan-500/20 pb-3">
                         <div className="flex items-start sm:items-center gap-2.5">
-                          <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
+                          <CheckCircle className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5 sm:mt-0" />
                           <div>
                             <div className="font-bold text-white text-xs sm:text-sm">
-                              {cedulaSearchResult.nombre} <span className="font-mono text-cyan-300 font-normal">(CC: {cedulaSearchResult.cc})</span>
+                              CC: <span className="font-mono text-cyan-300">{cedulaSearchResult.cc}</span>
+                              {cedulaSearchResult.nombre ? ` • ${cedulaSearchResult.nombre}` : ' • Disponible para registro manual'}
                             </div>
-                            <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                              {cedulaSearchResult.municipio} • {cedulaSearchResult.puesto} • {cedulaSearchResult.mesa}
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              {cedulaSearchResult.estadoCenso || `${cedulaSearchResult.municipio} • ${cedulaSearchResult.puesto || 'Por definir'} • ${cedulaSearchResult.mesa || 'Por definir'}`}
                             </div>
                           </div>
                         </div>
-                        <span className="text-[10px] font-mono bg-emerald-950/60 text-emerald-300 font-semibold px-2.5 py-1 rounded-full border border-emerald-500/30 w-fit self-start sm:self-auto">
-                          Habilitado en Censo CNE
+                        <span className="text-[10px] font-mono bg-cyan-950/60 text-cyan-300 font-semibold px-2.5 py-1 rounded-full border border-cyan-500/30 w-fit self-start sm:self-auto">
+                          Sin duplicados en CRM
                         </span>
                       </div>
 
-                      {/* Decision: Save or Discard Option */}
+                      {/* Decision: Complete in form or discard */}
                       <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <div className="text-xs font-semibold text-white flex items-center gap-1.5">
                             <CheckSquare className="w-3.5 h-3.5 text-cyan-400" />
-                            <span>¿Desea guardar la información consultada en la base de datos?</span>
+                            <span>Cédula libre de duplicados en la campaña</span>
                           </div>
                           <div className="text-[11px] text-slate-400 mt-0.5">
-                            Incorpore este ciudadano empadronado a la campaña o descarte el resultado.
+                            Complete el nombre real, puesto y mesa en el formulario para empadronar a este ciudadano.
                           </div>
                         </div>
 
@@ -3504,29 +3616,20 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                           <button
                             type="button"
                             onClick={handleDiscardConsultedVoter}
-                            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white font-medium text-xs rounded-lg border border-slate-700/80 transition-all cursor-pointer flex items-center gap-1.5"
+                            className="px-3 py-2 min-h-[40px] bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white font-medium text-xs rounded-lg border border-slate-700/80 transition-all cursor-pointer flex items-center gap-1.5"
                           >
                             <X className="w-3.5 h-3.5 text-rose-400" />
-                            <span>No, Descartar</span>
+                            <span>Descartar</span>
                           </button>
                           
                           <button
                             type="button"
                             onClick={handleFillFormWithConsultedVoter}
-                            className="px-3 py-1.5 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-300 hover:text-white font-medium text-xs rounded-lg border border-cyan-500/30 transition-all cursor-pointer flex items-center gap-1.5"
-                            title="Completar datos adicionales en el formulario antes de guardar"
+                            className="px-3.5 py-2 min-h-[40px] bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-slate-950 font-bold text-xs rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+                            title="Completar datos reales en el formulario antes de guardar"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
-                            <span>Completar en Formulario</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handleSaveConsultedVoter}
-                            className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-95 text-slate-950 font-bold text-xs rounded-lg shadow-md transition-all cursor-pointer flex items-center gap-1.5"
-                          >
-                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                            <span>Sí, Guardar Información</span>
+                            <span>Completar y Empadronar</span>
                           </button>
                         </div>
                       </div>
@@ -3616,8 +3719,9 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                               <td className="py-3 px-4">
                                 <div className="flex items-center justify-center gap-2">
                                   <button 
+                                    type="button"
                                     onClick={() => void togglePoliticalCrmStatus('voters', voter.id, voter.estado)} 
-                                    className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition-all duration-150 hover:-translate-y-0.5 active:scale-95 cursor-pointer ${
+                                    className={`px-3 py-1.5 min-h-[40px] text-[11px] font-semibold rounded-lg border transition-all duration-150 hover:-translate-y-0.5 active:scale-95 cursor-pointer flex items-center justify-center ${
                                       isSuspended
                                         ? 'bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-300 border-emerald-700/50'
                                         : 'bg-amber-950/50 hover:bg-amber-900/60 text-amber-300 border-amber-700/50'
@@ -3626,8 +3730,10 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                                     {isSuspended ? 'Activar' : 'Suspender'}
                                   </button>
                                   <button 
+                                    type="button"
+                                    aria-label={`Eliminar votante ${voter.nombre}`}
                                     onClick={() => void deletePoliticalCrmRecord('voters', voter.id, voter.nombre)} 
-                                    className="p-1.5 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 hover:text-white border border-rose-700/40 rounded-lg transition-all duration-150 hover:-translate-y-0.5 active:scale-95 cursor-pointer" 
+                                    className="min-w-[44px] min-h-[44px] p-2 flex items-center justify-center bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 hover:text-white border border-rose-700/40 rounded-lg transition-all duration-150 hover:-translate-y-0.5 active:scale-95 cursor-pointer" 
                                     title="Eliminar votante"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -3722,7 +3828,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                         <button
                           type="button"
                           onClick={() => void saveCrmFormSchema('voters')}
-                          className="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-black text-slate-950 shadow transition-all hover:bg-emerald-400"
+                          className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-black text-slate-950 shadow transition-all hover:bg-emerald-400 cursor-pointer"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" /> Guardar esquema
                         </button>
@@ -4053,10 +4159,10 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                             </td>
                             <td className="p-3 text-slate-300 font-semibold">{l.supervisor}</td>
                             <td className="p-3 text-center">
-                              <div className="flex justify-center gap-1.5 flex-wrap">
-                                <button type="button" onClick={() => setSelectedLeaderDetail(l)} className="px-2.5 py-1 bg-purple-900/40 hover:bg-purple-800/60 text-purple-200 font-bold text-[11px] rounded-lg border border-purple-700/50 transition-all cursor-pointer">Ver expediente</button>
-                                <button type="button" onClick={() => void togglePoliticalCrmStatus('leaders', l.id, l.documentos)} className="px-2 py-1 bg-amber-950/60 text-amber-300 border border-amber-700/50 rounded cursor-pointer text-[10px]">{l.documentos === 'Suspendido' ? 'Activar' : 'Suspender'}</button>
-                                <button type="button" onClick={() => void deletePoliticalCrmRecord('leaders', l.id, l.nombre)} className="p-1.5 bg-rose-950/60 text-rose-300 border border-rose-700/50 rounded cursor-pointer" title="Eliminar líder"><Trash2 className="w-3.5 h-3.5" /></button>
+                              <div className="flex justify-center items-center gap-1.5 flex-wrap">
+                                <button type="button" onClick={() => setSelectedLeaderDetail(l)} className="px-3 py-1.5 min-h-[40px] bg-purple-900/40 hover:bg-purple-800/60 text-purple-200 font-bold text-[11px] rounded-lg border border-purple-700/50 transition-all cursor-pointer flex items-center justify-center">Ver expediente</button>
+                                <button type="button" onClick={() => void togglePoliticalCrmStatus('leaders', l.id, l.documentos)} className="px-2.5 py-1.5 min-h-[40px] bg-amber-950/60 text-amber-300 border border-amber-700/50 rounded-lg cursor-pointer text-[10px] font-bold flex items-center justify-center">{l.documentos === 'Suspendido' ? 'Activar' : 'Suspender'}</button>
+                                <button type="button" aria-label={`Eliminar líder ${l.nombre}`} onClick={() => void deletePoliticalCrmRecord('leaders', l.id, l.nombre)} className="min-w-[44px] min-h-[44px] p-2 flex items-center justify-center bg-rose-950/60 text-rose-300 border border-rose-700/50 rounded-lg cursor-pointer" title="Eliminar líder"><Trash2 className="w-3.5 h-3.5" /></button>
                               </div>
                             </td>
                           </tr>
@@ -4167,8 +4273,10 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                           </div>
                         </div>
                         <button
+                          type="button"
+                          aria-label="Cerrar expediente de líder"
                           onClick={() => setSelectedLeaderDetail(null)}
-                          className="text-slate-400 hover:text-white text-lg font-bold cursor-pointer"
+                          className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 text-lg font-bold cursor-pointer"
                         >
                           ✕
                         </button>
@@ -4243,8 +4351,10 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                           </div>
                         </div>
                         <button
+                          type="button"
+                          aria-label="Cerrar ficha de votante"
                           onClick={() => setSelectedVoterDetail(null)}
-                          className="text-slate-400 hover:text-white text-lg font-bold cursor-pointer"
+                          className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 text-lg font-bold cursor-pointer"
                         >
                           ✕
                         </button>
@@ -4362,8 +4472,9 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                   <span>{jurorError}</span>
                   <button
                     type="button"
+                    aria-label="Cerrar alerta de jurados"
                     onClick={() => setJurorError('')}
-                    className="text-rose-300 hover:text-white font-black px-2 cursor-pointer"
+                    className="w-10 h-10 flex items-center justify-center rounded-xl text-rose-300 hover:text-white font-black cursor-pointer"
                   >
                     ✕
                   </button>
@@ -4414,19 +4525,19 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                 style={{ animationDelay: '0.035s' }}
               >
                 <div className="text-xs font-bold flex items-center gap-2 px-1 shrink-0 text-cyan-200">
-                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0 shadow-[0_0_8px_rgba(6,182,212,0.8)]"></span>
+                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse motion-reduce:animate-none shrink-0 shadow-[0_0_8px_rgba(6,182,212,0.8)]"></span>
                   <span className="whitespace-nowrap">Acciones de Resolución y Exportación:</span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 w-full sm:w-auto">
                   {/* Export Excel Button */}
                   <button
                     type="button"
                     onClick={handleExportJuradosExcel}
-                    className="px-4 py-2 font-bold text-xs rounded-xl shadow-sm transition-all duration-150 cursor-pointer flex items-center gap-2 border bg-emerald-950/60 hover:bg-emerald-900/80 hover:border-emerald-400 hover:shadow-[0_0_16px_rgba(16,185,129,0.25)] hover:-translate-y-0.5 active:scale-[0.97] text-emerald-300 border-emerald-500/40 will-change-transform"
+                    className="w-full sm:w-auto min-h-[44px] px-4 py-2 font-bold text-xs rounded-xl shadow-sm transition-all duration-150 cursor-pointer flex items-center justify-center gap-2 border bg-emerald-950/60 hover:bg-emerald-900/80 hover:border-emerald-400 hover:shadow-[0_0_16px_rgba(16,185,129,0.25)] hover:-translate-y-0.5 active:scale-[0.97] text-emerald-300 border-emerald-500/40 will-change-transform"
                     title="Exportar archivo CSV/Excel listo para enviar a la Registraduría"
                   >
-                    <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>Exportar Lista Excel Registraduría</span>
                   </button>
 
@@ -4435,13 +4546,13 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                     type="button"
                     onClick={() => resolutionFileInputRef.current?.click()}
                     disabled={isReadingResolution}
-                    className="px-4 py-2 font-bold text-xs rounded-xl shadow-sm transition-all duration-150 cursor-pointer flex items-center gap-2 border disabled:opacity-50 bg-cyan-950/60 hover:bg-cyan-900/80 hover:border-cyan-400 hover:shadow-[0_0_16px_rgba(6,182,212,0.25)] hover:-translate-y-0.5 active:scale-[0.97] text-cyan-300 border-cyan-500/40 will-change-transform"
+                    className="w-full sm:w-auto min-h-[44px] px-4 py-2 font-bold text-xs rounded-xl shadow-sm transition-all duration-150 cursor-pointer flex items-center justify-center gap-2 border disabled:opacity-50 bg-cyan-950/60 hover:bg-cyan-900/80 hover:border-cyan-400 hover:shadow-[0_0_16px_rgba(6,182,212,0.25)] hover:-translate-y-0.5 active:scale-[0.97] text-cyan-300 border-cyan-500/40 will-change-transform"
                     title="Anexar documento de Resolución emitida por la Registraduría (PDF/Excel) para lectura"
                   >
                     {isReadingResolution ? (
-                      <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />
+                      <RefreshCw className="w-4 h-4 animate-spin motion-reduce:animate-none text-cyan-400 shrink-0" />
                     ) : (
-                      <FileUp className="w-4 h-4 text-cyan-400" />
+                      <FileUp className="w-4 h-4 text-cyan-400 shrink-0" />
                     )}
                     <span>{isReadingResolution ? 'Leyendo Resolución...' : 'Anexar Resolución PDF/Excel'}</span>
                   </button>
@@ -4450,10 +4561,10 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowConfrontationModal(!showConfrontationModal)}
-                    className="group px-4 py-2 font-bold text-xs rounded-xl transition-all duration-150 cursor-pointer flex items-center gap-2 bg-blue-600 hover:bg-blue-500 hover:-translate-y-0.5 active:scale-[0.97] text-white shadow-[0_0_18px_rgba(37,99,235,0.35)] hover:shadow-[0_0_25px_rgba(59,130,246,0.5)] will-change-transform"
+                    className="group w-full sm:w-auto min-h-[44px] px-4 py-2 font-bold text-xs rounded-xl transition-all duration-150 cursor-pointer flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 hover:-translate-y-0.5 active:scale-[0.97] text-white shadow-[0_0_18px_rgba(37,99,235,0.35)] hover:shadow-[0_0_25px_rgba(59,130,246,0.5)] will-change-transform"
                     title="Cargar y confrontar resolución oficial de sorteo emitida por la Registraduría"
                   >
-                    <Scale className="w-4 h-4 text-cyan-200 group-hover:rotate-12 transition-transform duration-200" />
+                    <Scale className="w-4 h-4 text-cyan-200 group-hover:rotate-12 transition-transform duration-200 shrink-0" />
                     <span>Confrontar Resolución Sorteo</span>
                   </button>
                 </div>
@@ -4612,19 +4723,19 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                     <div className="md:col-span-4 flex flex-col justify-center space-y-2.5">
                       <button
                         type="button"
-                        onClick={handleRunResolutionConfrontation}
+                        onClick={() => void handleRunResolutionConfrontation()}
                         disabled={isConfronting || isReadingResolution}
-                        className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                        className="w-full py-3 min-h-[44px] bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
                       >
                         {isConfronting ? (
                           <>
-                            <RefreshCw className="w-4 h-4 animate-spin" />
+                            <RefreshCw className="w-4 h-4 animate-spin motion-reduce:animate-none" />
                             <span>Confrontando Cédulas...</span>
                           </>
                         ) : (
                           <>
                             <FileCheck className="w-4 h-4" />
-                            <span>Leer & Confrontar con la Resolución</span>
+                            <span>Confrontar Cédulas vs. Resolución</span>
                           </>
                         )}
                       </button>
@@ -4787,7 +4898,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                     </button>
                     <button
                       type="submit"
-                      className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all cursor-pointer"
+                      className="w-full sm:w-auto min-h-[44px] px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all cursor-pointer flex items-center justify-center"
                     >
                       {editingJuradoId ? 'Guardar Cambios' : 'Postular a Lista de Sorteo'}
                     </button>
@@ -4797,19 +4908,19 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
 
               {/* Barra de Filtros y Búsqueda */}
               <div 
-                className="animate-jurados-stagger flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-1"
+                className="animate-jurados-stagger flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pt-1"
                 style={{ animationDelay: '0.105s' }}
               >
                 <div className="flex flex-wrap items-center gap-2 flex-1">
                   {/* Búsqueda */}
-                  <div className="relative flex-1 min-w-[200px]">
+                  <div className="relative w-full lg:flex-1 lg:min-w-[200px]">
                     <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-cyan-400" />
                     <input
                       type="text"
                       placeholder="Buscar por candidato, cédula o puesto..."
                       value={juradoSearchQuery}
                       onChange={(e) => setJuradoSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 rounded-xl text-xs font-medium focus:outline-none transition-all duration-150 bg-[#020712] border border-slate-700 text-white placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25"
+                      className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl text-xs font-medium focus:outline-none transition-all duration-150 bg-[#020712] border border-slate-700 text-white placeholder:text-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25"
                     />
                   </div>
 
@@ -4817,7 +4928,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                   <select
                     value={juradoPartidoFilter}
                     onChange={(e) => setJuradoPartidoFilter(e.target.value)}
-                    className="p-2 min-w-[160px] rounded-xl text-xs font-bold focus:outline-none transition-all duration-150 cursor-pointer bg-[#020712] border border-slate-700 text-slate-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25"
+                    className="p-2 min-h-[44px] w-full sm:w-[calc(50%-0.25rem)] lg:w-auto lg:min-w-[160px] rounded-xl text-xs font-bold focus:outline-none transition-all duration-150 cursor-pointer bg-[#020712] border border-slate-700 text-slate-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25"
                   >
                     <option value="Todos">Todos los Partidos</option>
                     {partidosPoliticosOpt.map((p, idx) => (
@@ -4829,7 +4940,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                   <select
                     value={juradoSorteoFilter}
                     onChange={(e) => setJuradoSorteoFilter(e.target.value)}
-                    className="p-2 min-w-[200px] rounded-xl text-xs font-bold focus:outline-none transition-all duration-150 cursor-pointer bg-[#020712] border border-slate-700 text-slate-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25"
+                    className="p-2 min-h-[44px] w-full sm:w-[calc(50%-0.25rem)] lg:w-auto lg:min-w-[200px] rounded-xl text-xs font-bold focus:outline-none transition-all duration-150 cursor-pointer bg-[#020712] border border-slate-700 text-slate-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25"
                   >
                     <option value="Todos">Todos los Estados de Sorteo</option>
                     <option value="Seleccionado en Resolución">Seleccionados en Resolución ✅</option>
@@ -4960,19 +5071,21 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                             <div className="flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
+                                aria-label={`Editar jurado ${j.nombre}`}
                                 onClick={() => handleStartEditJurado(j)}
-                                className="p-1.5 rounded-lg border transition-colors cursor-pointer bg-slate-800 hover:bg-slate-700 text-cyan-300 border-slate-700"
+                                className="min-w-[44px] min-h-[44px] p-2 flex items-center justify-center rounded-lg border transition-colors cursor-pointer bg-slate-800 hover:bg-slate-700 text-cyan-300 border-slate-700"
                                 title="Editar información del candidato a jurado"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
+                                aria-label={`Eliminar jurado ${j.nombre}`}
                                 onClick={() => void handleDeleteJurado(j.id)}
-                                className="p-1.5 rounded-lg border transition-colors cursor-pointer bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border-slate-700"
+                                className="min-w-[44px] min-h-[44px] p-2 flex items-center justify-center rounded-lg border transition-colors cursor-pointer bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border-slate-700"
                                 title="Eliminar de la lista de postulados"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           </td>

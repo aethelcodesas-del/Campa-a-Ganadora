@@ -119,9 +119,9 @@ export const EquipoCampanaSection: React.FC<EquipoCampanaSectionProps> = ({
         <button
           type="button"
           onClick={handleSave}
-          className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+          className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
         >
-          <Save className="w-3.5 h-3.5" />
+          <Save className="w-4 h-4 shrink-0" />
           <span>Guardar Sección 5</span>
         </button>
       </div>
@@ -502,9 +502,9 @@ export const EquipoCampanaSection: React.FC<EquipoCampanaSectionProps> = ({
         <button
           type="button"
           onClick={handleSave}
-          className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+          className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
-          <Save className="w-4 h-4" />
+          <Save className="w-4 h-4 shrink-0" />
           <span>Guardar Equipo Oficial & Cuentas</span>
         </button>
       </div>

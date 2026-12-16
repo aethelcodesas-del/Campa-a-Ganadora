@@ -4,6 +4,11 @@ import { ViewMode, BankTransaction, BudgetItem, AuthUser } from '../../types';
 import { supabase } from '../../lib/supabase';
 import { isExpectedEmptyCampaignState } from '../../lib/campaignSetupState';
 import { confirmModal, showToast } from '../common/ConfirmModal';
+import {
+  parseDianXmlInvoice,
+  computeCanonicalCneLedgerPayload,
+  sha256Hex,
+} from '../../../shared/adminModuleContracts.mjs';
 import { 
   UploadCloud, 
   CheckCircle2, 
@@ -109,11 +114,16 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
   }, [activeSubTab]);
 
   const [showSignModal, setShowSignModal] = useState(false);
-  const [isSignedCNE, setIsSignedCNE] = useState<boolean>(() => {
-    return localStorage.getItem('presupuesto_cne_signed') === 'true';
-  });
-  const [signAuditHash, setSignAuditHash] = useState<string>(() => {
-    return localStorage.getItem('presupuesto_cne_hash') || 'CNE-SHA256-99A82B3F001D4E';
+  const [isSignedCNE, setIsSignedCNE] = useState<boolean>(false);
+  const [signAuditHash, setSignAuditHash] = useState<string>('');
+  const [signedAtIso, setSignedAtIso] = useState<string>('');
+  const [ocrError, setOcrError] = useState<string>('');
+  const [ocrSourceLabel, setOcrSourceLabel] = useState<string>('');
+  const [campaignSigners, setCampaignSigners] = useState({
+    candidateName: '',
+    accountantName: '',
+    accountantCard: '',
+    managerName: '',
   });
 
   // Budget Items State (100% Real Persistence from Supabase)
@@ -329,8 +339,8 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
         if (isGlobalAdmin) {
           // Zero-knowledge multi-tenancy: Global admin has no access to campaign financials
           setItems([]);
-          setPresupuestoTotal(0);
-          setLoading(false);
+          setCampaignBudgetLimit(0);
+          setBudgetLoading(false);
           return;
         }
 
@@ -341,43 +351,34 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
 
         let campaigns: any[] | null = null;
         let campaignError: any = null;
+        const campaignCols = 'id,client_id,cargo_postulacion,presupuesto_total,candidato_nombre,descripcion';
 
         if (!isGlobalAdmin) {
           if (profileCampaignId) {
             const res = await supabase
               .from('campaigns')
-              .select('id,client_id,cargo_postulacion,presupuesto_total')
+              .select(campaignCols)
               .eq('id', profileCampaignId)
               .limit(1);
             campaigns = res.data;
             campaignError = res.error;
           }
           if (!campaigns?.length && profileClientId) {
-            const resDirect = await supabase
+            const res = await supabase
               .from('campaigns')
-              .select('id,client_id,cargo_postulacion,presupuesto_total')
-              .eq('id', profileClientId)
+              .select(campaignCols)
+              .eq('client_id', profileClientId)
+              .order('updated_at', { ascending: false })
               .limit(1);
-            if (resDirect.data?.length) {
-              campaigns = resDirect.data;
-              campaignError = resDirect.error;
-            } else {
-              const res = await supabase
-                .from('campaigns')
-                .select('id,client_id,cargo_postulacion,presupuesto_total')
-                .eq('client_id', profileClientId)
-                .order('updated_at', { ascending: false })
-                .limit(1);
-              campaigns = res.data;
-              campaignError = res.error;
-            }
+            campaigns = res.data;
+            campaignError = res.error;
           }
         }
 
         if (!campaigns?.length && rememberedId) {
           const res = await supabase
             .from('campaigns')
-            .select('id,client_id,cargo_postulacion,presupuesto_total')
+            .select(campaignCols)
             .eq('id', rememberedId)
             .limit(1);
           campaigns = res.data;
@@ -387,7 +388,7 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
         if (!campaigns?.length) {
           const res = await supabase
             .from('campaigns')
-            .select('id,client_id,cargo_postulacion,presupuesto_total')
+            .select(campaignCols)
             .order('updated_at', { ascending: false })
             .limit(1);
           if (res.data?.length) {
@@ -416,9 +417,9 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
         let campaign = campaigns?.[0];
         
         // Final fallback if liveMetrics already has the data
-        if (!campaign && liveMetrics.budgetLimitCop > 0) {
+        if (!campaign && liveMetrics.budgetLimitCop > 0 && isUUID(profileCampaignId || rememberedId)) {
           campaign = {
-            id: profileCampaignId || rememberedId || 'active',
+            id: profileCampaignId || rememberedId,
             client_id: profileClientId,
             cargo_postulacion: 'Alcaldía',
             presupuesto_total: liveMetrics.budgetLimitCop
@@ -433,6 +434,28 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
           : (profileClientId && profileClientId !== campaign.id ? profileClientId : null);
         setActiveClientId(safeClientId);
         setActiveCampaignId(campaign.id);
+
+        let descObj: any = {};
+        try { descObj = JSON.parse(campaign.descripcion || '{}'); } catch { descObj = {}; }
+        const dossier = descObj?.dossier || descObj?.campaignDossier || {};
+        const equipo = dossier?.equipo || {};
+        setCampaignSigners({
+          candidateName: String(dossier?.nombreCandidato || campaign.candidato_nombre || '').trim(),
+          accountantName: String(equipo?.contadorNombre || '').trim(),
+          accountantCard: String(equipo?.contadorTarjetaProfesional || '').trim(),
+          managerName: String(equipo?.gerenteNombre || '').trim(),
+        });
+        const cert = descObj?.cneCertification;
+        if (cert?.sha256) {
+          setIsSignedCNE(true);
+          setSignAuditHash(String(cert.sha256));
+          setSignedAtIso(String(cert.signedAt || ''));
+        } else {
+          setIsSignedCNE(false);
+          setSignAuditHash('');
+          setSignedAtIso('');
+        }
+
         const limitVal = Number(campaign.presupuesto_total ?? liveMetrics.budgetLimitCop ?? 0);
         setCampaignBudgetLimit(limitVal);
         if (campaign.id && isUUID(campaign.id)) {
@@ -666,7 +689,7 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
         facturaNumero: formFacturaNumero,
         fechaRegistro: new Date().toISOString().split('T')[0]
       };
-    if (!activeCampaignId || !activeClientId) return showNotification('No hay una campaña activa vinculada al presupuesto.', 'error');
+    if (!activeCampaignId) return showNotification('No hay una campaña activa vinculada al presupuesto.', 'error');
     setBudgetSaving(true);
     setBudgetSyncError('');
     try {
@@ -723,49 +746,78 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
     setItems(prev => prev.map(item => item.id === id ? updated : item));
   };
 
-  // Interactive OCR Process Simulation
-  const handleExecuteOCRScan = (file?: File) => {
+  // Real OCR / XML DIAN Processing
+  const handleExecuteOCRScan = async (file?: File) => {
+    if (!file) {
+      setOcrError('Seleccione una factura electrónica (XML DIAN, PDF, PNG o JPG) para extraer los datos reales.');
+      return;
+    }
     setIsProcessingOCR(true);
     setOcrSuccessData(null);
+    setOcrError('');
+    setOcrSourceLabel('');
 
-    setTimeout(() => {
-      const sampleInvoices = [
-        {
-          tercero: 'Publicidad & Medios Colombia S.A.S.',
-          nit: 'NIT 900.555.333-1',
-          factura: `FE-${Math.floor(10000 + Math.random() * 90000)}`,
-          monto: 14500000,
-          rubroCod: '202',
-          rubroNom: 'Propaganda Electoral y Publicidad',
-          centro: 'Comunicaciones & Pauta',
-          concepto: 'Pauta Radial y Vallas Digitales Comunas 1 a 10'
-        },
-        {
-          tercero: 'Proveedor de transporte',
-          nit: 'NIT 890.222.111-4',
-          factura: `FE-${Math.floor(10000 + Math.random() * 90000)}`,
-          monto: 8200000,
-          rubroCod: '204',
-          rubroNom: 'Transporte y Movilización',
-          centro: 'Operación Territorial',
-          concepto: 'Transporte y Caravana Recorridos Territoriales'
-        },
-        {
-          tercero: 'Servicios Gastronómicos & Eventos S.A.S.',
-          nit: 'NIT 901.888.222-9',
-          factura: `FE-${Math.floor(10000 + Math.random() * 90000)}`,
-          monto: 5800000,
-          rubroCod: '203',
-          rubroNom: 'Actos Públicos y Eventos',
-          centro: 'Eventos & Logística',
-          concepto: 'Refrigerios y Logística Acto Público Comuna 13'
+    try {
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith('.xml')) {
+        const xmlText = await file.text();
+        const parsedXml = parseDianXmlInvoice(xmlText, file.name);
+        if (parsedXml.status !== 'ok' || !parsedXml.data) {
+          throw new Error(parsedXml.summary);
         }
-      ];
+        setOcrSuccessData(parsedXml.data);
+        setOcrSourceLabel('Lectura determinística XML UBL DIAN');
+        return;
+      }
 
-      const selected = sampleInvoices[Math.floor(Math.random() * sampleInvoices.length)];
+      if (!activeCampaignId) {
+        throw new Error('Debe existir una campaña activa para procesar comprobantes con OCR IA.');
+      }
+
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No fue posible leer el archivo seleccionado.'));
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const commaIdx = result.indexOf(',');
+          resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token || '';
+      if (!token) {
+        throw new Error('Sesión expirada. Vuelve a iniciar sesión para ejecutar el OCR de comprobantes.');
+      }
+
+      const response = await fetch('/api/strategic/invoice-ocr', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          campaignId: activeCampaignId,
+          fileName: file.name,
+          mimeType: file.type || (lower.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'),
+          base64Data,
+        }),
+      });
+      const jsonRes = await response.json();
+      if (!response.ok || jsonRes.status !== 'ok' || !jsonRes.data) {
+        const nextHint = Array.isArray(jsonRes.next_actions) && jsonRes.next_actions[0] ? ` Sugerencia: ${jsonRes.next_actions[0]}` : '';
+        throw new Error(`${jsonRes.error || 'No fue posible extraer datos del comprobante.'}${nextHint}`);
+      }
+      setOcrSuccessData(jsonRes.data);
+      setOcrSourceLabel(jsonRes.source === 'xml-dian' ? 'XML UBL DIAN' : 'Gemini Vision OCR');
+    } catch (err: any) {
+      const msg = err?.message || 'Error al analizar el comprobante.';
+      setOcrError(msg);
+      showNotification(msg, 'error');
+    } finally {
       setIsProcessingOCR(false);
-      setOcrSuccessData(selected);
-    }, 1500);
+    }
   };
 
   // Add Extracted OCR to real budget
@@ -788,7 +840,7 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
       fechaRegistro: new Date().toISOString().split('T')[0]
     };
 
-    if (!activeCampaignId || !activeClientId) return showNotification('No hay campaña activa.', 'error');
+    if (!activeCampaignId) return showNotification('No hay campaña activa.', 'error');
     setBudgetSaving(true);
     const { error } = await saveBudgetItemApi(budgetItemPayload(newItem));
     setBudgetSaving(false);
@@ -798,15 +850,81 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
     setOcrSuccessData(null);
   };
 
-  // Sign Digital CNE Certificate
-  const handleSignOfficialCNE = () => {
-    const generatedHash = 'CNE-' + Math.random().toString(36).substring(2, 10).toUpperCase() + '-' + Date.now().toString().slice(-6);
-    setIsSignedCNE(true);
-    setSignAuditHash(generatedHash);
-    localStorage.setItem('presupuesto_cne_signed', 'true');
-    localStorage.setItem('presupuesto_cne_hash', generatedHash);
-    setShowSignModal(false);
-    showNotification('✅ Certificación y Firma Digital estampada con éxito ante el sistema de Cuentas Claras CNE.');
+  // Sign Digital CNE Certificate using genuine Web Crypto SHA-256 + Supabase persistence
+  const handleSignOfficialCNE = async () => {
+    if (!activeCampaignId) {
+      showNotification('No hay una campaña activa para certificar el libro contable.', 'error');
+      return;
+    }
+    try {
+      const canonicalPayload = computeCanonicalCneLedgerPayload({
+        campaignId: activeCampaignId,
+        items,
+        budgetLimit: currentLimit,
+        candidateName: campaignSigners.candidateName,
+        accountantName: campaignSigners.accountantName,
+        treasurerName: campaignSigners.managerName,
+      });
+      const digestHex = await sha256Hex(canonicalPayload);
+      const formattedHash = `CNE-SHA256-${digestHex.slice(0, 16)}`;
+      const signedAt = new Date().toISOString();
+
+      const { data: currentCamp, error: readErr } = await supabase
+        .from('campaigns')
+        .select('descripcion')
+        .eq('id', activeCampaignId)
+        .maybeSingle();
+      if (readErr) throw readErr;
+
+      let descObj: any = {};
+      try { descObj = JSON.parse(currentCamp?.descripcion || '{}'); } catch { descObj = {}; }
+      const nextDesc = JSON.stringify({
+        ...descObj,
+        cneCertification: {
+          sha256: formattedHash,
+          fullSha256: digestHex,
+          signedAt,
+          itemCount: items.length,
+          totalIngresos: totalIngresosEjecutados,
+          totalGastos: totalGastosEjecutados,
+          candidateName: campaignSigners.candidateName,
+          accountantName: campaignSigners.accountantName,
+          managerName: campaignSigners.managerName,
+        },
+      });
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token || '';
+      let updateErr: any = null;
+      if (token) {
+        const res = await fetch('/api/supabase-admin/political-crm', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            table: 'campaigns',
+            id: activeCampaignId,
+            data: { descripcion: nextDesc, updated_at: signedAt },
+          }),
+        });
+        const jsonRes = await res.json().catch(() => ({}));
+        if (!res.ok) updateErr = new Error(jsonRes.error || 'No fue posible persistir la certificación CNE.');
+      } else {
+        const res = await supabase
+          .from('campaigns')
+          .update({ descripcion: nextDesc, updated_at: signedAt })
+          .eq('id', activeCampaignId);
+        updateErr = res.error;
+      }
+      if (updateErr) throw updateErr;
+
+      setIsSignedCNE(true);
+      setSignAuditHash(formattedHash);
+      setSignedAtIso(signedAt);
+      setShowSignModal(false);
+      showNotification(`✅ Huella criptográfica SHA-256 generada y guardada en Supabase: ${formattedHash}`);
+    } catch (err: any) {
+      showNotification(`Error al certificar libro CNE: ${err?.message || 'Error inesperado'}`, 'error');
+    }
   };
 
   // Reset Budget items to defaults
@@ -860,8 +978,13 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
             {notificationMsg.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
             <span>{notificationMsg.text}</span>
           </div>
-          <button onClick={() => setNotificationMsg(null)} className="p-1 hover:text-white cursor-pointer">
-            <X className="w-3.5 h-3.5" />
+          <button
+            type="button"
+            aria-label="Cerrar notificación"
+            onClick={() => setNotificationMsg(null)}
+            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -890,21 +1013,24 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
             <button
+              type="button"
               onClick={handleExportCuentasClaras}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl shadow-md hover:-translate-y-0.5 hover:shadow-[0_0_20px_rgba(16,185,129,0.25)] active:scale-[0.97] transition-all duration-100 flex items-center gap-1.5 cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl shadow-md hover:-translate-y-0.5 hover:shadow-[0_0_20px_rgba(16,185,129,0.25)] active:scale-[0.97] transition-all duration-100 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>Exportar Cuentas Claras (CSV)</span>
             </button>
             <button
+              type="button"
+              aria-label="Reiniciar libro de presupuesto CNE"
               onClick={() => {
                 setIsRotatingRefresh(true);
                 setTimeout(() => setIsRotatingRefresh(false), 500);
                 void handleResetDefaults();
               }}
-              className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl border border-slate-700 cursor-pointer active:scale-95 transition-all"
+              className="p-2.5 w-full sm:w-auto min-w-[44px] min-h-[44px] flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl border border-slate-700 cursor-pointer active:scale-95 transition-all motion-reduce:transition-none"
               title="Restaurar valores de ejemplo CNE"
             >
               <RefreshCw 
@@ -914,6 +1040,7 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
                   transition: 'transform 0.5s ease'
                 }}
               />
+              <span className="sm:hidden text-xs font-bold">Restaurar Libro CNE</span>
             </button>
           </div>
         </div>
@@ -928,7 +1055,7 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
             {[
               { id: 'oficial_cne', label: '1. Presupuesto Oficial CNE & Cuentas Claras', icon: <Building2 className="w-4 h-4" /> },
               { id: 'gestion_items', label: '2. Gestión Integral de Ítems (' + items.length + ')', icon: <Layers className="w-4 h-4" /> },
-              { id: 'ocr_scanner', label: '3. Escáner OCR & Comprobantes IA', icon: <Sparkles className="w-4 h-4 text-teal-300 animate-pulse" /> }
+              { id: 'ocr_scanner', label: '3. Escáner OCR & Comprobantes IA', icon: <Sparkles className="w-4 h-4 text-teal-300 animate-pulse motion-reduce:animate-none" /> }
             ].map(tab => {
               const isActive = activeSubTab === tab.id;
               return (
@@ -1072,12 +1199,13 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
                 </h3>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <button
+                  type="button"
                   onClick={handleOpenCreateModal}
-                  className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs rounded-xl shadow-[0_0_15px_rgba(245,158,11,0.2)] border border-amber-400/30 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-[0_0_25px_rgba(245,158,11,0.35)] active:scale-[0.96] transition-all duration-200 flex items-center gap-1.5 cursor-pointer will-change-transform"
+                  className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs rounded-xl shadow-[0_0_15px_rgba(245,158,11,0.2)] border border-amber-400/30 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-[0_0_25px_rgba(245,158,11,0.35)] active:scale-[0.96] transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer will-change-transform"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-4 h-4 shrink-0" />
                   <span>+ Registrar Movimiento / Ítem</span>
                 </button>
               </div>
@@ -1301,20 +1429,24 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
                         </button>
                       </td>
                       <td className="p-3 text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
+                            type="button"
+                            aria-label={`Editar ${item.nombre}`}
                             onClick={() => handleOpenEditModal(item)}
-                            className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded cursor-pointer border border-slate-700"
+                            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg cursor-pointer border border-slate-700"
                             title="Editar"
                           >
-                            <PenSquare className="w-3.5 h-3.5" />
+                            <PenSquare className="w-4 h-4" />
                           </button>
                           <button
+                            type="button"
+                            aria-label={`Eliminar ${item.nombre}`}
                             onClick={() => handleDeleteItem(item.id)}
-                            className="p-1 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 rounded cursor-pointer border border-rose-800/50"
+                            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 rounded-lg cursor-pointer border border-rose-800/50"
                             title="Eliminar"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
@@ -1367,17 +1499,17 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
                 El sistema extraerá automáticamente: NIT del Tercero, Número de Factura, Subtotal, IVA, Retención en la Fuente y clasificará en el Rubro CNE correspondiente.
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 mt-4">
-                <label className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs rounded-xl shadow cursor-pointer flex items-center gap-2 transition-all">
+              <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+                <label className="px-5 py-2.5 min-h-[44px] bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs rounded-xl shadow cursor-pointer flex items-center gap-2 transition-all">
                   <Sparkles className="w-4 h-4 text-teal-300" />
-                  <span>{isProcessingOCR ? 'Procesando OCR con IA...' : 'Escanear Nuevo Comprobante'}</span>
+                  <span>{isProcessingOCR ? 'Extrayendo datos reales...' : 'Cargar Factura XML DIAN / PDF / Imagen'}</span>
                   <input
                     type="file"
-                    accept=".pdf,.png,.jpg,.jpeg,.xml"
+                    accept=".xml,.pdf,.png,.jpg,.jpeg"
                     className="hidden"
                     onChange={(e) => {
                       if (e.target.files && e.target.files[0]) {
-                        handleExecuteOCRScan(e.target.files[0]);
+                        void handleExecuteOCRScan(e.target.files[0]);
                       }
                     }}
                   />
@@ -1385,13 +1517,20 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
 
                 <button
                   type="button"
-                  onClick={() => handleExecuteOCRScan()}
-                  disabled={isProcessingOCR}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 cursor-pointer"
+                  onClick={() => {
+                    setActiveSubTab('gestion_items');
+                    handleOpenCreateModal();
+                  }}
+                  className="px-4 py-2.5 min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 cursor-pointer"
                 >
-                  {isProcessingOCR ? 'Leyendo documento...' : 'Ejecutar Escaneo Rápido de Prueba'}
+                  Registrar Manualmente
                 </button>
               </div>
+              {ocrError && (
+                <div className="mt-4 w-full max-w-xl p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs font-semibold">
+                  {ocrError}
+                </div>
+              )}
             </div>
 
             {/* OCR Process Result Preview */}
@@ -1400,10 +1539,10 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
                 <div className="flex items-center justify-between border-b border-teal-500/20 pb-2">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-5 h-5 text-teal-400" />
-                    <h4 className="font-extrabold text-white text-sm">Comprobante Extraído con Éxito (100% Legible)</h4>
+                    <h4 className="font-extrabold text-white text-sm">Comprobante Extraído ({ocrSourceLabel || 'Lector CNE'})</h4>
                   </div>
                   <span className="text-[10px] font-mono text-teal-300 bg-teal-950 px-2 py-0.5 rounded border border-teal-600">
-                    CNE Match 99.4%
+                    Revise antes de incorporar
                   </span>
                 </div>
 
@@ -1411,13 +1550,13 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
                   <div className="p-2.5 bg-slate-950/80 rounded-xl border border-slate-800">
                     <span className="text-[10px] text-slate-400 block">Proveedor / Razón Social:</span>
                     <span className="font-bold text-white">{ocrSuccessData.tercero}</span>
-                    <span className="text-[10px] text-slate-400 block font-mono mt-0.5">{ocrSuccessData.nit}</span>
+                    <span className="text-[10px] text-slate-400 block font-mono mt-0.5">{ocrSuccessData.nit || 'NIT pendiente'}</span>
                   </div>
 
                   <div className="p-2.5 bg-slate-950/80 rounded-xl border border-slate-800">
                     <span className="text-[10px] text-slate-400 block">Número Factura / Doc:</span>
-                    <span className="font-bold text-white font-mono">{ocrSuccessData.factura}</span>
-                    <span className="text-[10px] text-emerald-400 block font-bold mt-0.5">Válida DIAN</span>
+                    <span className="font-bold text-white font-mono">{ocrSuccessData.factura || 'Sin número'}</span>
+                    <span className="text-[10px] text-cyan-300 block font-bold mt-0.5">Origen: {ocrSourceLabel || 'Comprobante'}</span>
                   </div>
 
                   <div className="p-2.5 bg-slate-950/80 rounded-xl border border-slate-800">
@@ -1487,8 +1626,10 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Cerrar modal de ítem presupuestal"
                 onClick={() => setShowItemModal(false)}
-                className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg sm:rounded-xl bg-slate-800/60 hover:bg-slate-700 text-slate-400 hover:text-white transition-all cursor-pointer border border-slate-700/50 shrink-0 ml-2"
+                className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/60 hover:bg-slate-700 text-slate-400 hover:text-white transition-all cursor-pointer border border-slate-700/50 shrink-0 ml-2"
               >
                 ✕
               </button>
@@ -1723,26 +1864,46 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Cerrar modal de firma CNE"
                 onClick={() => setShowSignModal(false)}
-                className="text-slate-400 hover:text-white text-lg font-bold cursor-pointer shrink-0 ml-2"
+                className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 text-lg font-bold cursor-pointer shrink-0 ml-2"
               >
                 ✕
               </button>
             </div>
 
             <div className="space-y-2.5 sm:space-y-3 text-xs text-slate-300 bg-[#020712] p-3.5 sm:p-4 rounded-xl border border-slate-800">
-              <div className="flex justify-between border-b border-slate-800 pb-2">
+              <div className="flex justify-between border-b border-slate-800 pb-2 gap-2">
                 <span className="text-slate-400">Candidato Oficial:</span>
-                <span className="font-bold text-white text-right">Candidato de la campaña activa</span>
+                <span className="font-bold text-white text-right">{campaignSigners.candidateName || 'Sin definir en Expediente de Campaña'}</span>
               </div>
-              <div className="flex justify-between border-b border-slate-800 pb-2">
+              <div className="flex justify-between border-b border-slate-800 pb-2 gap-2">
                 <span className="text-slate-400">Contador Público:</span>
-                <span className="font-bold text-amber-300 text-right">Dr. Ricardo Valencia (TP-192844-T)</span>
+                <span className="font-bold text-amber-300 text-right">
+                  {campaignSigners.accountantName
+                    ? `${campaignSigners.accountantName}${campaignSigners.accountantCard ? ` (${campaignSigners.accountantCard})` : ''}`
+                    : 'Pendiente registrar en Equipo CNE'}
+                </span>
               </div>
-              <div className="flex justify-between border-b border-slate-800 pb-2">
-                <span className="text-slate-400">Tesorero de Campaña:</span>
-                <span className="font-bold text-emerald-300 text-right">Dra. Claudia Morales</span>
+              <div className="flex justify-between border-b border-slate-800 pb-2 gap-2">
+                <span className="text-slate-400">Gerente / Responsable:</span>
+                <span className="font-bold text-emerald-300 text-right">
+                  {campaignSigners.managerName || 'Pendiente registrar en Equipo CNE'}
+                </span>
               </div>
+              {signAuditHash && (
+                <div className="flex justify-between border-b border-slate-800 pb-2 gap-2">
+                  <span className="text-slate-400">Última Huella SHA-256:</span>
+                  <span className="font-mono text-[11px] text-cyan-300 text-right break-all">{signAuditHash}</span>
+                </div>
+              )}
+              {signedAtIso && (
+                <div className="flex justify-between border-b border-slate-800 pb-2 gap-2">
+                  <span className="text-slate-400">Fecha de Certificación:</span>
+                  <span className="font-mono text-[11px] text-slate-300 text-right">{new Date(signedAtIso).toLocaleString('es-CO')}</span>
+                </div>
+              )}
               <div className="flex justify-between border-b border-slate-800 pb-2">
                 <span className="text-slate-400">Total Ingresos Reportados:</span>
                 <span className="font-bold font-mono text-emerald-400">${totalIngresosEjecutados.toLocaleString()} COP</span>
