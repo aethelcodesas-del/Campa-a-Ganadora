@@ -24,9 +24,10 @@ export const LandingParticleNetwork: React.FC = () => {
     const glowContext = glowSprite.getContext('2d');
     if (glowContext) {
       const gradient = glowContext.createRadialGradient(16, 16, 0, 16, 16, 15);
-      gradient.addColorStop(0, 'rgba(255, 246, 238, .95)');
-      gradient.addColorStop(0.18, 'rgba(255, 122, 61, .58)');
-      gradient.addColorStop(1, 'rgba(255, 77, 77, 0)');
+      gradient.addColorStop(0, 'rgba(235, 246, 255, .95)');
+      gradient.addColorStop(0.24, 'rgba(100, 210, 255, .64)');
+      gradient.addColorStop(0.58, 'rgba(10, 132, 255, .28)');
+      gradient.addColorStop(1, 'rgba(94, 92, 230, 0)');
       glowContext.fillStyle = gradient;
       glowContext.fillRect(0, 0, 32, 32);
     }
@@ -91,7 +92,7 @@ export const LandingParticleNetwork: React.FC = () => {
           context.beginPath();
           context.moveTo(particle.x, particle.y);
           context.lineTo(target.x, target.y);
-          context.strokeStyle = `rgba(255, 122, 61, ${opacity})`;
+          context.strokeStyle = `rgba(100, 210, 255, ${opacity})`;
           context.lineWidth = 0.65;
           context.stroke();
         }

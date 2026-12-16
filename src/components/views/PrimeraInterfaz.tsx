@@ -552,24 +552,20 @@ export const PrimeraInterfaz: React.FC<PrimeraInterfazProps> = ({ onLoginSuccess
       <style>{`
         @keyframes colorCycleBorder {
           0% {
-            border-color: rgba(6, 182, 212, 0.9);
-            box-shadow: 0 0 40px rgba(6, 182, 212, 0.5), inset 0 0 25px rgba(6, 182, 212, 0.2);
+            border-color: rgba(10, 132, 255, 0.9);
+            box-shadow: 0 0 40px rgba(10, 132, 255, 0.45), inset 0 0 25px rgba(10, 132, 255, 0.18);
           }
-          25% {
-            border-color: rgba(16, 185, 129, 0.9);
-            box-shadow: 0 0 40px rgba(16, 185, 129, 0.5), inset 0 0 25px rgba(16, 185, 129, 0.2);
+          33% {
+            border-color: rgba(100, 210, 255, 0.9);
+            box-shadow: 0 0 40px rgba(100, 210, 255, 0.42), inset 0 0 25px rgba(100, 210, 255, 0.16);
           }
-          50% {
-            border-color: rgba(168, 85, 247, 0.9);
-            box-shadow: 0 0 40px rgba(168, 85, 247, 0.5), inset 0 0 25px rgba(168, 85, 247, 0.2);
-          }
-          75% {
-            border-color: rgba(245, 158, 11, 0.9);
-            box-shadow: 0 0 40px rgba(245, 158, 11, 0.5), inset 0 0 25px rgba(245, 158, 11, 0.2);
+          66% {
+            border-color: rgba(94, 92, 230, 0.9);
+            box-shadow: 0 0 40px rgba(94, 92, 230, 0.45), inset 0 0 25px rgba(94, 92, 230, 0.18);
           }
           100% {
-            border-color: rgba(6, 182, 212, 0.9);
-            box-shadow: 0 0 40px rgba(6, 182, 212, 0.5), inset 0 0 25px rgba(6, 182, 212, 0.2);
+            border-color: rgba(10, 132, 255, 0.9);
+            box-shadow: 0 0 40px rgba(10, 132, 255, 0.45), inset 0 0 25px rgba(10, 132, 255, 0.18);
           }
         }
 

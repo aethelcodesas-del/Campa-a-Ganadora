@@ -366,21 +366,21 @@ button, a, input, select, textarea, [role="button"] {
    REDSUN & BEE CAMPAIGN AI DESIGN SYSTEM VARIABLES & UTILITIES
    ========================================================================== */
 :root {
-  --redsun-bg: #080808;
-  --redsun-surface: #111111;
-  --redsun-surface-light: #181818;
-  --redsun-border: rgba(255, 255, 255, 0.1);
-  --redsun-border-hover: rgba(255, 77, 77, 0.4);
-  --redsun-text-primary: #FFFFFF;
-  --redsun-text-secondary: #A0A0A0;
-  --redsun-text-muted: #666666;
+  --redsun-bg: #040812;
+  --redsun-surface: rgba(10, 22, 44, 0.74);
+  --redsun-surface-light: rgba(16, 34, 66, 0.8);
+  --redsun-border: rgba(255, 255, 255, 0.14);
+  --redsun-border-hover: rgba(10, 132, 255, 0.48);
+  --redsun-text-primary: #F5F5F7;
+  --redsun-text-secondary: #9CA8BA;
+  --redsun-text-muted: #64748B;
   
-  --redsun-coral: #FF4D4D;
-  --redsun-red: #FF2E2E;
-  --redsun-orange: #FF7A3D;
-  --redsun-pink: #FF6B81;
-  --redsun-gradient: linear-gradient(135deg, #FF4D4D 0%, #FF7A3D 50%, #FF6B81 100%);
-  --redsun-gradient-hover: linear-gradient(135deg, #FF2E2E 0%, #FF6B81 50%, #FF7A3D 100%);
+  --redsun-coral: #0A84FF;
+  --redsun-red: #007AFF;
+  --redsun-orange: #64D2FF;
+  --redsun-pink: #5E5CE6;
+  --redsun-gradient: linear-gradient(135deg, #007AFF 0%, #0A84FF 55%, #5E5CE6 100%);
+  --redsun-gradient-hover: linear-gradient(135deg, #0A84FF 0%, #64D2FF 50%, #5E5CE6 100%);
   
   --redsun-radius-sm: 12px;
   --redsun-radius-md: 20px;
@@ -478,60 +478,69 @@ button, a, input, select, textarea, [role="button"] {
 }
 .lusion-page-progress {
   transform: scaleX(var(--landing-scroll-progress, 0));
-  background: linear-gradient(90deg, #ff2e2e, #ff7a3d 55%, #ff6b81);
-  box-shadow: 0 0 14px rgba(255,77,77,.65);
+  background: linear-gradient(90deg, #007AFF, #0A84FF 52%, #64D2FF);
+  box-shadow: 0 0 14px rgba(10, 132, 255, 0.65);
   transition: transform 80ms linear;
 }
 .lusion-scroll-depth {
   background:
-    radial-gradient(circle at 12% 25%, rgba(255,77,77,.08), transparent 22%),
-    radial-gradient(circle at 88% 62%, rgba(255,122,61,.07), transparent 24%);
+    radial-gradient(circle at 12% 25%, rgba(10, 132, 255, 0.11), transparent 24%),
+    radial-gradient(circle at 88% 62%, rgba(94, 92, 230, 0.10), transparent 26%);
 }
 .lusion-ambient { contain: strict; }
-.lusion-ambient-a { transform: translate3d(0, 0, 0); }
-.lusion-ambient-b { transform: translate3d(0, 0, 0); }
+.lusion-ambient-a {
+  transform: translate3d(0, 0, 0);
+  animation: lusionAmbientA 18s ease-in-out infinite;
+}
+.lusion-ambient-b {
+  transform: translate3d(0, 0, 0);
+  animation: lusionAmbientB 22s ease-in-out infinite;
+}
 .lusion-film-grain {
   display: none;
 }
 .lusion-mesh-wave {
   background:
-    radial-gradient(ellipse at 20% 30%, rgba(255,77,77,.12), transparent 34%),
-    radial-gradient(ellipse at 76% 66%, rgba(255,122,61,.10), transparent 37%),
-    radial-gradient(ellipse at 52% 18%, rgba(255,107,129,.07), transparent 30%);
-  opacity: .56;
+    radial-gradient(ellipse at 20% 30%, rgba(10, 132, 255, 0.14), transparent 36%),
+    radial-gradient(ellipse at 76% 66%, rgba(100, 210, 255, 0.11), transparent 38%),
+    radial-gradient(ellipse at 52% 18%, rgba(94, 92, 230, 0.10), transparent 32%);
+  opacity: .64;
+  animation: lusionMeshDrift 16s ease-in-out infinite;
 }
 .lusion-orbit-field {
-  width: min(90vw, 1040px); aspect-ratio: 1; border-radius: 50%; opacity: .18;
-  background: conic-gradient(from 40deg, transparent 0 18%, rgba(255,77,77,.3) 23%, transparent 29% 57%, rgba(255,122,61,.22) 63%, transparent 70%);
+  width: min(90vw, 1040px); aspect-ratio: 1; border-radius: 50%; opacity: .24;
+  background: conic-gradient(from 40deg, transparent 0 18%, rgba(10, 132, 255, 0.36) 24%, transparent 30% 56%, rgba(100, 210, 255, 0.28) 64%, transparent 72%);
   mask-image: radial-gradient(circle, transparent 0 42%, #000 48% 49%, transparent 50% 60%, #000 61% 61.5%, transparent 63%);
   transform: translate3d(-50%, -50%, 0);
+  animation: lusionOrbitSpin 42s linear infinite;
 }
 .lusion-depth-grid {
   transform-origin: center bottom;
   background-image:
-    linear-gradient(rgba(255,122,61,.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,77,77,.1) 1px, transparent 1px);
+    linear-gradient(rgba(100, 210, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(10, 132, 255, 0.12) 1px, transparent 1px);
   background-size: 72px 72px;
   mask-image: linear-gradient(to bottom, transparent, #000 38%, transparent 92%);
   transform: perspective(700px) rotateX(66deg) translate3d(0, 0, 0);
-  opacity: .18;
+  opacity: .22;
+  animation: lusionGridBreathe 12s ease-in-out infinite;
 }
 .lusion-comet {
   display: none;
 }
 .lusion-intro-orb {
   position: absolute; width: min(62vw, 680px); aspect-ratio: 1; border-radius: 999px;
-  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.28), rgba(255,77,77,.17) 18%, rgba(255,122,61,.08) 42%, transparent 68%);
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.28), rgba(10,132,255,.2) 18%, rgba(94,92,230,.1) 42%, transparent 68%);
 }
 .lusion-intro-progress {
   position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
-  transform-origin: left; background: linear-gradient(90deg, #ff4d4d, #ff7a3d, #ff6b81);
+  transform-origin: left; background: linear-gradient(90deg, #007AFF, #0A84FF, #64D2FF);
   animation: lusionProgress 0.4s cubic-bezier(.16,1,.3,1) forwards;
 }
 .lusion-hero-sculpture {
   position: absolute; left: 50%; top: 40%; width: min(72vw, 760px); aspect-ratio: 1;
-  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: .62;
-  background: radial-gradient(circle at 50% 48%, rgba(255,122,61,.13), rgba(255,77,77,.05) 34%, transparent 68%);
+  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: .68;
+  background: radial-gradient(circle at 50% 48%, rgba(10, 132, 255, 0.16), rgba(94, 92, 230, 0.08) 36%, transparent 70%);
   z-index: -1;
 }
 .lusion-sculpture-core {
@@ -539,17 +548,19 @@ button, a, input, select, textarea, [role="button"] {
   transform: translate3d(-50%, -50%, 0);
   border-radius: 50%;
   background:
-    radial-gradient(circle at 30% 25%, rgba(255,255,255,.92), transparent 7%),
-    radial-gradient(circle at 62% 32%, rgba(255,194,160,.76), transparent 13%),
-    radial-gradient(circle at 48% 55%, rgba(255,77,77,.82), rgba(255,122,61,.28) 38%, rgba(255,107,129,.08) 64%, transparent 72%);
-  box-shadow: inset -30px -20px 60px rgba(0,0,0,.48), 0 0 90px rgba(255,77,77,.3);
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.92), transparent 8%),
+    radial-gradient(circle at 62% 32%, rgba(100, 210, 255, 0.78), transparent 16%),
+    radial-gradient(circle at 48% 55%, rgba(10, 132, 255, 0.85), rgba(94, 92, 230, 0.34) 40%, rgba(100, 210, 255, 0.08) 65%, transparent 74%);
+  box-shadow: inset -30px -20px 60px rgba(0, 0, 0, 0.5), 0 0 95px rgba(10, 132, 255, 0.36);
+  animation: lusionSculptureMorph 14s ease-in-out infinite;
 }
 .lusion-sculpture-ring {
-  position: absolute; inset: 20%; border-radius: 50%; border: 1px solid rgba(255,122,61,.28);
-  box-shadow: inset 0 0 45px rgba(255,77,77,.08), 0 0 32px rgba(255,122,61,.08);
-  opacity: .35;
+  position: absolute; inset: 20%; border-radius: 50%; border: 1px solid rgba(100, 210, 255, 0.3);
+  box-shadow: inset 0 0 45px rgba(10, 132, 255, 0.12), 0 0 32px rgba(100, 210, 255, 0.12);
+  opacity: .42;
+  animation: lusionRingPulse 10s ease-in-out infinite;
 }
-.lusion-sculpture-ring-b { inset: 11%; border-color: rgba(255,255,255,.11); }
+.lusion-sculpture-ring-b { inset: 11%; border-color: rgba(255, 255, 255, 0.13); animation-delay: -5s; }
 .lusion-campaign-hero {
   width: min(94vw, 1380px);
   margin-inline: auto;
@@ -576,13 +587,13 @@ button, a, input, select, textarea, [role="button"] {
 .lusion-hero-word-bottom {
   padding-right: .14em;
   padding-bottom: .08em;
-  filter: drop-shadow(0 16px 35px rgba(255,77,77,.2));
+  filter: drop-shadow(0 16px 35px rgba(10, 132, 255, 0.28));
 }
 .lusion-ai-mark {
   display: inline-flex; vertical-align: top; margin-left: .16em; margin-top: .08em;
-  padding: .42em .52em; border-radius: 999px; border: 1px solid rgba(255,122,61,.5);
-  background: rgba(20,8,7,.72); color: #ff9a68; -webkit-text-fill-color: #ff9a68;
-  font-size: .1em; line-height: 1; letter-spacing: .12em; box-shadow: 0 0 30px rgba(255,77,77,.18);
+  padding: .42em .52em; border-radius: 999px; border: 1px solid rgba(10, 132, 255, 0.55);
+  background: rgba(8, 18, 38, 0.88); color: #64D2FF; -webkit-text-fill-color: #64D2FF;
+  font-size: .1em; line-height: 1; letter-spacing: .12em; box-shadow: 0 0 30px rgba(10, 132, 255, 0.28);
 }
 
 .lusion-landing section:not(:first-of-type) {
@@ -607,13 +618,13 @@ button, a, input, select, textarea, [role="button"] {
 }
 .lusion-scroll-line {
   display: inline-block; width: 54px; height: 1px; transform-origin: left;
-  background: linear-gradient(90deg, #ff7a3d, rgba(255,255,255,.75));
+  background: linear-gradient(90deg, #0A84FF, rgba(100, 210, 255, 0.85));
   animation: lusionScrollPulse 1.8s cubic-bezier(.16,1,.3,1) infinite;
 }
 .lusion-particle { position: absolute; border-radius: 999px; will-change: transform; animation: lusionParticleDrift 7s ease-in-out infinite; }
-.lusion-particle-a { width: 9px; height: 9px; left: 18%; top: 36%; background: #ff7a3d; box-shadow: 0 0 34px 10px rgba(255,122,61,.34); }
-.lusion-particle-b { width: 6px; height: 6px; right: 20%; top: 28%; background: #ff6b81; box-shadow: 0 0 30px 9px rgba(255,107,129,.3); animation-delay: -2.4s; }
-.lusion-particle-c { width: 11px; height: 11px; left: 48%; bottom: 16%; background: #fff; box-shadow: 0 0 38px 11px rgba(255,255,255,.2); animation-delay: -4.8s; }
+.lusion-particle-a { width: 9px; height: 9px; left: 18%; top: 36%; background: #0A84FF; box-shadow: 0 0 34px 10px rgba(10, 132, 255, 0.38); }
+.lusion-particle-b { width: 6px; height: 6px; right: 20%; top: 28%; background: #64D2FF; box-shadow: 0 0 30px 9px rgba(100, 210, 255, 0.34); animation-delay: -2.4s; }
+.lusion-particle-c { width: 11px; height: 11px; left: 48%; bottom: 16%; background: #5E5CE6; box-shadow: 0 0 38px 11px rgba(94, 92, 230, 0.28); animation-delay: -4.8s; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-ping, .animate-pulse, .animate-bounce,
@@ -670,20 +681,20 @@ button, a, input, select, textarea, [role="button"] {
 }
 
 .redsun-glow-coral {
-  box-shadow: 0 0 50px -10px rgba(255, 77, 77, 0.35);
+  box-shadow: 0 0 50px -10px rgba(10, 132, 255, 0.38);
 }
 
 .redsun-card {
-  background-color: rgba(17, 17, 17, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: rgba(10, 22, 44, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--redsun-radius-md);
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .redsun-card:hover {
-  border-color: rgba(255, 77, 77, 0.4);
+  border-color: rgba(10, 132, 255, 0.45);
   transform: translateY(-4px);
-  box-shadow: 0 20px 40px -15px rgba(255, 77, 77, 0.15);
+  box-shadow: 0 20px 40px -15px rgba(10, 132, 255, 0.22);
 }
 
 .redsun-btn-primary {
@@ -693,7 +704,7 @@ button, a, input, select, textarea, [role="button"] {
   border-radius: 9999px;
   padding: 14px 32px;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 10px 30px -5px rgba(255, 77, 77, 0.3);
+  box-shadow: 0 10px 30px -5px rgba(10, 132, 255, 0.34);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -705,7 +716,7 @@ button, a, input, select, textarea, [role="button"] {
 
 .redsun-btn-primary:hover {
   transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 16px 40px -5px rgba(255, 77, 77, 0.5);
+  box-shadow: 0 16px 40px -5px rgba(10, 132, 255, 0.5);
   filter: brightness(1.1);
 }
 
@@ -1027,11 +1038,11 @@ html.reduce-motion ::after {
 .responsive-view,
 .module-theme-root,
 main {
-  background-color: #030712;
+  background-color: #040812;
   background-image: 
-    radial-gradient(at 10% 10%, rgba(6, 182, 212, 0.05) 0px, transparent 50%),
-    radial-gradient(at 90% 90%, rgba(139, 92, 246, 0.05) 0px, transparent 50%),
-    radial-gradient(at 50% 50%, rgba(16, 185, 129, 0.03) 0px, transparent 60%);
+    radial-gradient(at 10% 10%, rgba(10, 132, 255, 0.08) 0px, transparent 50%),
+    radial-gradient(at 90% 90%, rgba(94, 92, 230, 0.07) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, rgba(100, 210, 255, 0.04) 0px, transparent 60%);
   color: #f8fafc;
 }
 
