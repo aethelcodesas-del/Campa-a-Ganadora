@@ -2349,8 +2349,17 @@ async function startAppServer(shouldListen = true) {
     });
   });
 
-  // Serve static files in production or Vite middleware in development
-  if (process.env.NODE_ENV !== 'production') {
+  // Serve static files in production (or on hosted Node platforms like Railway
+  // once `npm run build` has produced dist/) and Vite middleware locally in dev.
+  const distPath = path.join(process.cwd(), 'dist');
+  const hasDistBuild = fs.existsSync(path.join(distPath, 'index.html'));
+  const isHostedRuntime = Boolean(
+    process.env.RAILWAY_ENVIRONMENT ||
+    process.env.RAILWAY_PROJECT_ID ||
+    process.env.RENDER ||
+    process.env.FLY_APP_NAME
+  );
+  if (process.env.NODE_ENV !== 'production' && !(isHostedRuntime && hasDistBuild)) {
     // Keep Vite out of the production serverless bundle. It is only required by
     // the local development server.
     const { createServer: createViteServer } = await import('vite');
@@ -2365,7 +2374,6 @@ async function startAppServer(shouldListen = true) {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
