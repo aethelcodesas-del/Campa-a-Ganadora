@@ -1,5 +1,6 @@
-import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
-import { MotionConfig } from 'motion/react';
+import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { iosPageVariants } from './utils/appleMotion';
 import { Menu } from 'lucide-react';
 import { 
   ViewMode, 
@@ -20,8 +21,8 @@ import { useModuleColorMode, ModuleThemeId } from './utils/themeColorMode';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { showToast } from './components/common/ConfirmModal';
 import { RedSunBeeCampaignLanding } from './components/RedSunBeeCampaignLanding';
+import { LoginModal } from './components/LoginModal';
 
-const LoginModal = lazy(() => import('./components/LoginModal').then(module => ({ default: module.LoginModal })));
 const ModuleSelectPage = lazy(() => import('./components/ModuleSelectPage').then(module => ({ default: module.ModuleSelectPage })));
 
 const GlobalAdminAccessModeModal = lazy(() =>
@@ -55,8 +56,8 @@ const initialCalendarEvents: CalendarEvent[] = [];
 const initialTransactions: BankTransaction[] = [];
 
 const ModuleFallback = () => (
-  <div className="fixed top-0 left-0 right-0 z-[9999] pointer-events-none">
-    <div className="h-[2px] w-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-blue-500 animate-pulse motion-reduce:animate-none" />
+  <div className="fixed top-0 left-0 right-0 z-[9999] pointer-events-none overflow-hidden">
+    <div className="h-[2.5px] w-full bg-gradient-to-r from-[#0A84FF] via-[#64D2FF] to-[#5E5CE6] ios-progress-bar motion-reduce:animate-none" />
   </div>
 );
 
@@ -401,9 +402,11 @@ export default function App() {
 
   // A cached UI persona is never sufficient: a real Supabase session is required and hydrated from profiles.
   useEffect(() => {
+    let cancelled = false;
     supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled) return;
       if (!data.session) {
-        setAuthUser(null);
+        setAuthUser(prev => (prev ? null : prev));
         localStorage.removeItem('bee_auth_user');
         return;
       }
@@ -413,6 +416,7 @@ export default function App() {
         .select('id, email, display_name, role, campaign_id')
         .eq('id', uid)
         .maybeSingle();
+      if (cancelled) return;
       if (profile) {
         const roleLabels: Record<string, string> = {
           GLOBAL_ADMIN: 'Superadministrador',
@@ -450,6 +454,9 @@ export default function App() {
         });
       }
     });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Sync to localStorage
@@ -521,8 +528,18 @@ export default function App() {
     }
   }, [authUser, currentView, superadminMode]);
 
+  const handleOpenDefaultLogin = useCallback(() => {
+    setLoginTargetModule(undefined);
+    setLoginTargetView(undefined);
+    setIsLoginModalOpen(true);
+  }, []);
+
+  const handleCloseLogin = useCallback(() => {
+    setIsLoginModalOpen(false);
+  }, []);
+
   // Login handler
-  const handleLoginSuccess = (user: AuthUser, redirectRoute?: ViewMode) => {
+  const handleLoginSuccess = useCallback((user: AuthUser, redirectRoute?: ViewMode) => {
     setAuthUser(user);
     setIsLoginModalOpen(false);
 
@@ -575,7 +592,7 @@ export default function App() {
     } else {
       setCurrentView(isMobile ? 'gestion_estrategica' : 'primera_interfaz');
     }
-  };
+  }, []);
 
   // Safe navigation with RBAC check
   const handleSelectView = (view: ViewMode) => {
@@ -652,25 +669,17 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[#080808] text-white relative">
         <RedSunBeeCampaignLanding 
-          onLogin={() => {
-            setLoginTargetModule(undefined);
-            setLoginTargetView(undefined);
-            setIsLoginModalOpen(true);
-          }}
+          onLogin={handleOpenDefaultLogin}
         />
 
-        {/* Global Login Modal (loaded on demand) */}
-        {isLoginModalOpen && (
-          <Suspense fallback={null}>
-            <LoginModal 
-              isOpen={isLoginModalOpen}
-              onClose={() => setIsLoginModalOpen(false)}
-              onLoginSuccess={handleLoginSuccess}
-              targetModule={loginTargetModule}
-              targetView={loginTargetView}
-            />
-          </Suspense>
-        )}
+        {/* Global Login Modal (kept mounted for smooth iOS enter/exit without Suspense flicker) */}
+        <LoginModal 
+          isOpen={isLoginModalOpen}
+          onClose={handleCloseLogin}
+          onLoginSuccess={handleLoginSuccess}
+          targetModule={loginTargetModule}
+          targetView={loginTargetView}
+        />
 
         {/* Superadmin Destination Selector Modal */}
         {superadminModalOpen && (
@@ -699,25 +708,17 @@ export default function App() {
               setLoginTargetView(view);
               setIsLoginModalOpen(true);
             }}
-            onOpenLogin={() => {
-              setLoginTargetModule(undefined);
-              setLoginTargetView(undefined);
-              setIsLoginModalOpen(true);
-            }}
+            onOpenLogin={handleOpenDefaultLogin}
           />
         </Suspense>
 
-        {isLoginModalOpen && (
-          <Suspense fallback={null}>
-            <LoginModal 
-              isOpen={isLoginModalOpen}
-              onClose={() => setIsLoginModalOpen(false)}
-              onLoginSuccess={handleLoginSuccess}
-              targetModule={loginTargetModule}
-              targetView={loginTargetView}
-            />
-          </Suspense>
-        )}
+        <LoginModal 
+          isOpen={isLoginModalOpen}
+          onClose={handleCloseLogin}
+          onLoginSuccess={handleLoginSuccess}
+          targetModule={loginTargetModule}
+          targetView={loginTargetView}
+        />
 
         {superadminModalOpen && (
           <Suspense fallback={null}>
@@ -800,7 +801,6 @@ export default function App() {
 
   // Render Main Dashboard Layout Shell
   return (
-    <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 380, damping: 32, mass: 0.85 }}>
     <CampaignProvider>
     <div 
       className="app-shell h-[100dvh] min-h-0 w-full min-w-0 overflow-hidden flex flex-col bg-[#030712] text-slate-100 selection:bg-cyan-500 selection:text-black transition-colors duration-200"
@@ -840,7 +840,7 @@ export default function App() {
       )}
 
       {/* Main Workspace: Sidebar + Dynamic View Content */}
-      <div className="flex-1 flex h-full overflow-hidden relative">
+      <div className="flex-1 min-h-0 flex overflow-hidden relative">
         {/* Left Navigation Sidebar */}
         <Suspense fallback={null}>
           <Sidebar 
@@ -888,9 +888,14 @@ export default function App() {
             }}
           >
             <Suspense fallback={<ModuleFallback />}>
-              <div
+              <AnimatePresence mode="wait" initial={false}>
+              <motion.div
                 key={`${currentView}-${liveDataRevision}`}
-                className="w-full h-full view-transition-enter"
+                variants={iosPageVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="w-full h-full"
               >
                 {/* Executive Command Center / Sala de Control */}
                 {currentView === 'primera_interfaz' && (
@@ -1025,7 +1030,8 @@ export default function App() {
                     onSelectView={handleSelectView}
                   />
                 )}
-              </div>
+              </motion.div>
+              </AnimatePresence>
             </Suspense>
           </ErrorBoundary>
         </main>
@@ -1045,15 +1051,11 @@ export default function App() {
       )}
 
       {/* Global Login & Persona Switcher Modal */}
-      {isLoginModalOpen && (
-        <Suspense fallback={null}>
-          <LoginModal 
-            isOpen={isLoginModalOpen}
-            onClose={() => setIsLoginModalOpen(false)}
-            onLoginSuccess={handleLoginSuccess}
-          />
-        </Suspense>
-      )}
+      <LoginModal 
+        isOpen={isLoginModalOpen}
+        onClose={handleCloseLogin}
+        onLoginSuccess={handleLoginSuccess}
+      />
 
       {/* Superadmin Destination Selector Modal */}
       {superadminModalOpen && (
@@ -1079,6 +1081,5 @@ export default function App() {
       </Suspense>
     </div>
     </CampaignProvider>
-    </MotionConfig>
   );
 }

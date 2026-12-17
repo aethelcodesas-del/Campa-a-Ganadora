@@ -67,17 +67,17 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                 onSelectView(item.id);
                 document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className={`flex flex-col items-center justify-center min-h-[44px] min-w-[44px] w-full py-1.5 rounded-[20px] transition-all duration-150 cursor-pointer ${
+              className={`flex flex-col items-center justify-center min-h-[44px] min-w-[44px] w-full py-1.5 rounded-[20px] ios-interactive cursor-pointer ${
                 isActive 
                   ? `${item.activeBg} ${item.activeColor} font-bold` 
-                  : 'text-slate-400 hover:text-slate-200 active:scale-95'
+                  : 'text-slate-400 hover:text-slate-200'
               }`}
               aria-current={isActive ? 'page' : undefined}
             >
               <div className="relative">
-                <Icon className={`w-5 h-5 transition-transform ${isActive ? 'scale-110' : ''}`} />
+                <Icon className={`w-5 h-5 transition-transform duration-200 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] ${isActive ? 'scale-110' : ''}`} />
                 {isActive && (
-                  <span className={`absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full ${item.dotColor} animate-ping motion-reduce:animate-none`} />
+                  <span className={`absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full ${item.dotColor} shadow-[0_0_8px_rgba(100,210,255,0.85)]`} />
                 )}
               </div>
               <span className="text-[10px] mt-0.5 tracking-tight leading-none truncate max-w-full px-0.5">

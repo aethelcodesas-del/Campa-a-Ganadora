@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useCampaignData } from '../contexts/CampaignContext';
 import { supabase } from '../lib/supabaseClient';
 import { motion, LayoutGroup } from 'motion/react';
+import { IOS_EASE, IOS_SPRING } from '../utils/appleMotion';
 import { ViewMode, AuthUser } from '../types';
 import { CampaignLogoBadge } from './common/CampaignLogoIcon';
 import { isViewAllowed, isViewAllowedForModule } from '../utils/rolePermissions';
@@ -384,7 +385,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside 
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className={`fixed inset-y-0 left-0 z-50 ${isDesktopCollapsed ? 'lg:w-[76px]' : 'lg:w-64'} w-[290px] xs:w-72 md:w-72 lg:w-64 max-w-[88vw] bg-[#051329] border-r border-cyan-500/25 text-slate-100 flex flex-col shrink-0 transition-[width,transform] duration-300 ease-in-out select-none lg:sticky lg:top-0 lg:translate-x-0 h-[100dvh] max-h-[100dvh] ${
+        className={`fixed inset-y-0 left-0 z-50 ${isDesktopCollapsed ? 'lg:w-[76px]' : 'lg:w-64'} w-[290px] xs:w-72 md:w-72 lg:w-64 max-w-[88vw] bg-[#051329] border-r border-cyan-500/25 text-slate-100 flex flex-col shrink-0 transition-[width,transform] duration-[280ms] [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] select-none lg:sticky lg:top-0 lg:translate-x-0 h-[100dvh] max-h-[100dvh] lg:h-full lg:max-h-full ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -497,7 +498,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         transition={{
                           duration: 0.2,
                           delay: index * 0.025,
-                          ease: [0.16, 1, 0.3, 1],
+                          ease: IOS_EASE.springSheet,
                         }}
                         title={item.label}
                         onClick={(e) => {
@@ -514,7 +515,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }}
                         className={`group relative w-full flex items-center ${
                           isDesktopCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3'
-                        } min-h-[44px] py-2.5 rounded-xl text-xs font-bold cursor-pointer active:scale-[0.98] transition-all duration-75 select-none will-change-[transform,opacity] ${
+                        } min-h-[44px] py-2.5 rounded-xl text-xs font-bold cursor-pointer active:scale-[0.98] transition-[background-color,color,transform] duration-150 select-none ${
                           isActive
                             ? 'text-white'
                             : 'text-slate-300 hover:text-white hover:bg-slate-800/50 hover:translate-x-1'
@@ -524,11 +525,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {isActive && (
                           <motion.div
                             layoutId="activeStrategicPill"
-                            transition={{
-                              type: 'spring',
-                              stiffness: 450,
-                              damping: 34,
-                            }}
+                            transition={IOS_SPRING.pill}
                             className="absolute inset-0 rounded-2xl bg-apple-gradient shadow-[0_6px_20px_-4px_var(--apple-glow)] border border-white/25 z-0 pointer-events-none"
                           />
                         )}
@@ -587,8 +584,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         animate={{ opacity: 1, x: 0 }}
                         transition={{
                           duration: 0.18,
-                          delay: index * 0.03,
-                          ease: [0.16, 1, 0.3, 1],
+                          delay: index * 0.025,
+                          ease: IOS_EASE.springSheet,
                         }}
                         title={item.label}
                         onClick={(e) => {
@@ -607,7 +604,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }}
                         className={`group relative w-full flex items-center ${
                           isDesktopCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3'
-                        } min-h-[44px] py-2.5 rounded-xl text-xs font-bold cursor-pointer active:scale-[0.97] transition-all duration-75 select-none will-change-[transform,opacity] ${
+                        } min-h-[44px] py-2.5 rounded-xl text-xs font-bold cursor-pointer active:scale-[0.97] transition-[background-color,color,transform] duration-150 select-none ${
                           isActive
                             ? 'text-white'
                             : 'text-slate-300 hover:text-white hover:bg-[#1e293b]/45 hover:translate-x-[5px]'
@@ -617,11 +614,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {isActive && (
                           <motion.div
                             layoutId="activeTerritorialPill"
-                            transition={{
-                              type: 'spring',
-                              stiffness: 450,
-                              damping: 34,
-                            }}
+                            transition={IOS_SPRING.pill}
                             className="absolute inset-0 rounded-2xl bg-apple-gradient shadow-[0_6px_20px_-4px_var(--apple-glow)] border border-white/25 z-0 pointer-events-none"
                           />
                         )}
@@ -680,7 +673,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         transition={{
                           duration: 0.2,
                           delay: index * 0.025,
-                          ease: [0.16, 1, 0.3, 1],
+                          ease: IOS_EASE.springSheet,
                         }}
                         onClick={(e) => {
                           e.preventDefault();
@@ -696,7 +689,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }}
                         className={`group relative w-full flex items-center ${
                           isDesktopCollapsed ? 'lg:justify-center lg:px-2' : 'gap-3 px-3'
-                        } min-h-[44px] py-2.5 rounded-xl text-xs font-bold cursor-pointer active:scale-[0.98] transition-all duration-75 select-none will-change-[transform,opacity] ${
+                        } min-h-[44px] py-2.5 rounded-xl text-xs font-bold cursor-pointer active:scale-[0.98] transition-[background-color,color,transform] duration-150 select-none ${
                           isActive
                             ? 'text-white'
                             : 'text-slate-300 hover:text-white hover:bg-slate-800/50 hover:translate-x-1'
@@ -706,11 +699,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {isActive && (
                           <motion.div
                             layoutId="activeAdminPill"
-                            transition={{
-                              type: 'spring',
-                              stiffness: 450,
-                              damping: 34,
-                            }}
+                            transition={IOS_SPRING.pill}
                             className="absolute inset-0 rounded-2xl bg-apple-gradient shadow-[0_6px_20px_-4px_var(--apple-glow)] border border-white/25 z-0 pointer-events-none"
                           />
                         )}
@@ -750,9 +739,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       </div>
 
-      {/* User Profile Footer Card - Professional Cyber Design */}
-      <div className={`shrink-0 ${isDesktopCollapsed ? 'lg:mx-1.5 lg:p-2' : 'mx-2.5 p-3.5'} mt-2.5 mb-[max(0.625rem,env(safe-area-inset-bottom))] rounded-2xl bg-gradient-to-b from-[#072448]/90 to-[#031127]/95 border border-cyan-500/30 shadow-lg shadow-cyan-950/40 backdrop-blur-md transition-all group/profile`}>
-        <div className={`flex items-center ${isDesktopCollapsed ? 'lg:justify-center' : 'gap-3'}`}>
+      {/* User Profile & Logout Footer Card */}
+      <div className={`shrink-0 ${isDesktopCollapsed ? 'lg:mx-1.5 lg:p-2' : 'mx-2.5 p-3'} mt-2 mb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mb-3 rounded-2xl bg-gradient-to-b from-[#081F40]/92 to-[#041126]/96 border border-[#0A84FF]/25 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.1)] group/profile`}>
+        <div className={`flex items-center ${isDesktopCollapsed ? 'lg:justify-center' : 'gap-2.5'}`}>
           {/* Avatar with Status Indicator */}
           <div className="relative shrink-0">
             {authUser?.avatar ? (
@@ -761,7 +750,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 alt={userDisplayName}
                 loading="lazy"
                 decoding="async"
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-cyan-400/40 object-cover shadow-[0_0_16px_rgba(59,130,246,0.35)]"
+                className="w-9 h-9 rounded-xl border border-[#64D2FF]/35 object-cover shadow-[0_0_14px_rgba(10,132,255,0.3)]"
               />
             ) : authUser?.role === 'candidato' && candidatePhoto ? (
               <img
@@ -769,18 +758,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 alt={userDisplayName}
                 loading="lazy"
                 decoding="async"
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-cyan-400/40 object-cover shadow-[0_0_16px_rgba(59,130,246,0.35)]"
+                className="w-9 h-9 rounded-xl border border-[#64D2FF]/35 object-cover shadow-[0_0_14px_rgba(10,132,255,0.3)]"
               />
             ) : (
               <div 
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-700 text-white font-extrabold text-sm flex items-center justify-center shadow-[0_0_16px_rgba(59,130,246,0.35)] border border-cyan-400/50 tracking-wider select-none"
+                className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#32ADE6] via-[#0A84FF] to-[#5E5CE6] text-white font-extrabold text-xs flex items-center justify-center shadow-[0_0_14px_rgba(10,132,255,0.35)] border border-white/25 tracking-wider select-none"
               >
                 {getInitials(userDisplayName)}
               </div>
             )}
-            {/* Online radar pulse dot */}
-            <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center pointer-events-none">
-              <span className="status-dot-user inline-flex h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-[#051329]" />
+            {/* Online status dot */}
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3 items-center justify-center pointer-events-none">
+              <span className="status-dot-user inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[#051329]" />
             </span>
           </div>
 
@@ -788,49 +777,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {isGlobalSuperAdmin ? (
             <div className={`text-left min-w-0 flex-1 ${isDesktopCollapsed ? 'lg:hidden' : ''}`}>
               <div
-                className="font-extrabold text-xs text-amber-300 uppercase tracking-wider break-words line-clamp-1 drop-shadow-sm flex items-center gap-1.5"
-                title="ADMINISTRADOR GLOBAL"
+                className="font-bold text-xs text-amber-300 tracking-tight truncate flex items-center gap-1.5"
+                title="Administrador Global"
               >
                 <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span>ADMINISTRADOR GLOBAL</span>
+                <span className="truncate">Admin. Global</span>
               </div>
               <div 
-                className="text-[10px] font-semibold text-slate-300 truncate mt-0.5"
+                className="text-[11px] font-medium text-slate-300/85 truncate mt-0.5"
                 title="Gobernanza de Sistema • Cero Acceso a Datos de Campaña"
               >
-                Gobernanza de Sistema • Cero Acceso a Datos de Campaña
-              </div>
-              <div 
-                className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-[9px] font-medium text-amber-300 max-w-full leading-tight"
-                title="Entorno Protegido: Aislamiento Criptográfico de Datos de Candidatos Activo."
-              >
-                <Lock className="w-2.5 h-2.5 text-amber-400 shrink-0" />
-                <span className="truncate">Aislamiento Criptográfico Activo</span>
+                Gobernanza • Cero Acceso
               </div>
             </div>
           ) : (
             <div className={`text-left min-w-0 flex-1 ${isDesktopCollapsed ? 'lg:hidden' : ''}`}>
               <div
-                className="font-extrabold text-xs text-white uppercase tracking-wider break-words line-clamp-1 drop-shadow-sm"
+                className="font-bold text-xs text-white tracking-tight truncate"
                 title={userDisplayName}
               >
                 {userDisplayName}
               </div>
               <div 
-                className="text-[11px] font-semibold text-cyan-300/90 truncate mt-0.5"
+                className="text-[11px] font-medium text-[#64D2FF]/90 truncate mt-0.5"
                 title={userRoleDisplay}
               >
                 {userRoleDisplay}
               </div>
-              {campaignTerritory && (
-                <div 
-                  className="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#020b18]/80 border border-cyan-500/25 group-hover/profile:border-cyan-500/40 text-[10px] font-medium text-cyan-200 max-w-full transition-colors duration-200"
-                  title={campaignTerritory}
-                >
-                  <MapPin className="w-3 h-3 text-cyan-400 shrink-0" />
-                  <span className="truncate">{campaignTerritory}</span>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -845,9 +818,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }}
             title="Cerrar sesión"
             aria-label="Cerrar sesión"
-            className={`group/logout mt-3 w-full min-h-[44px] py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-slate-800/80 hover:bg-rose-500/10 text-slate-300 hover:text-rose-300 border border-slate-700/80 hover:border-rose-500/40 shadow-sm transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer will-change-transform`}
+            className={`group/logout mt-2.5 w-full min-h-[44px] py-2 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 bg-white/6 hover:bg-rose-500/15 text-slate-200 hover:text-rose-200 border border-white/10 hover:border-rose-500/40 ios-interactive cursor-pointer`}
           >
-            <LogOut className="w-4 h-4 shrink-0 transition-transform duration-200 ease-out group-hover/logout:-translate-x-0.5" />
+            <LogOut className="w-4 h-4 shrink-0 transition-transform duration-150 ease-out group-hover/logout:-translate-x-0.5" />
             <span className={isDesktopCollapsed ? 'lg:hidden' : ''}>Cerrar sesión</span>
           </button>
         )}
@@ -857,7 +830,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {/* Modal de confirmación de cierre de sesión */}
     {showLogoutModal && (
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 modal-backdrop-animate"
+        className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 modal-backdrop-animate"
         onClick={(e) => {
           if (e.target === e.currentTarget && !isLoggingOut) {
             setShowLogoutModal(false);
@@ -868,7 +841,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-labelledby="logout-modal-title"
       >
         <div
-          className="bg-[#0c1425]/95 border border-slate-800 shadow-[0_25px_60px_rgba(0,0,0,0.7)] rounded-2xl max-w-sm w-full p-6 text-center modal-container-animate relative overflow-hidden text-white"
+          className="ios-sheet-modal max-w-sm w-full p-6 text-center modal-container-animate relative overflow-hidden text-white"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Luz ambiental sutil */}

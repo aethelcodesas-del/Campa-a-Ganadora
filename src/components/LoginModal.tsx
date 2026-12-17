@@ -1,5 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import {
+  IOS_SPRING,
+  iosBackdropVariants,
+  iosSheetVariants,
+  iosStaggerContainerVariants,
+  iosStaggerCardVariants,
+  iosStepVariants,
+} from '../utils/appleMotion';
 import { 
   ShieldCheck, 
   X, 
@@ -21,10 +29,12 @@ import {
   ChevronDown,
   Sparkles,
   UserCheck,
-  Layers
+  Layers,
+  Check
 } from 'lucide-react';
 import { AuthUser, UserRole, ViewMode } from '../types';
 import { supabase } from '../lib/supabaseClient';
+import { LiquidGlassButtonSurface, LiquidButtonPhase } from './common/LiquidGlassButtonSurface';
 
 export const isGlobalAdminRole = (role?: string) =>
   ['GLOBAL_ADMIN', 'SUPERADMIN', 'superadmin', 'master'].includes(String(role || ''));
@@ -63,7 +73,7 @@ export const ACCESS_ENVIRONMENTS: AccessEnvironment[] = [
     title: 'Gestión Administrativa',
     category: 'Administración General / Finanzas CNE',
     badge: 'Administración & Control',
-    description: 'Presupuesto de campaña, ingresos y gastos, rendición de cuentas CNE, contratos y auditoría documental.',
+    description: 'Presupuesto, finanzas y cuentas CNE.',
     highlights: [
       'Presupuesto y control de topes CNE',
       'Cuentas Claras (Formularios 5B–8B)',
@@ -97,7 +107,7 @@ export const ACCESS_ENVIRONMENTS: AccessEnvironment[] = [
     title: 'Gestión Estratégica',
     category: 'Candidato / Dirección de Campaña',
     badge: 'Estrategia & Dirección',
-    description: 'Diagnóstico 360°, Programa de Gobierno, Matriz DOFA, Narrativa y Discurso, CV y Estrategia de Redes.',
+    description: 'Diagnóstico, programa y estrategia.',
     highlights: [
       'Diagnóstico 360° con Inteligencia Artificial',
       'Matriz DOFA y Programa de Gobierno',
@@ -131,7 +141,7 @@ export const ACCESS_ENVIRONMENTS: AccessEnvironment[] = [
     title: 'Gestión Territorial',
     category: 'Coordinación de Campo & Día E',
     badge: 'Territorio & Operación',
-    description: 'Registro de Votantes, Mapa & Cobertura, Control de Líderes, Encuestas, Testigos Electorales y Jurados en Mesa.',
+    description: 'Votantes, líderes y Día E.',
     highlights: [
       'Empadronamiento 1x10 y red de líderes',
       'Mapas de calor y cobertura por puesto',
@@ -349,16 +359,34 @@ interface LoginModalProps {
   targetView?: ViewMode;
 }
 
-export const LoginModal: React.FC<LoginModalProps> = ({
+const resolveEnvironmentForView = (targetView?: ViewMode): AccessEnvironment | null => {
+  if (!targetView) return null;
+  return ACCESS_ENVIRONMENTS.find(e =>
+    e.targetView === targetView ||
+    (targetView === 'modulo_admin' && e.id === 'administrativa') ||
+    (targetView === 'gestion_estrategica' && e.id === 'estrategica') ||
+    (targetView === 'gestion_territorial' && e.id === 'territorial') ||
+    (targetView === 'encuestas' && e.id === 'territorial') ||
+    (targetView === 'testigo_campo' && e.id === 'territorial') ||
+    (targetView === 'jurado_campo' && e.id === 'territorial')
+  ) || null;
+};
+
+export const LoginModal: React.FC<LoginModalProps> = memo(({
   isOpen,
   onClose,
   onLoginSuccess,
   targetModule,
   targetView
 }) => {
-  // Step 1: 'select_environment' | Step 2: 'credentials'
-  const [step, setStep] = useState<'select_environment' | 'credentials'>('select_environment');
-  const [selectedEnv, setSelectedEnv] = useState<AccessEnvironment | null>(null);
+  // Initialize synchronously so targetView never flashes Step 1 on mount
+  const initialEnv = resolveEnvironmentForView(targetView);
+  const [step, setStep] = useState<'select_environment' | 'credentials'>(
+    initialEnv ? 'credentials' : 'select_environment'
+  );
+  const [selectedEnv, setSelectedEnv] = useState<AccessEnvironment | null>(initialEnv);
+  const [selectingEnvId, setSelectingEnvId] = useState<string | null>(null);
+  const prevOpenRef = useRef(isOpen);
 
   // Active theme based on selected module
   const currentTheme: ModuleLoginTheme = (selectedEnv ? MODULE_LOGIN_THEMES[selectedEnv.id] : null) || MODULE_LOGIN_THEMES.administrativa || MODULE_LOGIN_THEMES.estrategica;
@@ -369,6 +397,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [rememberDevice, setRememberDevice] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [submitPhase, setSubmitPhase] = useState<LiquidButtonPhase>('idle');
+  const [buttonLiquidActive, setButtonLiquidActive] = useState(false);
+  const [buttonDropOrigin, setButtonDropOrigin] = useState<{ x: number; y: number }>({ x: 0.5, y: 0.5 });
+  const [buttonTriggerId, setButtonTriggerId] = useState(0);
   const [isRecovering, setIsRecovering] = useState(false);
   const [recoveryMessage, setRecoveryMessage] = useState<string | null>(null);
 
@@ -380,55 +412,63 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     userRoleLabel: string;
   } | null>(null);
 
-  // Initialize or reset flow upon opening
+  // Sync only when transitioning open or changing explicit targetView
   useEffect(() => {
-    if (isOpen) {
+    const justOpened = isOpen && !prevOpenRef.current;
+    prevOpenRef.current = isOpen;
+    if (!isOpen) return;
+
+    if (justOpened) {
       setErrorMsg(null);
       setIsLoading(false);
+      setSubmitPhase('idle');
+      setButtonLiquidActive(false);
       setIdentifier('');
       setPassword('');
       setRecoveryMessage(null);
       setRbacMismatch(null);
+      setSelectingEnvId(null);
+    }
 
-      // If a specific targetView was explicitly passed, match to its environment and go directly to credentials
-      if (targetView) {
-        const matched = ACCESS_ENVIRONMENTS.find(e => 
-          e.targetView === targetView || 
-          (targetView === 'modulo_admin' && e.id === 'administrativa') ||
-          (targetView === 'gestion_estrategica' && e.id === 'estrategica') ||
-          (targetView === 'gestion_territorial' && e.id === 'territorial') ||
-          (targetView === 'encuestas' && e.id === 'territorial') ||
-          (targetView === 'testigo_campo' && e.id === 'territorial') ||
-          (targetView === 'jurado_campo' && e.id === 'territorial')
-        );
-        if (matched) {
-          setSelectedEnv(matched);
-          setStep('credentials');
-          return;
-        }
-      }
-
-      // Default: Step 1 (Module Gatekeeper Selector)
+    const matched = resolveEnvironmentForView(targetView);
+    if (matched) {
+      setSelectedEnv(prev => (prev?.id === matched.id ? prev : matched));
+      setStep(prev => (prev === 'credentials' ? prev : 'credentials'));
+    } else if (justOpened) {
       setSelectedEnv(null);
       setStep('select_environment');
     }
-  }, [isOpen, targetView, targetModule]);
-
-  if (!isOpen) return null;
+  }, [isOpen, targetView]);
 
   const handleSelectEnvironment = (env: AccessEnvironment) => {
+    setSelectingEnvId(env.id);
     setSelectedEnv(env);
     setErrorMsg(null);
+    setSubmitPhase('idle');
+    setButtonLiquidActive(false);
     setRecoveryMessage(null);
     setRbacMismatch(null);
     setStep('credentials');
   };
 
   const handleBackToSelector = () => {
+    setSelectingEnvId(null);
     setStep('select_environment');
     setErrorMsg(null);
+    setSubmitPhase('idle');
+    setButtonLiquidActive(false);
     setRecoveryMessage(null);
     setRbacMismatch(null);
+  };
+
+  const handleSubmitPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (isLoading || submitPhase === 'success') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = rect.width ? Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / rect.width)) : 0.5;
+    const ny = rect.height ? Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / rect.height)) : 0.5;
+    setButtonDropOrigin({ x: nx, y: ny });
+    setButtonTriggerId((id) => id + 1);
+    setButtonLiquidActive(true);
   };
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
@@ -438,15 +478,22 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
     const email = identifier.trim().toLowerCase();
     if (!email || !email.includes('@')) {
+      setButtonLiquidActive(false);
+      setSubmitPhase('idle');
       setErrorMsg('Ingresa el correo electrónico registrado en el sistema.');
       return;
     }
     if (!password) {
+      setButtonLiquidActive(false);
+      setSubmitPhase('idle');
       setErrorMsg('Ingresa tu contraseña.');
       return;
     }
 
     setIsLoading(true);
+    setSubmitPhase('submitting');
+    setButtonLiquidActive(true);
+    setButtonTriggerId((id) => id + 1);
     try {
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({ email, password });
       if (authError || !authData.user) {
@@ -567,6 +614,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
         if (!isAllowedForEnv) {
           // Deny access to selected module but offer direct redirection to their assigned module
+          setSubmitPhase('idle');
+          setButtonLiquidActive(false);
           setRbacMismatch({
             user,
             suggestedRoute: mapped.defaultRoute,
@@ -578,10 +627,13 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       }
 
       // Successful matching login
+      setSubmitPhase('success');
       const destination = selectedEnv ? selectedEnv.targetView : targetView;
       onLoginSuccess(user, destination);
       onClose();
     } catch (error: any) {
+      setSubmitPhase('idle');
+      setButtonLiquidActive(false);
       setErrorMsg(error?.message || 'No fue posible validar el acceso.');
     } finally {
       setIsLoading(false);
@@ -613,444 +665,371 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
   return (
     <AnimatePresence>
+      {isOpen && (
       <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain">
-        {/* Backdrop */}
+        {/* Backdrop (clean scrim so Liquid Glass sheet renders a single fast blur pass) */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          variants={iosBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
           onClick={onClose}
-          className="fixed inset-0 bg-[#020617]/85 backdrop-blur-md"
+          className="fixed inset-0 bg-[#020617]/80"
         />
 
-        {/* Modal Container (Apple iOS Sheet) */}
+        {/* Modal Container (Apple iOS Sheet - diseño general estable sin animaciones WebGL continuas) */}
         <motion.div
           role="dialog"
           aria-modal="true"
           aria-label="Acceso al sistema"
-          layout
-          initial={{ opacity: 0, scale: 0.96, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative w-full mx-auto my-auto ios-sheet-modal backdrop-blur-2xl backdrop-saturate-[180%] z-10 text-slate-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92dvh] overflow-y-auto overflow-x-hidden overscroll-contain box-border font-sans will-change-[transform,opacity] transform-gpu ${
-            step === 'select_environment' ? 'max-w-5xl p-5 sm:p-7' : 'max-w-4xl p-0'
+          variants={iosSheetVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className={`relative w-full mx-auto my-auto ios-sheet-modal z-10 text-slate-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92dvh] overflow-y-auto overflow-x-hidden overscroll-contain box-border font-sans p-5 sm:p-7 ${
+            step === 'select_environment' ? 'max-w-3xl' : 'max-w-[440px]'
           }`}
         >
-          {step === 'select_environment' && <div className="ios-sheet-grabber mb-4" />}
-          {/* Ambient Lighting (Radial gradients without blur filter lag) */}
-          <div
-            aria-hidden="true"
-            className="absolute -top-24 -left-24 w-72 h-72 rounded-full pointer-events-none opacity-65"
-            style={{ background: 'radial-gradient(circle, rgba(10,132,255,0.22) 0%, transparent 70%)' }}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full pointer-events-none opacity-65"
-            style={{ background: 'radial-gradient(circle, rgba(94,92,230,0.2) 0%, transparent 70%)' }}
-          />
+          <div className="ios-sheet-grabber mb-4" />
+          {/* Ambient Lighting (Contained so decorative glows never trigger modal scrollbars) */}
+          <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-[inherit] pointer-events-none">
+            <div
+              className="absolute -top-24 -left-24 w-72 h-72 rounded-full opacity-65"
+              style={{ background: 'radial-gradient(circle, rgba(10,132,255,0.22) 0%, transparent 70%)' }}
+            />
+            <div
+              className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full opacity-65"
+              style={{ background: 'radial-gradient(circle, rgba(94,92,230,0.2) 0%, transparent 70%)' }}
+            />
+          </div>
 
-          {/* Close button for Step 1 */}
-          {step === 'select_environment' && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="absolute top-4 right-4 w-11 h-11 min-h-[44px] min-w-[44px] shrink-0 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white transition-colors cursor-pointer z-20 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF]"
-              aria-label="Cerrar modal"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+          {/* Close button top-right (44x44px touch target) */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute top-4 right-4 w-11 h-11 min-h-[44px] min-w-[44px] shrink-0 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white transition-colors cursor-pointer z-20 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF]"
+            aria-label="Cerrar modal"
+          >
+            <X className="w-4 h-4" />
+          </button>
 
+          <AnimatePresence mode="wait" initial={false}>
           {/* ======================================================== */}
           {/* STEP 1: SELECTOR DE ENTORNO / MÓDULO (MODULE GATEKEEPER) */}
           {/* ======================================================== */}
           {step === 'select_environment' && (
             <motion.div
               key="step-selector"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 will-change-[transform,opacity] transform-gpu"
+              variants={iosStepVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="relative z-10"
             >
               {/* Header */}
-              <div className="mb-5 sm:mb-6 pr-12">
-                <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-[#0A84FF]/15 text-[#64D2FF] border border-[#0A84FF]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
-                    <span>Paso 1 de 2</span>
-                    <span className="text-white/30">•</span>
-                    <span>Control de Acceso</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-[#30D158] px-2.5 py-1 rounded-full bg-[#30D158]/10 border border-[#30D158]/25">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#30D158]" />
-                    TLS 1.3 · RBAC
-                  </span>
-                </div>
+              <div className="mb-5 pr-12">
+                <span className="inline-block text-[11px] font-medium text-[#64D2FF] mb-1">
+                  Paso 1 de 2
+                </span>
                 <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight font-display">
-                  ¿A qué módulo o entorno deseas ingresar?
+                  Elige tu módulo
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-300/80 mt-1.5 leading-relaxed max-w-2xl">
-                  Elige tu área operativa para abrir el entorno de autenticación con permisos contextuales de campaña.
-                </p>
               </div>
 
-              {/* 3 Executive Glass Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 my-4">
-                {ACCESS_ENVIRONMENTS.map((env, index) => {
+              {/* 3 Minimal Glass Cards (outer motion.div handles subtle iOS stagger; inner button handles hover/press without CSS opacity clash) */}
+              <motion.div
+                variants={iosStaggerContainerVariants}
+                initial="hidden"
+                animate="visible"
+                className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4"
+              >
+                {ACCESS_ENVIRONMENTS.map((env) => {
                   const Icon = env.icon;
+                  const isSelected = selectingEnvId === env.id;
                   return (
-                    <motion.button
-                      type="button"
+                    <motion.div
                       key={env.id}
-                      initial={{ opacity: 0, y: 12, scale: 0.985 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{
-                        duration: 0.16,
-                        delay: index * 0.03,
-                        ease: [0.16, 1, 0.3, 1]
-                      }}
-                      onClick={() => handleSelectEnvironment(env)}
-                      className={`group relative w-full text-left flex flex-col justify-between p-5 rounded-[22px] bg-gradient-to-b ${env.colorScheme.bg} border ${env.colorScheme.border} ${env.colorScheme.hoverBorder} ${env.colorScheme.glow} shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:-translate-y-1 active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070E1D] transition-[transform,box-shadow,border-color,opacity] duration-[180ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer overflow-hidden will-change-[transform,box-shadow] transform-gpu`}
+                      variants={iosStaggerCardVariants}
+                      whileHover={{ y: -3, transition: IOS_SPRING.interactive }}
+                      whileTap={{ scale: 0.982, transition: IOS_SPRING.interactive }}
+                      className="flex"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#64D2FF]/55 to-transparent opacity-70 group-hover:opacity-100 transition-opacity"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSelectEnvironment(env)}
+                        className={`group relative w-full text-left flex flex-col justify-between p-5 rounded-[22px] bg-gradient-to-b ${env.colorScheme.bg} border ${
+                          isSelected ? 'border-[#64D2FF]/80 ring-2 ring-[#0A84FF]/35' : `${env.colorScheme.border} ${env.colorScheme.hoverBorder}`
+                        } ${env.colorScheme.glow} shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070E1D] transition-[box-shadow,border-color] duration-150 ease-out cursor-pointer overflow-hidden`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#64D2FF]/55 to-transparent opacity-70 group-hover:opacity-100 transition-opacity duration-200"
+                        />
 
-                      <div className="w-full">
-                        {/* Eyebrow: Icon + Badge */}
-                        <div className="flex items-center justify-between gap-2 mb-4">
-                          <div className="ios-app-icon w-11 h-11 group-hover:scale-105 transition-transform duration-[180ms] shrink-0">
+                        <div className="w-full">
+                          <div className="ios-app-icon w-11 h-11 mb-4 group-hover:scale-105 transition-transform duration-[180ms] [transition-timing-function:cubic-bezier(0.32,0.72,0,1)]">
                             <Icon className="w-5 h-5 text-white" />
                           </div>
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full ${env.colorScheme.badgeBg} ${env.colorScheme.badgeText} border ${env.colorScheme.badgeBorder} whitespace-nowrap truncate`}>
-                              {env.badge}
-                            </span>
-                            <span className="text-[10px] font-mono font-bold text-slate-500 shrink-0">
-                              {env.code}
-                            </span>
-                          </div>
+
+                          <h3 className="text-base font-extrabold text-white font-display tracking-tight">
+                            {env.title}
+                          </h3>
+
+                          <p className="text-xs text-slate-300/80 mt-1.5 leading-relaxed">
+                            {env.description}
+                          </p>
                         </div>
 
-                        {/* Title & Category */}
-                        <h3 className="text-base font-extrabold text-white transition-colors duration-[160ms] font-display tracking-tight">
-                          {env.title}
-                        </h3>
-                        <p className="text-[11px] font-semibold text-[#64D2FF]/80 mt-0.5">
-                          {env.category}
-                        </p>
-
-                        {/* Description */}
-                        <p className="text-xs text-slate-300/85 mt-2.5 leading-relaxed">
-                          {env.description}
-                        </p>
-
-                        {/* Highlights */}
-                        <ul className="mt-3.5 pt-3 border-t border-white/8 space-y-1.5">
-                          {env.highlights.slice(0, 2).map((item) => (
-                            <li key={item} className="flex items-center gap-2 text-[11px] text-slate-300/90">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#64D2FF] shrink-0" />
-                              <span className="truncate">{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      {/* Bottom CTA */}
-                      <div className="w-full mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-slate-300 group-hover:text-white transition-colors">
-                          Acceder al módulo
-                        </span>
-                        <span className={`w-8 h-8 rounded-xl ${env.colorScheme.iconBg} border flex items-center justify-center ${env.colorScheme.iconText} group-hover:bg-[#0A84FF] group-hover:border-[#64D2FF]/75 group-hover:text-white group-hover:translate-x-0.5 transition-all duration-[180ms] shrink-0`}>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                    </motion.button>
+                        <div className="w-full mt-5 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-slate-200 group-hover:text-white transition-colors duration-150">
+                            Ingresar
+                          </span>
+                          <span className={`w-8 h-8 rounded-xl ${env.colorScheme.iconBg} border flex items-center justify-center ${env.colorScheme.iconText} group-hover:bg-[#0A84FF] group-hover:border-[#64D2FF]/75 group-hover:text-white group-hover:translate-x-0.5 transition-[transform,background-color,border-color,color] duration-[180ms] [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] shrink-0`}>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+                      </button>
+                    </motion.div>
                   );
                 })}
-              </div>
-
-              {/* Security Policy Bar */}
-              <div className="mt-4 px-3.5 py-2.5 rounded-2xl bg-[#060E1F]/80 border border-[#0A84FF]/20 text-[11px] text-slate-300/85 flex flex-wrap items-center justify-between gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[#64D2FF] shrink-0" />
-                  <span>
-                    Autenticación Zero-Knowledge con validación estricta de privilegios RBAC por campaña.
-                  </span>
-                </div>
-                <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
-                  Campaña Ganadora AI
-                </span>
-              </div>
+              </motion.div>
             </motion.div>
           )}
 
           {/* ======================================================== */}
-          {/* STEP 2: EXECUTIVE SPLIT LIQUID GLASS AUTHENTICATION      */}
+          {/* STEP 2: COMPACT LIQUID GLASS AUTHENTICATION              */}
           {/* ======================================================== */}
           {step === 'credentials' && selectedEnv && (() => {
             const SelectedIcon = selectedEnv.icon;
             return (
             <motion.div
               key="step-credentials"
-              initial={{ opacity: 0, scale: 0.985 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.985 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full grid grid-cols-1 md:grid-cols-12"
+              variants={iosStepVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="relative z-10 w-full"
             >
-              {/* Close button top-right (44x44px touch target) */}
-              <button
-                type="button"
-                onClick={onClose}
-                className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 w-11 h-11 min-h-[44px] min-w-[44px] shrink-0 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white transition-colors cursor-pointer z-30 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF]"
-                aria-label="Cerrar modal"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              {/* ---------------------------------------------------- */}
-              {/* LEFT RAIL (5 COLS): CONTEXTO ACTIVO DEL MÓDULO       */}
-              {/* ---------------------------------------------------- */}
-              <div className="md:col-span-5 relative p-5 sm:p-7 flex flex-col justify-between gap-6 border-b md:border-b-0 md:border-r border-white/10 bg-gradient-to-b from-[#0D1C38]/85 via-[#081328]/90 to-[#060D1C]/95">
-                {/* Top Navigation Back Pill */}
-                <div className="flex items-center justify-between gap-2 pr-12 md:pr-0">
-                  <button
-                    type="button"
-                    onClick={handleBackToSelector}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-full bg-white/6 border text-xs font-semibold transition-all duration-200 cursor-pointer group ${currentTheme.backBtn}`}
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                    <span>Cambiar módulo</span>
-                  </button>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#64D2FF]/80 px-2.5 py-1 rounded-full bg-[#0A84FF]/12 border border-[#0A84FF]/25 shrink-0">
-                    Paso 2 de 2
-                  </span>
-                </div>
-
-                {/* Selected Module Identity & Scope */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className={`ios-app-icon w-13 h-13 shrink-0 ${currentTheme.shieldGlow}`}>
-                      <SelectedIcon className="w-6 h-6 text-white" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider text-[#64D2FF]">
-                        {selectedEnv.badge}
-                      </span>
-                      <h3 className="text-lg sm:text-xl font-black text-white tracking-tight font-display leading-snug">
-                        {selectedEnv.title}
-                      </h3>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-300/85 leading-relaxed">
-                    {selectedEnv.description}
-                  </p>
-
-                  {/* Context Card: Key Module Scope + Allowed Roles */}
-                  <div className="p-3.5 rounded-2xl bg-[#050C1B]/75 border border-white/10 space-y-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                    <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#64D2FF]/85">
-                      Capacidades habilitadas
-                    </div>
-                    <ul className="space-y-2">
-                      {selectedEnv.highlights.map((item) => (
-                        <li key={item} className="flex items-center gap-2 text-xs text-slate-200 font-medium">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#64D2FF] shrink-0" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="pt-2 border-t border-white/8 text-[11px] text-slate-400 leading-snug">
-                      <span className="text-slate-300 font-semibold">Roles: </span>
-                      {selectedEnv.context}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bottom Security & Brand Strip */}
-                <div className="pt-2 border-t border-white/8 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
-                  <span className="flex items-center gap-1.5">
-                    <ShieldCheck className={`w-3.5 h-3.5 ${currentTheme.securityIconText}`} />
-                    <span>TLS 1.3 • Zero-Knowledge</span>
-                  </span>
-                  <span className="text-[#64D2FF]/80 font-bold">Campaña Ganadora</span>
-                </div>
+              {/* Top Back Control */}
+              <div className="flex items-center justify-between gap-2 mb-5 pr-12">
+                <button
+                  type="button"
+                  onClick={handleBackToSelector}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-full bg-white/6 border text-xs font-semibold transition-all duration-200 cursor-pointer group ${currentTheme.backBtn}`}
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                  <span>Cambiar módulo</span>
+                </button>
               </div>
 
-              {/* ---------------------------------------------------- */}
-              {/* RIGHT PANEL (7 COLS): CREDENTIAL FORM                */}
-              {/* ---------------------------------------------------- */}
-              <div className="md:col-span-7 relative p-5 sm:p-7 md:p-8 flex flex-col justify-center bg-[#060E1F]/55">
-                {/* Form Header */}
-                <div className="mb-5 pr-12">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#64D2FF] block mb-1">
-                    {getModuleContextLabel(selectedEnv.id)}
+              {/* Compact Header */}
+              <div className="flex items-center gap-3.5 mb-5">
+                <div className={`ios-app-icon w-11 h-11 shrink-0 ${currentTheme.shieldGlow}`}>
+                  <SelectedIcon className="w-5 h-5 text-white" />
+                </div>
+                <div className="min-w-0">
+                  <span className="block text-xs font-medium text-[#64D2FF] truncate">
+                    {selectedEnv.title}
                   </span>
-                  <h2 className="text-2xl sm:text-[28px] font-black text-white tracking-tight font-display">
+                  <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight font-display leading-tight">
                     Iniciar sesión
                   </h2>
-                  <p className="text-slate-300/80 text-xs sm:text-sm mt-1">
-                    Ingresa con tu cuenta oficial para acceder a <strong className="text-white font-semibold">{selectedEnv.title}</strong>.
-                  </p>
+                </div>
+              </div>
+
+              {/* Alerta de Desajuste RBAC */}
+              {rbacMismatch && (
+                <div className="p-3.5 mb-4 rounded-xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="block text-amber-300 font-bold mb-0.5">
+                        Acceso Restringido por Rol (RBAC)
+                      </strong>
+                      <p className="leading-relaxed text-[11px]">
+                        Credenciales válidas, pero tu rol (<strong>{rbacMismatch.userRoleLabel}</strong>) no tiene acceso al módulo <strong>{selectedEnv.title}</strong>.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onLoginSuccess(rbacMismatch.user, rbacMismatch.suggestedRoute);
+                      onClose();
+                    }}
+                    className="w-full mt-2.5 py-2 px-3 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:brightness-110 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all"
+                  >
+                    <span>Ir a mi módulo ({rbacMismatch.suggestedModuleName})</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* Mensaje de Error */}
+              {errorMsg && !rbacMismatch && (
+                <div className="p-3 mb-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                  <span className="break-words min-w-0">{errorMsg}</span>
+                </div>
+              )}
+
+              {/* Mensaje de Recuperación */}
+              {recoveryMessage && (
+                <div className="p-3 mb-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 text-xs flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400" />
+                  <span className="break-words min-w-0">{recoveryMessage}</span>
+                </div>
+              )}
+
+              {/* Formulario */}
+              <form
+                onSubmit={handleCredentialsSubmit}
+                autoComplete="off"
+                onInvalidCapture={() => {
+                  setButtonLiquidActive(false);
+                  setSubmitPhase('idle');
+                }}
+                className="space-y-3.5 w-full"
+              >
+                {/* Campo 1: Correo electrónico */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="login-email"
+                    className="block text-xs font-medium text-slate-300"
+                  >
+                    Correo electrónico
+                  </label>
+                  <div className={`relative flex items-center w-full min-h-[48px] bg-[#0B162C]/80 border border-white/12 rounded-2xl px-3.5 transition-all duration-200 ${currentTheme.inputFocus}`}>
+                    <Mail className="w-4 h-4 text-[#64D2FF]/75 mr-3 shrink-0" />
+                    <input
+                      type="email"
+                      name="login_identifier"
+                      id="login-email"
+                      autoComplete="off"
+                      aria-autocomplete="none"
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder="usuario@campana.com"
+                      className="login-decorated-input w-full bg-transparent border-none py-2.5 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0 dark-autofill"
+                      required
+                    />
+                  </div>
                 </div>
 
-                {/* Alerta de Desajuste RBAC */}
-                {rbacMismatch && (
-                  <div className="p-3.5 mb-4 rounded-xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs">
-                    <div className="flex items-start gap-2.5">
-                      <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                      <div>
-                        <strong className="block text-amber-300 font-bold mb-0.5">
-                          Acceso Restringido por Rol (RBAC)
-                        </strong>
-                        <p className="leading-relaxed text-[11px]">
-                          Credenciales válidas, pero tu rol (<strong>{rbacMismatch.userRoleLabel}</strong>) no tiene acceso al módulo <strong>{selectedEnv.title}</strong>.
-                        </p>
-                      </div>
-                    </div>
+                {/* Campo 2: Contraseña */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="login-password"
+                      className="text-xs font-medium text-slate-300"
+                    >
+                      Contraseña
+                    </label>
                     <button
                       type="button"
-                      onClick={() => {
-                        onLoginSuccess(rbacMismatch.user, rbacMismatch.suggestedRoute);
-                        onClose();
-                      }}
-                      className="w-full mt-2.5 py-2 px-3 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:brightness-110 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all"
+                      onClick={handlePasswordRecovery}
+                      disabled={isRecovering || isLoading}
+                      className={`text-xs font-medium min-h-[44px] px-1 transition-colors duration-200 cursor-pointer disabled:opacity-50 ${currentTheme.recoveryLink}`}
                     >
-                      <span>Ir a mi módulo ({rbacMismatch.suggestedModuleName})</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      {isRecovering ? 'Enviando…' : '¿Olvidaste tu contraseña?'}
                     </button>
                   </div>
-                )}
-
-                {/* Mensaje de Error */}
-                {errorMsg && !rbacMismatch && (
-                  <div className="p-3 mb-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
-                    <span className="break-words min-w-0">{errorMsg}</span>
-                  </div>
-                )}
-
-                {/* Mensaje de Recuperación */}
-                {recoveryMessage && (
-                  <div className="p-3 mb-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 text-xs flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400" />
-                    <span className="break-words min-w-0">{recoveryMessage}</span>
-                  </div>
-                )}
-
-                {/* Formulario */}
-                <form onSubmit={handleCredentialsSubmit} className="space-y-4 w-full">
-                  {/* Campo 1: USUARIO / CORREO ELECTRÓNICO */}
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="login-email"
-                      className="block text-[11px] font-bold text-slate-300 tracking-wider uppercase"
+                  <div className={`relative flex items-center w-full min-h-[48px] bg-[#0B162C]/80 border border-white/12 rounded-2xl pl-3.5 pr-1.5 transition-all duration-200 ${currentTheme.inputFocus}`}>
+                    <Lock className="w-4 h-4 text-[#64D2FF]/75 mr-3 shrink-0" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      name="login_secret"
+                      id="login-password"
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="login-decorated-input w-full bg-transparent border-none py-2.5 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0 dark-autofill"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setShowPassword((prev) => !prev);
+                      }}
+                      title={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
+                      aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
+                      className="w-11 h-11 min-h-[44px] min-w-[44px] ml-1 text-slate-400 hover:text-white rounded-xl hover:bg-white/8 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] transition-colors flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      Correo electrónico oficial
-                    </label>
-                    <div className={`relative flex items-center w-full min-h-[48px] bg-[#0B162C]/80 border border-white/12 rounded-2xl px-3.5 transition-all duration-200 ${currentTheme.inputFocus}`}>
-                      <Mail className="w-4 h-4 text-[#64D2FF]/75 mr-3 shrink-0" />
-                      <input
-                        type="email"
-                        name="email"
-                        id="login-email"
-                        autoComplete="username email"
-                        value={identifier}
-                        onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="usuario@campana.com"
-                        className="login-decorated-input w-full bg-transparent border-none py-2.5 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0 dark-autofill"
-                        required
-                      />
-                    </div>
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
+                </div>
 
-                  {/* Campo 2: CONTRASEÑA */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <label
-                        htmlFor="login-password"
-                        className="text-[11px] font-bold text-slate-300 tracking-wider uppercase"
-                      >
-                        Contraseña
-                      </label>
-                      <button
-                        type="button"
-                        onClick={handlePasswordRecovery}
-                        disabled={isRecovering || isLoading}
-                        className={`text-xs font-semibold min-h-[44px] px-2 transition-colors duration-200 cursor-pointer disabled:opacity-50 ${currentTheme.recoveryLink}`}
-                      >
-                        {isRecovering ? 'Enviando enlace…' : '¿Olvidaste tu contraseña?'}
-                      </button>
-                    </div>
-                    <div className={`relative flex items-center w-full min-h-[48px] bg-[#0B162C]/80 border border-white/12 rounded-2xl pl-3.5 pr-1.5 transition-all duration-200 ${currentTheme.inputFocus}`}>
-                      <Lock className="w-4 h-4 text-[#64D2FF]/75 mr-3 shrink-0" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        name="password"
-                        id="login-password"
-                        autoComplete="current-password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="login-decorated-input w-full bg-transparent border-none py-2.5 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0 dark-autofill"
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setShowPassword((prev) => !prev);
-                        }}
-                        title={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
-                        aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
-                        className="w-11 h-11 min-h-[44px] min-w-[44px] ml-1 text-slate-400 hover:text-white rounded-xl hover:bg-white/8 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] transition-colors flex items-center justify-center shrink-0 cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
+                {/* Checkbox: Recordar este dispositivo */}
+                <div>
+                  <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-slate-300/85 hover:text-white text-xs min-h-[44px]">
+                    <input
+                      type="checkbox"
+                      checked={rememberDevice}
+                      onChange={(e) => setRememberDevice(e.target.checked)}
+                      className={`w-4 h-4 rounded border-white/20 bg-[#0B162C] cursor-pointer transition-colors duration-200 ${currentTheme.checkboxAccent}`}
+                    />
+                    <span>Recordar este dispositivo</span>
+                  </label>
+                </div>
 
-                  {/* Checkbox: Recordar este dispositivo */}
-                  <div className="pt-0.5">
-                    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-slate-300/85 hover:text-white text-xs sm:text-sm min-h-[44px]">
-                      <input
-                        type="checkbox"
-                        checked={rememberDevice}
-                        onChange={(e) => setRememberDevice(e.target.checked)}
-                        className={`w-4 h-4 rounded border-white/20 bg-[#0B162C] cursor-pointer transition-colors duration-200 ${currentTheme.checkboxAccent}`}
-                      />
-                      <span>Recordar este dispositivo</span>
-                    </label>
-                  </div>
-
-                  {/* Botón Primario: Iniciar Sesión */}
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className={`w-full min-h-[48px] mt-1 py-3 px-4 rounded-2xl ${currentTheme.submitButton} hover:brightness-110 active:scale-[0.985] text-white font-bold text-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF]`}
-                  >
-                    {isLoading ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span>Validando credenciales...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Iniciar Sesión</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
-                </form>
-              </div>
+                {/* Botón Primario: Liquid Glass activado EXCLUSIVAMENTE al presionar Iniciar Sesión */}
+                <motion.button
+                  type="submit"
+                  disabled={isLoading || submitPhase === 'success'}
+                  onPointerDown={handleSubmitPointerDown}
+                  whileTap={!isLoading && submitPhase !== 'success' ? { scale: 0.968 } : undefined}
+                  transition={IOS_SPRING.interactive}
+                  className={`relative overflow-hidden w-full h-[48px] min-h-[48px] px-4 rounded-2xl ${
+                    submitPhase === 'success'
+                      ? 'bg-gradient-to-r from-[#30D158] via-[#0A84FF] to-[#5E5CE6] shadow-[0_12px_30px_rgba(48,209,88,0.42)]'
+                      : currentTheme.submitButton
+                  } hover:brightness-110 text-white font-bold text-sm transition-[filter,box-shadow] duration-200 cursor-pointer flex items-center justify-center border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] disabled:cursor-wait`}
+                >
+                  <LiquidGlassButtonSurface
+                    active={buttonLiquidActive || submitPhase !== 'idle'}
+                    phase={submitPhase}
+                    origin={buttonDropOrigin}
+                    triggerId={buttonTriggerId}
+                  />
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={submitPhase === 'success' ? 'success' : isLoading ? 'submitting' : 'idle'}
+                      initial={{ opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -3 }}
+                      transition={{ duration: 0.12, ease: [0.32, 0.72, 0, 1] }}
+                      className="relative z-10 inline-flex items-center justify-center gap-2 h-5 leading-none"
+                    >
+                      {submitPhase === 'success' ? (
+                        <>
+                          <Check className="w-4 h-4 text-white shrink-0" />
+                          <span>Acceso verificado</span>
+                        </>
+                      ) : isLoading ? (
+                        <>
+                          <span className="w-4 h-4 border-2 border-white/35 border-t-white rounded-full animate-spin shrink-0" />
+                          <span>Verificando sesión...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Iniciar Sesión</span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
+                        </>
+                      )}
+                    </motion.span>
+                  </AnimatePresence>
+                </motion.button>
+              </form>
             </motion.div>
             );
           })()}
+          </AnimatePresence>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
-};
+});

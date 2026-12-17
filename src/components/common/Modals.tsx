@@ -2,14 +2,10 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { E14Record, CalendarEvent, BankTransaction, UserRole } from '../../types';
 import { X, Check, Sparkles, UploadCloud, ShieldCheck, AlertCircle, Plus, Calendar as CalendarIcon, Crown, UserCheck, Eye, Trash2, UserPlus, Users, Search, Award, MapPin, CheckSquare, Shield } from 'lucide-react';
+import { IOS_SPRING, iosBackdropVariants } from '../../utils/appleMotion';
 
 // iOS Spring Physics Configuration
-const iosModalSpring = {
-  type: 'spring' as const,
-  stiffness: 380,
-  damping: 32,
-  mass: 0.85
-};
+const iosModalSpring = IOS_SPRING.sheet;
 
 export interface UserRoleAccount {
   id: string;
@@ -228,13 +224,13 @@ export const Modals: React.FC<ModalsProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 md:p-6 overflow-hidden select-none">
           {/* Glassmorphism Backdrop Overlay with Dismissible Click */}
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
+            variants={iosBackdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
             onClick={onClose}
             aria-hidden="true"
-            className="absolute inset-0 bg-black/75 backdrop-blur-xl cursor-pointer"
+            className="absolute inset-0 bg-black/78 cursor-pointer"
           />
 
           {/* Modal Container Card with iOS Spring, Drag-to-Dismiss, Glassmorphism & Stacking */}

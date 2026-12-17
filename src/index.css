@@ -1353,15 +1353,22 @@ select:-webkit-autofill:active {
   border-radius: inherit;
 }
 
-/* Modal and input-specific dark autofill override */
+/* Modal and input-specific transparent dark autofill override (never paints a visible box) */
 .dark-autofill:-webkit-autofill,
 .dark-autofill:-webkit-autofill:hover,
 .dark-autofill:-webkit-autofill:focus,
-.dark-autofill:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #020617 inset !important;
-  -webkit-text-fill-color: #ffffff !important;
-  caret-color: #ffffff !important;
-  transition: background-color 5000s ease-in-out 0s;
+.dark-autofill:-webkit-autofill:active,
+.login-decorated-input:-webkit-autofill,
+.login-decorated-input:-webkit-autofill:hover,
+.login-decorated-input:-webkit-autofill:focus,
+.login-decorated-input:-webkit-autofill:active {
+  -webkit-box-shadow: none !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+  caret-color: #f1f5f9 !important;
+  transition: background-color 9999999s ease-in-out 0s, color 9999999s ease-in-out 0s !important;
 }
 
 /* ==========================================================================
@@ -1522,23 +1529,54 @@ button:not(:disabled),
 }
 
 .modal-backdrop-animate {
-  animation: modalBackdropFade 0.24s ease-out forwards !important;
+  animation: modalBackdropFade 0.2s var(--ios-spring) forwards !important;
   will-change: opacity;
   backface-visibility: hidden;
 }
 
 .modal-container-animate {
-  animation: modalContainerEnter 0.34s var(--ios-spring) forwards !important;
+  animation: modalContainerEnter 0.24s var(--ios-spring) forwards !important;
   will-change: transform, opacity;
   transform-origin: center center;
   backface-visibility: hidden;
 }
 
 .dropdown-animate {
-  animation: dropdownEnter 0.26s var(--ios-spring) forwards !important;
+  animation: dropdownEnter 0.18s var(--ios-spring) forwards !important;
   will-change: transform, opacity;
   transform-origin: top right;
   backface-visibility: hidden;
+}
+
+/* Microinteracción táctil unificada para botones y paneles interactivos */
+.ios-interactive {
+  transition: transform 0.18s var(--ios-spring), box-shadow 0.2s var(--ios-spring), border-color 0.18s ease, background-color 0.18s ease, filter 0.18s ease;
+}
+
+.ios-interactive:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Barra superior discreta de carga estilo iOS */
+@keyframes iosProgressSweep {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateX(15%) scaleX(0.65);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(120%) scaleX(0.35);
+    opacity: 0.7;
+  }
+}
+
+.ios-progress-bar {
+  animation: iosProgressSweep 1.25s var(--ios-spring) infinite;
+  transform-origin: left center;
+  will-change: transform, opacity;
 }
 
 /* --------------------------------------------------------------------------
@@ -1586,20 +1624,20 @@ button:not(:disabled),
 .animate-fade-in,
 .animate-fadeIn,
 .animate-in {
-  animation: viewFadeIn 0.16s var(--ios-spring) forwards !important;
+  animation: viewFadeIn 0.2s var(--ios-spring) forwards !important;
   will-change: opacity;
   backface-visibility: hidden;
 }
 
 .animate-slideDown {
-  animation: slideDownEnter 0.28s var(--ios-spring) forwards !important;
+  animation: slideDownEnter 0.22s var(--ios-spring) forwards !important;
   will-change: transform, opacity;
   transform: translateZ(0);
   backface-visibility: hidden;
 }
 
 .animate-slide-up {
-  animation: slideUpEnter 0.32s var(--ios-spring) forwards !important;
+  animation: slideUpEnter 0.24s var(--ios-spring) forwards !important;
   will-change: transform, opacity;
   transform: translateZ(0);
   backface-visibility: hidden;
@@ -1608,17 +1646,6 @@ button:not(:disabled),
 .animate-spin-slow {
   animation: spinSlow 12s linear infinite !important;
   will-change: transform;
-}
-
-.modal-backdrop-animate {
-  animation: modalBackdropFade 0.24s var(--ios-spring) forwards !important;
-  will-change: opacity;
-}
-
-.modal-container-animate {
-  animation: slideUpEnter 0.34s var(--ios-spring) forwards !important;
-  will-change: transform, opacity;
-  transform: translateZ(0);
 }
 
 /* Sidebar Nav Item Glows on hover */
@@ -3475,6 +3502,65 @@ textarea {
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.28);
   margin: 0 auto;
+}
+
+/* Onda de gota líquida y reflejo cristalino exclusivos del botón Iniciar Sesión */
+@keyframes liquidDropExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.15);
+    opacity: 0.72;
+  }
+  70% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(3.4);
+    opacity: 0;
+  }
+}
+
+@keyframes liquidBtnSheenSweep {
+  0% {
+    transform: translateX(-115%) skewX(-16deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(135%) skewX(-16deg);
+    opacity: 0;
+  }
+}
+
+.liquid-drop-wave {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(100, 210, 255, 0.35) 42%,
+    transparent 72%
+  );
+  animation: liquidDropExpand 0.62s var(--ios-spring) forwards;
+  will-change: transform, opacity;
+}
+
+.liquid-btn-sheen {
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.26) 50%,
+    transparent 100%
+  );
+  animation: liquidBtnSheenSweep 1.35s var(--ios-spring) infinite;
+  will-change: transform, opacity;
 }
 
 /* Apple Capsule Primary & Secondary Buttons */

@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { iosBackdropVariants, iosSheetVariants } from '../../utils/appleMotion';
 import { 
   ShieldAlert, 
   LayoutGrid, 
@@ -28,25 +29,25 @@ export const GlobalAdminAccessModeModal: React.FC<GlobalAdminAccessModeModalProp
   onSelectModulesExploration,
   onCancelLogout,
 }) => {
-  if (!isOpen) return null;
-
   return (
     <AnimatePresence>
+      {isOpen && (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         {/* Backdrop */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          variants={iosBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
           className="fixed inset-0 bg-[#020617]/85 backdrop-blur-xl"
         />
 
         {/* Modal Window */}
         <motion.div
-          initial={{ scale: 0.94, opacity: 0, y: 16 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.94, opacity: 0, y: 16 }}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
+          variants={iosSheetVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
           className="relative w-full max-w-2xl bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-cyan-950/40 text-slate-100 z-10 overflow-hidden font-sans"
         >
           {/* Subtle Ambient Glow */}
@@ -192,6 +193,7 @@ export const GlobalAdminAccessModeModal: React.FC<GlobalAdminAccessModeModalProp
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 };

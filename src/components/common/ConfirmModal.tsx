@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { AlertTriangle, Trash2, Info, CheckCircle2, XCircle, X, ShieldAlert } from 'lucide-react';
+import { iosBackdropVariants, iosSheetVariants, iosToastVariants } from '../../utils/appleMotion';
 
 export type ConfirmVariant = 'danger' | 'warning' | 'info';
 
@@ -189,9 +191,14 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
       {children}
 
       {/* Global Apple iOS Sheet Confirmation Modal */}
+      <AnimatePresence>
       {activeModal && (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4 modal-backdrop-animate"
+        <motion.div
+          variants={iosBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4"
           style={{ zIndex: 10000 }}
           role="dialog"
           aria-modal="true"
@@ -200,7 +207,13 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
             if (e.target === e.currentTarget && !isSubmitting) handleCancel();
           }}
         >
-          <div className="ios-sheet-modal max-w-md w-full p-6 text-white relative overflow-hidden modal-container-animate">
+          <motion.div
+            variants={iosSheetVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="ios-sheet-modal max-w-md w-full p-6 text-white relative overflow-hidden"
+          >
             <div className="ios-sheet-grabber mb-4" />
 
             {/* Header Icon */}
@@ -239,7 +252,7 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 type="button"
                 onClick={handleCancel}
                 disabled={isSubmitting}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-white/15 bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-sm font-medium transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl border border-white/15 bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-sm font-medium ios-interactive cursor-pointer disabled:opacity-50 flex items-center justify-center"
               >
                 {activeModal.options.cancelText || 'Cancelar'}
               </button>
@@ -247,7 +260,7 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 type="button"
                 onClick={handleConfirm}
                 disabled={isSubmitting}
-                className={`${confirmBtnClass} min-h-[44px]`}
+                className={`${confirmBtnClass} min-h-[44px] ios-interactive`}
               >
                 {isSubmitting ? (
                   <>
@@ -259,16 +272,17 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 )}
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Global Dark Glassmorphic Toast Stack */}
-      {toasts.length > 0 && (
-        <div
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0.75rem))] md:bottom-5 right-3 md:right-5 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-3 sm:px-0"
-          style={{ zIndex: 10001 }}
-        >
+      <div
+        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0.75rem))] md:bottom-5 right-3 md:right-5 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-3 sm:px-0"
+        style={{ zIndex: 10001 }}
+      >
+        <AnimatePresence initial={false}>
           {toasts.map((t) => {
             const borderStyle =
               t.type === 'success'
@@ -280,9 +294,13 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 : 'border-cyan-500/40 bg-slate-900/95 text-cyan-100 shadow-[0_15px_35px_rgba(0,0,0,0.55)]';
 
             return (
-              <div
+              <motion.div
                 key={t.id}
-                className={`pointer-events-auto backdrop-blur-2xl backdrop-saturate-[190%] border rounded-[22px] p-3.5 flex items-start gap-3 animate-fade-in shadow-[0_18px_42px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.16)] ${borderStyle}`}
+                variants={iosToastVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className={`pointer-events-auto backdrop-blur-2xl backdrop-saturate-[190%] border rounded-[22px] p-3.5 flex items-start gap-3 shadow-[0_18px_42px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.16)] ${borderStyle}`}
               >
                 <div
                   className={`ios-app-icon w-8 h-8 shrink-0 ${
@@ -316,11 +334,11 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
-              </div>
+              </motion.div>
             );
           })}
-        </div>
-      )}
+        </AnimatePresence>
+      </div>
     </ConfirmDialogContext.Provider>
   );
 };
