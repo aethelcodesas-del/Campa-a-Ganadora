@@ -65,9 +65,10 @@ test('Performance & Build: no duplicate Google Fonts CSS @import, lazy jsPDF, ze
 });
 
 test('App Shell: MotionConfig reducedMotion=user, lazy GlobalAdminAccessModeModal, clean Header telemetry', () => {
+  const mainTsx = read('src/main.tsx');
+  assert.ok(mainTsx.includes('MotionConfig'), 'main.tsx must import MotionConfig from motion/react');
+  assert.ok(mainTsx.includes('reducedMotion="user"'), 'main.tsx must wrap UI with <MotionConfig reducedMotion="user">');
   const appTsx = read('src/App.tsx');
-  assert.ok(appTsx.includes('MotionConfig'), 'App.tsx must import MotionConfig from motion/react');
-  assert.ok(appTsx.includes('reducedMotion="user"'), 'App.tsx must wrap UI with <MotionConfig reducedMotion="user">');
   assert.match(
     appTsx,
     /lazy\(\s*\(\)\s*=>\s*import\(['"]\.\/components\/global-admin\/GlobalAdminAccessModeModal['"]\)/,

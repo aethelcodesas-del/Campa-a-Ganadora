@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { GlobalAdminCampaign } from '../../../types/globalAdmin';
 import { GlobalAdminService } from '../../../services/globalAdminService';
 import { colombiaTerritorialData } from '../../../data/colombiaTerritorialData';
@@ -262,29 +263,35 @@ export const GlobalAdminCampaigns: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-sans tabular-nums">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 backdrop-blur-md">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-white font-mono flex items-center gap-2">
-            <Flag className="w-5 h-5 text-cyan-400" />
-            ADMINISTRACIÓN DE CAMPAÑAS ELECTORALES
-          </h2>
-          <p className="text-xs text-slate-400 font-mono mt-1">
-            Supervisión multi-inquilino de campañas activas, techos presupuestales CNE y cobertura territorial.
-          </p>
+      <div className="ios-liquid-glass flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-[28px] p-5 sm:p-6">
+        <div className="flex items-start gap-3.5">
+          <div className="ios-app-icon ios-icon-green w-11 h-11 shrink-0">
+            <Flag className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h2 className="text-lg sm:text-xl font-extrabold text-white font-display tracking-tight">
+              Administración de Campañas Electorales
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+              Supervisión multi-inquilino de campañas activas, techos presupuestales CNE y cobertura territorial.
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <button
+            type="button"
             onClick={fetchData}
             disabled={loading}
-            className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono border border-slate-700 transition-colors"
+            className="ios-liquid-pill min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full text-slate-200 hover:text-white text-xs font-semibold transition-all cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#64D2FF] ${loading ? 'animate-spin' : ''}`} />
             <span>Refrescar</span>
           </button>
           <button
+            type="button"
             onClick={() => {
               setEditingCampaign(null);
               setFormData({
@@ -304,64 +311,66 @@ export const GlobalAdminCampaigns: React.FC = () => {
               setShowAccessPassword(false);
               setShowCreateModal(true);
             }}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-mono font-semibold shadow-lg shadow-cyan-900/20 transition-all"
+            className="ios-btn-primary min-h-[44px] !py-2 !px-4 text-xs"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
             <span>Nueva Campaña</span>
-            <kbd className="hidden rounded border border-cyan-300/30 bg-cyan-950/40 px-1.5 py-0.5 text-[9px] text-cyan-100 lg:inline">Ctrl N</kbd>
+            <kbd className="hidden rounded border border-white/25 bg-white/10 px-1.5 py-0.5 text-[9px] text-white lg:inline">Ctrl N</kbd>
           </button>
         </div>
       </div>
 
       {/* Notifications */}
       {successMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 text-xs font-mono flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+        <div className="p-4 rounded-2xl bg-[#30D158]/14 border border-[#30D158]/35 text-emerald-200 text-xs font-medium flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#30D158]" />
           <span>{successMsg}</span>
         </div>
       )}
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-300 text-xs font-mono flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+        <div className="p-4 rounded-2xl bg-[#FF453A]/14 border border-[#FF453A]/35 text-rose-200 text-xs font-medium flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-[#FF453A]" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Search Filter and View Mode Toggle */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="relative flex-1 bg-slate-900/60 border border-slate-800/80 rounded-xl p-2.5 backdrop-blur-md">
-          <Search className="w-4 h-4 text-slate-500 absolute left-5 top-1/2 -translate-y-1/2" />
+        <div className="ios-liquid-glass relative flex-1 min-w-0 rounded-3xl p-2">
+          <Search className="w-4 h-4 text-slate-400 absolute left-5 top-1/2 -translate-y-1/2" />
           <input
             ref={searchInputRef}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar campaña por nombre, candidato, departamento o municipio..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-10 pr-3 py-2 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            className="w-full min-h-[44px] bg-[#060E20]/80 border border-white/12 rounded-2xl pl-10 pr-16 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45"
           />
-          <kbd className="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[9px] text-slate-500 sm:block">Ctrl K</kbd>
+          <kbd className="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded border border-white/15 bg-white/6 px-1.5 py-0.5 text-[9px] text-slate-400 sm:block">Ctrl K</kbd>
         </div>
 
-        <div className="flex items-center gap-1 bg-slate-900/80 border border-slate-800 rounded-xl p-1 shrink-0 self-end sm:self-auto">
+        <div className="ios-segmented-control shrink-0 w-full sm:w-auto justify-center sm:justify-start">
           <button
+            type="button"
             onClick={() => setViewMode('list')}
             title="Vista en Lista"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-colors ${
+            className={`min-h-[44px] flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
               viewMode === 'list'
-                ? 'bg-cyan-600 text-white font-bold shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                ? 'bg-apple-gradient text-white font-bold shadow-md'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             <LayoutList className="w-3.5 h-3.5" />
             <span>Lista</span>
           </button>
           <button
+            type="button"
             onClick={() => setViewMode('grid')}
             title="Vista en Tarjetas"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-colors ${
+            className={`min-h-[44px] flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
               viewMode === 'grid'
-                ? 'bg-cyan-600 text-white font-bold shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                ? 'bg-apple-gradient text-white font-bold shadow-md'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
@@ -372,18 +381,18 @@ export const GlobalAdminCampaigns: React.FC = () => {
 
       {/* Campaigns View (List or Grid) */}
       {viewMode === 'list' ? (
-        <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md shadow-xl">
+        <div className="ios-liquid-glass min-w-0 rounded-[28px] overflow-hidden">
           <div className="overflow-x-auto w-full max-w-full">
-            <table className="w-full text-left text-xs font-sans">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="text-slate-400 border-b border-slate-800/80 bg-slate-950/70 uppercase tracking-wider text-[11px] font-semibold">
-                  <th className="py-3.5 px-4 whitespace-nowrap">CAMPAÑA / CÓDIGO</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">CANDIDATO & CARGO</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">UBICACIÓN</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">PRESUPUESTO CNE</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">ESTADO</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">CREADA</th>
-                  <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[340px]">ACCIONES</th>
+                <tr className="text-slate-400 border-b border-white/10 bg-[#060E20]/60 text-[11px] font-semibold">
+                  <th className="py-3.5 px-4 whitespace-nowrap">Campaña / Código</th>
+                  <th className="py-3.5 px-4 whitespace-nowrap">Candidato y cargo</th>
+                  <th className="py-3.5 px-4 whitespace-nowrap">Ubicación</th>
+                  <th className="py-3.5 px-4 whitespace-nowrap">Presupuesto CNE</th>
+                  <th className="py-3.5 px-4 whitespace-nowrap">Estado</th>
+                  <th className="py-3.5 px-4 whitespace-nowrap">Creada</th>
+                  <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[340px]">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50">
@@ -400,7 +409,7 @@ export const GlobalAdminCampaigns: React.FC = () => {
                         <div className="space-y-1">
                           <span className="text-white font-bold text-sm block tracking-tight">{camp.name}</span>
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[10px] bg-slate-950 text-cyan-300 font-mono px-2 py-0.5 rounded border border-slate-800">
+                            <span className="text-[10px] bg-white/8 text-[#64D2FF] font-semibold px-2.5 py-0.5 rounded-full border border-white/12">
                               {camp.code}
                             </span>
                             {camp.isDemo && (
@@ -460,35 +469,39 @@ export const GlobalAdminCampaigns: React.FC = () => {
                         <div className="inline-flex items-center justify-end gap-1.5 flex-nowrap">
                           {camp.status === 'Activa' ? (
                             <button
+                              type="button"
                               onClick={() => handleToggleStatus(camp, 'En Pausa')}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 hover:text-amber-200 text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-amber-950/30 cursor-pointer"
+                              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#FF9F0A]/35 bg-[#FF9F0A]/14 hover:bg-[#FF9F0A]/24 text-[#FF9F0A] text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                               title="Pausar campaña"
                             >
-                              <PauseCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                              <PauseCircle className="w-3.5 h-3.5 shrink-0" />
                               <span>Pausar</span>
                             </button>
                           ) : (
                             <button
+                              type="button"
                               onClick={() => handleToggleStatus(camp, 'Activa')}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 hover:text-emerald-200 text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-emerald-950/30 cursor-pointer"
+                              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#30D158]/35 bg-[#30D158]/14 hover:bg-[#30D158]/24 text-[#30D158] text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                               title="Activar campaña"
                             >
-                              <PlayCircle className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                              <PlayCircle className="w-3.5 h-3.5 shrink-0" />
                               <span>Activar</span>
                             </button>
                           )}
                           <button
+                            type="button"
                             onClick={() => openEditCampaign(camp)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 hover:text-cyan-200 text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-cyan-950/30 cursor-pointer"
+                            className="ios-liquid-pill min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[#64D2FF] hover:text-white text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                             title="Modificar datos de la campaña"
                           >
-                            <Pencil className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
+                            <Pencil className="w-3.5 h-3.5 shrink-0" />
                             <span>Editar</span>
                           </button>
                           {camp.status !== 'Finalizada' && (
                             <button
+                              type="button"
                               onClick={() => handleToggleStatus(camp, 'Finalizada')}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-black/30 cursor-pointer"
+                              className="ios-liquid-pill min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-slate-200 hover:text-white text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                               title="Finalizar campaña"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-slate-400" />
@@ -496,11 +509,12 @@ export const GlobalAdminCampaigns: React.FC = () => {
                             </button>
                           )}
                           <button
+                            type="button"
                             onClick={() => setCampaignToDelete(camp)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-rose-950/30 cursor-pointer"
+                            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#FF453A]/35 bg-[#FF453A]/14 hover:bg-[#FF453A]/24 text-[#FF6961] text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                             title="Eliminar campaña y accesos"
                           >
-                            <Trash2 className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+                            <Trash2 className="w-3.5 h-3.5 shrink-0" />
                             <span>Eliminar</span>
                           </button>
                         </div>
@@ -517,12 +531,12 @@ export const GlobalAdminCampaigns: React.FC = () => {
           {filteredCampaigns.map((camp) => (
             <div
               key={camp.id}
-              className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 backdrop-blur-md shadow-xl flex flex-col justify-between"
+              className="ios-liquid-glass min-w-0 rounded-[26px] p-5 flex flex-col justify-between"
             >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="text-[10px] bg-slate-950 text-cyan-300 font-mono px-2 py-0.5 rounded border border-slate-800">{camp.code}</span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div className="flex flex-wrap gap-1.5 min-w-0">
+                    <span className="text-[10px] bg-white/8 text-[#64D2FF] font-semibold px-2.5 py-0.5 rounded-full border border-white/12">{camp.code}</span>
                     {camp.isDemo && (
                       <span className="rounded border border-violet-500/40 bg-violet-950/70 px-2 py-0.5 text-[10px] font-bold text-violet-300">
                         DEMO · vence {camp.demoExpiresAt ? new Date(camp.demoExpiresAt).toLocaleString('es-CO') : ''}
@@ -540,61 +554,65 @@ export const GlobalAdminCampaigns: React.FC = () => {
                   </span>
                 </div>
 
-                <h3 className="text-base font-bold text-white mb-1 tracking-tight font-sans">{camp.name}</h3>
-                <p className="text-xs text-slate-400 flex items-center gap-1 mb-3 font-sans">
-                  <Vote className="w-3.5 h-3.5 text-cyan-400" />
-                  Candidato: <strong className="text-slate-200">{camp.candidateName}</strong> ({camp.type})
+                <h3 className="text-base font-bold text-white mb-1 tracking-tight font-display break-words">{camp.name}</h3>
+                <p className="text-xs text-slate-400 flex flex-wrap items-center gap-1 mb-3 font-sans">
+                  <Vote className="w-3.5 h-3.5 text-[#64D2FF] shrink-0" />
+                  <span>Candidato: <strong className="text-slate-200">{camp.candidateName}</strong> ({camp.type})</span>
                 </p>
 
-                <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800/80 space-y-2 text-xs mb-4 font-sans">
-                  <div className="flex items-center justify-between text-slate-400 text-[11px]">
-                    <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-slate-500" /> Ubicación</span>
-                    <span className="text-slate-200 font-medium">{camp.city}, {camp.department}</span>
+                <div className="p-3 bg-[#060E20]/75 rounded-2xl border border-white/10 space-y-2 text-xs mb-4 font-sans">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400 text-[11px]">
+                    <span className="flex items-center gap-1 shrink-0"><MapPin className="w-3 h-3 text-slate-500" /> Ubicación</span>
+                    <span className="text-slate-200 font-medium text-right break-words">{camp.city}, {camp.department}</span>
                   </div>
-                  <div className="flex items-center justify-between text-slate-400 text-[11px]">
-                    <span className="flex items-center gap-1"><DollarSign className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Presupuesto / Tope CNE</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400 text-[11px]">
+                    <span className="flex items-center gap-1 shrink-0"><DollarSign className="w-3.5 h-3.5 text-[#30D158] shrink-0" /> Presupuesto / Tope CNE</span>
                     <span className="text-slate-200 font-semibold">${(camp.budgetLimitCop / 1000000).toFixed(0)}M COP</span>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3.5 border-t border-slate-800/80 flex flex-col gap-2.5 font-sans">
-                <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <div className="pt-3.5 border-t border-white/10 flex flex-col gap-2.5 font-sans">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                   <span>Creada: {new Date(camp.createdAt).toLocaleDateString()}</span>
                   <span>{camp.status}</span>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
                   {camp.status === 'Activa' ? (
                     <button
+                      type="button"
                       onClick={() => handleToggleStatus(camp, 'En Pausa')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 hover:text-amber-200 text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-amber-950/30 cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#FF9F0A]/35 bg-[#FF9F0A]/14 hover:bg-[#FF9F0A]/24 text-[#FF9F0A] text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                       title="Pausar campaña"
                     >
-                      <PauseCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                      <PauseCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>Pausar</span>
                     </button>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => handleToggleStatus(camp, 'Activa')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 hover:text-emerald-200 text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-emerald-950/30 cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#30D158]/35 bg-[#30D158]/14 hover:bg-[#30D158]/24 text-[#30D158] text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                       title="Activar campaña"
                     >
-                      <PlayCircle className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                      <PlayCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>Activar</span>
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={() => openEditCampaign(camp)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 hover:text-cyan-200 text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-cyan-950/30 cursor-pointer"
+                    className="ios-liquid-pill min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[#64D2FF] hover:text-white text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                     title="Modificar datos de la campaña"
                   >
-                    <Pencil className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
+                    <Pencil className="w-3.5 h-3.5 shrink-0" />
                     <span>Editar</span>
                   </button>
                   {camp.status !== 'Finalizada' && (
                     <button
+                      type="button"
                       onClick={() => handleToggleStatus(camp, 'Finalizada')}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-black/30 cursor-pointer"
+                      className="ios-liquid-pill min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-slate-200 hover:text-white text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                       title="Finalizar campaña"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-slate-400" />
@@ -602,11 +620,12 @@ export const GlobalAdminCampaigns: React.FC = () => {
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={() => setCampaignToDelete(camp)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 text-xs font-medium whitespace-nowrap transition-all active:scale-95 shadow-sm shadow-rose-950/30 cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#FF453A]/35 bg-[#FF453A]/14 hover:bg-[#FF453A]/24 text-[#FF6961] text-xs font-semibold whitespace-nowrap transition-all active:scale-95 cursor-pointer"
                     title="Eliminar campaña y accesos"
                   >
-                    <Trash2 className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Eliminar</span>
                   </button>
                 </div>
@@ -617,12 +636,13 @@ export const GlobalAdminCampaigns: React.FC = () => {
       )}
 
       {/* CREATE MODAL */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-5xl max-h-[92vh] overflow-y-auto p-5 sm:p-7 lg:p-8 shadow-2xl font-mono text-xs">
-            <h3 className="text-base font-bold text-white mb-1 flex items-center gap-2">
-              <Flag className="w-4 h-4 text-cyan-400" />
-              {editingCampaign ? 'MODIFICAR CAMPAÑA ELECTORAL' : 'REGISTRAR NUEVA CAMPAÑA ELECTORAL'}
+      {showCreateModal && typeof document !== 'undefined' && createPortal(
+        <div className="global-admin-shell fixed inset-0 z-[1200] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="ios-sheet-modal w-full max-w-5xl max-h-[90dvh] my-auto overflow-y-auto p-5 sm:p-7 lg:p-8 shadow-2xl text-xs">
+            <div className="ios-sheet-grabber mb-4 opacity-70" />
+            <h3 className="text-base sm:text-lg font-bold font-display text-white mb-1 flex items-center gap-2">
+              <Flag className="w-4 h-4 text-[#64D2FF]" />
+              {editingCampaign ? 'Modificar Campaña Electoral' : 'Registrar Nueva Campaña Electoral'}
             </h3>
             <p className="text-slate-400 mb-4">
               {editingCampaign ? 'Actualiza los datos, la jurisdicción y el presupuesto de la campaña.' : 'Crea un espacio de campaña aislado con asignación de presupuesto y territorio.'}
@@ -638,25 +658,25 @@ export const GlobalAdminCampaigns: React.FC = () => {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Ej: Campaña Municipal 2026"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                  className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                 />
               </div>
 
-              {!editingCampaign && <div className="rounded-xl border border-cyan-500/25 bg-slate-950/60 p-4 space-y-3">
-                <div className="flex items-start gap-2">
-                  <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/60 p-2 text-cyan-300">
-                    <KeyRound className="h-4 w-4" />
+              {!editingCampaign && <div className="rounded-2xl border border-[#0A84FF]/28 bg-[#060E20]/75 p-4 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <div className="ios-app-icon w-9 h-9 shrink-0">
+                    <KeyRound className="h-4 w-4 text-white" />
                   </div>
-                  <div>
-                    <h4 className="font-bold text-white">Acceso del propietario de la campaña</h4>
-                    <p className="text-[10px] leading-relaxed text-slate-400">Estas credenciales permitirán ingresar al software. La contraseña se almacena cifrada exclusivamente en el servidor de autenticación.</p>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-white font-display">Acceso del propietario de la campaña</h4>
+                    <p className="text-[11px] leading-relaxed text-slate-400">Estas credenciales permitirán ingresar al software. La contraseña se almacena cifrada exclusivamente en el servidor de autenticación.</p>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 mb-1">Correo / usuario de acceso</label>
+                  <label className="block text-slate-300 font-medium mb-1">Correo / usuario de acceso</label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                    <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
                       type="email"
                       required
@@ -664,14 +684,14 @@ export const GlobalAdminCampaigns: React.FC = () => {
                       value={formData.accessEmail}
                       onChange={(e) => setFormData({ ...formData, accessEmail: e.target.value.trimStart().toLowerCase() })}
                       placeholder="propietario@campana.com"
-                      className="w-full rounded-lg border border-slate-800 bg-slate-950 py-2.5 pl-10 pr-3 text-slate-200 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
+                      className="w-full min-h-[44px] rounded-2xl border border-white/14 bg-[#060E20]/85 py-2.5 pl-10 pr-3.5 text-slate-100 outline-none focus:border-[#0A84FF]"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-slate-300 mb-1">Contraseña temporal</label>
+                    <label className="block text-slate-300 font-medium mb-1">Contraseña temporal</label>
                     <div className="relative">
                       <input
                         type={showAccessPassword ? 'text' : 'password'}
@@ -681,20 +701,20 @@ export const GlobalAdminCampaigns: React.FC = () => {
                         value={formData.accessPassword}
                         onChange={(e) => setFormData({ ...formData, accessPassword: e.target.value })}
                         placeholder="Mínimo 10 caracteres"
-                        className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2.5 pr-10 text-slate-200 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
+                        className="w-full min-h-[44px] rounded-2xl border border-white/14 bg-[#060E20]/85 px-3.5 py-2.5 pr-11 text-slate-100 outline-none focus:border-[#0A84FF]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowAccessPassword((value) => !value)}
                         aria-label={showAccessPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 hover:text-cyan-300"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-[#64D2FF] cursor-pointer"
                       >
                         {showAccessPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">Confirmar contraseña</label>
+                    <label className="block text-slate-300 font-medium mb-1">Confirmar contraseña</label>
                     <input
                       type={showAccessPassword ? 'text' : 'password'}
                       required
@@ -703,28 +723,28 @@ export const GlobalAdminCampaigns: React.FC = () => {
                       value={formData.accessPasswordConfirm}
                       onChange={(e) => setFormData({ ...formData, accessPasswordConfirm: e.target.value })}
                       placeholder="Repita la contraseña"
-                      className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2.5 text-slate-200 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
+                      className="w-full min-h-[44px] rounded-2xl border border-white/14 bg-[#060E20]/85 px-3.5 py-2.5 text-slate-100 outline-none focus:border-[#0A84FF]"
                     />
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-violet-500/30 bg-violet-950/20 p-3">
-                  <label className="flex cursor-pointer items-center gap-2 text-violet-200">
+                <div className="rounded-2xl border border-indigo-500/35 bg-indigo-950/25 p-3">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-indigo-200 min-h-[36px]">
                     <input
                       type="checkbox"
                       checked={formData.isDemo}
                       onChange={(e) => setFormData({ ...formData, isDemo: e.target.checked })}
-                      className="h-4 w-4 accent-violet-500"
+                      className="h-4 w-4 accent-[#0A84FF]"
                     />
                     <span className="font-bold">Crear como cuenta demo temporal</span>
                   </label>
                   {formData.isDemo && (
                     <div className="mt-3">
-                      <label className="mb-1 block text-slate-300">Duración de la prueba (máximo 5 días)</label>
+                      <label className="mb-1 block text-slate-300 font-medium">Duración de la prueba (máximo 5 días)</label>
                       <select
                         value={formData.demoDays}
                         onChange={(e) => setFormData({ ...formData, demoDays: Math.min(5, Math.max(1, Number(e.target.value))) })}
-                        className="w-full rounded-lg border border-violet-500/30 bg-slate-950 px-3 py-2.5 text-violet-200 outline-none focus:border-violet-400"
+                        className="w-full min-h-[44px] rounded-2xl border border-indigo-500/35 bg-[#060E20]/85 px-3.5 py-2 text-indigo-100 outline-none focus:border-[#0A84FF]"
                       >
                         {[1, 2, 3, 4, 5].map((days) => <option key={days} value={days}>{days} {days === 1 ? 'día' : 'días'}</option>)}
                       </select>
@@ -736,27 +756,27 @@ export const GlobalAdminCampaigns: React.FC = () => {
                 </div>
               </div>}
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1">Nombre del Candidato</label>
+                  <label className="block text-slate-300 font-medium mb-1">Nombre del Candidato</label>
                   <input
                     type="text"
                     required
                     value={formData.candidateName}
                     onChange={(e) => setFormData({ ...formData, candidateName: e.target.value })}
                     placeholder="Ej: Dr. Santiago Vallejo"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                    className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1">Tipo de Elección</label>
+                  <label className="block text-slate-300 font-medium mb-1">Tipo de Elección</label>
                   <select
                     value={formData.type}
                     onChange={(e) => {
                       const type = e.target.value as GlobalAdminCampaign['type'];
                       setFormData({ ...formData, type, ...territoryForType(type) });
                     }}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                    className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                   >
                     <option value="Alcaldía">Alcaldía</option>
                     <option value="Gobernación">Gobernación</option>
@@ -775,15 +795,15 @@ export const GlobalAdminCampaigns: React.FC = () => {
                   <select
                     value="Colombia"
                     disabled
-                    className="w-full bg-slate-950 border border-cyan-700/60 rounded-lg px-3 py-2 text-cyan-200 disabled:opacity-100"
+                    className="w-full min-h-[44px] bg-[#060E20]/85 border border-[#0A84FF]/40 rounded-2xl px-3.5 py-2 text-[#64D2FF] disabled:opacity-100"
                   >
                     <option value="Colombia">Colombia — Cobertura nacional</option>
                   </select>
                 </div>
               ) : (
-                <div className={`grid ${jurisdictionLevel(formData.type) === 'MUNICIPAL' ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+                <div className={`grid ${jurisdictionLevel(formData.type) === 'MUNICIPAL' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'} gap-3`}>
                   <div>
-                    <label className="block text-slate-300 mb-1">Departamento</label>
+                    <label className="block text-slate-300 font-medium mb-1">Departamento</label>
                     <select
                       required
                       value={formData.department}
@@ -797,7 +817,7 @@ export const GlobalAdminCampaigns: React.FC = () => {
                             : 'Todo el departamento'
                         });
                       }}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                      className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                     >
                       {DEPARTMENTS.map((department) => (
                         <option key={department} value={department}>{department}</option>
@@ -807,12 +827,12 @@ export const GlobalAdminCampaigns: React.FC = () => {
 
                   {jurisdictionLevel(formData.type) === 'MUNICIPAL' && (
                     <div>
-                      <label className="block text-slate-300 mb-1">Municipio / Ciudad</label>
+                      <label className="block text-slate-300 font-medium mb-1">Municipio / Ciudad</label>
                       <select
                         required
                         value={formData.city}
                         onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                        className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                       >
                         {(colombiaTerritorialData[formData.department] || []).map((municipality) => (
                           <option key={municipality} value={municipality}>{municipality}</option>
@@ -823,7 +843,7 @@ export const GlobalAdminCampaigns: React.FC = () => {
                 </div>
               )}
 
-              <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/30 px-3 py-2 text-cyan-200">
+              <div className="rounded-2xl border border-[#0A84FF]/30 bg-[#0A84FF]/10 px-3.5 py-2.5 text-[#64D2FF]">
                 <span className="font-bold">Jurisdicción que se aplicará al software: </span>
                 {jurisdictionLevel(formData.type) === 'NACIONAL'
                   ? 'Colombia'
@@ -833,9 +853,9 @@ export const GlobalAdminCampaigns: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1">Techo Presupuestal CNE (COP)</label>
-                <div className="group relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950 transition-all focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-cyan-500/20">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-lg font-bold text-emerald-400">$</span>
+                <label className="block text-slate-300 font-medium mb-1">Techo Presupuestal CNE (COP)</label>
+                <div className="group relative overflow-hidden rounded-2xl border border-white/14 bg-[#060E20]/85 transition-all focus-within:border-[#0A84FF]">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-[#30D158]">$</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -847,30 +867,30 @@ export const GlobalAdminCampaigns: React.FC = () => {
                       const value = digits ? Number(digits) : 0;
                       setFormData({ ...formData, budgetLimitCop: Number.isSafeInteger(value) ? value : formData.budgetLimitCop });
                     }}
-                    className="w-full bg-transparent py-3 pl-8 pr-16 text-base font-bold tracking-wide text-white outline-none placeholder:text-slate-600"
+                    className="w-full min-h-[48px] bg-transparent py-3 pl-8 pr-16 text-base font-bold tracking-wide text-white outline-none placeholder:text-slate-600"
                   />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-cyan-500/30 bg-cyan-950/60 px-2 py-1 text-[10px] font-bold tracking-wider text-cyan-300">
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-[#0A84FF]/35 bg-[#0A84FF]/14 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#64D2FF]">
                     COP
                   </span>
                 </div>
-                <p className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
+                <p className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                   <span>Ingrese el límite autorizado por el CNE</span>
-                  <span className="font-semibold text-slate-400">${formatCop(formData.budgetLimitCop)} COP</span>
+                  <span className="font-semibold text-slate-200">${formatCop(formData.budgetLimitCop)} COP</span>
                 </p>
               </div>
 
-              <div className="flex justify-end space-x-2 pt-4 border-t border-slate-800 lg:col-span-2">
+              <div className="flex flex-wrap justify-end gap-2.5 pt-4 border-t border-white/10 lg:col-span-2">
                 <button
                   type="button"
                   onClick={() => { setShowCreateModal(false); setEditingCampaign(null); }}
-                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+                  className="ios-btn-secondary min-h-[44px] !py-2 !px-4 text-xs"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold shadow-lg shadow-cyan-900/30 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="ios-btn-primary min-h-[44px] !py-2 !px-5 text-xs disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {creating
                     ? (editingCampaign ? 'Guardando cambios…' : 'Creando campaña y acceso…')
@@ -879,30 +899,33 @@ export const GlobalAdminCampaigns: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {campaignToDelete && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-rose-500/30 bg-slate-900 p-6 shadow-2xl">
+      {campaignToDelete && typeof document !== 'undefined' && createPortal(
+        <div className="global-admin-shell fixed inset-0 z-[1200] flex items-center justify-center bg-black/80 p-3 sm:p-4 backdrop-blur-md overflow-y-auto">
+          <div className="ios-sheet-modal w-full max-w-md max-h-[90dvh] my-auto overflow-y-auto p-6 shadow-2xl">
+            <div className="ios-sheet-grabber mb-4 opacity-70" />
             <div className="mb-4 flex items-center gap-3">
-              <div className="rounded-xl bg-rose-950 p-3 text-rose-400"><Trash2 className="h-5 w-5" /></div>
-              <div>
-                <h3 className="font-bold text-white">Eliminar campaña definitivamente</h3>
+              <div className="ios-app-icon ios-icon-red w-11 h-11 shrink-0"><Trash2 className="h-5 w-5 text-white" /></div>
+              <div className="min-w-0">
+                <h3 className="font-bold font-display text-white">Eliminar campaña definitivamente</h3>
                 <p className="text-xs text-slate-400">Esta acción requiere confirmación.</p>
               </div>
             </div>
-            <p className="rounded-xl border border-rose-500/20 bg-rose-950/30 p-3 text-sm text-rose-200">
+            <p className="rounded-2xl border border-[#FF453A]/30 bg-[#FF453A]/12 p-3.5 text-sm text-rose-200 leading-relaxed">
               Se eliminará <strong>{campaignToDelete.name}</strong> y todos sus usuarios de acceso vinculados. Esta acción no se puede deshacer.
             </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button disabled={creating} onClick={() => setCampaignToDelete(null)} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-300">Cancelar</button>
-              <button disabled={creating} onClick={handleDeleteCampaign} className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+            <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+              <button type="button" disabled={creating} onClick={() => setCampaignToDelete(null)} className="ios-btn-secondary min-h-[44px] !py-2 !px-4 text-xs">Cancelar</button>
+              <button type="button" disabled={creating} onClick={handleDeleteCampaign} className="min-h-[44px] rounded-full bg-[#FF453A] hover:bg-[#FF6961] px-5 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-60">
                 {creating ? 'Eliminando…' : 'Sí, eliminar campaña'}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

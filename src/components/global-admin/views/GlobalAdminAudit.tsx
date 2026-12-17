@@ -1,19 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { GlobalAdminAuditLog } from '../../../types/globalAdmin';
 import { GlobalAdminService } from '../../../services/globalAdminService';
 import {
   FileText,
   Search,
   Download,
-  Filter,
   CheckCircle2,
   AlertTriangle,
   RefreshCw,
-  Eye,
-  Shield,
-  Clock,
-  User,
-  Activity
+  Eye
 } from 'lucide-react';
 
 export const GlobalAdminAudit: React.FC = () => {
@@ -65,31 +61,37 @@ export const GlobalAdminAudit: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 font-mono text-xs">
+    <div className="space-y-6 font-sans text-xs">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 backdrop-blur-md">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <FileText className="w-5 h-5 text-cyan-400" />
-            REGISTRO DE AUDITORÍA INMUTABLE & TRAZABILIDAD
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Historial criptográficamente ordenado de operaciones administrativas, cambios de roles y alertas de seguridad.
-          </p>
+      <div className="ios-liquid-glass flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-[28px] p-5 sm:p-6">
+        <div className="flex items-start gap-3.5">
+          <div className="ios-app-icon ios-icon-indigo w-11 h-11 shrink-0">
+            <FileText className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h2 className="text-lg sm:text-xl font-extrabold text-white font-display tracking-tight">
+              Registro de Auditoría Inmutable y Trazabilidad
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+              Historial criptográficamente ordenado de operaciones administrativas, cambios de roles y alertas de seguridad.
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <button
+            type="button"
             onClick={fetchLogs}
             disabled={loading}
-            className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+            className="ios-liquid-pill min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-full text-slate-200 hover:text-white font-semibold transition-all cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#64D2FF] ${loading ? 'animate-spin' : ''}`} />
             <span>Refrescar</span>
           </button>
           <button
+            type="button"
             onClick={exportLogsAsJson}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold shadow-lg shadow-cyan-900/20 transition-all"
+            className="ios-btn-primary min-h-[44px] !py-2 !px-4 text-xs"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Exportar JSON</span>
@@ -98,22 +100,22 @@ export const GlobalAdminAudit: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-300 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+        <div className="p-4 rounded-2xl bg-[#FF453A]/14 border border-[#FF453A]/35 text-rose-200 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-[#FF453A]" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Filter Bar */}
-      <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 backdrop-blur-md">
-        <div className="relative sm:col-span-1">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+      <form onSubmit={handleSearchSubmit} className="ios-liquid-glass grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-3xl p-3.5">
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por actor, acción, IP..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-2 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/12 rounded-2xl pl-10 pr-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45 focus:border-[#0A84FF]"
           />
         </div>
 
@@ -121,7 +123,7 @@ export const GlobalAdminAudit: React.FC = () => {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/12 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45"
           >
             <option value="ALL">Todas las Categorías</option>
             <option value="AUTH">Autenticación (AUTH)</option>
@@ -138,7 +140,7 @@ export const GlobalAdminAudit: React.FC = () => {
           <select
             value={severity}
             onChange={(e) => setSeverity(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/12 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45"
           >
             <option value="ALL">Toda Severidad</option>
             <option value="INFO">INFO</option>
@@ -152,7 +154,7 @@ export const GlobalAdminAudit: React.FC = () => {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/12 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45"
           >
             <option value="ALL">Todos los Estados</option>
             <option value="ÉXITO">ÉXITO</option>
@@ -163,49 +165,49 @@ export const GlobalAdminAudit: React.FC = () => {
       </form>
 
       {/* Logs Table */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden backdrop-blur-md shadow-xl">
+      <div className="ios-liquid-glass rounded-[28px] overflow-hidden">
         <div className="overflow-x-auto w-full max-w-full">
-          <table className="w-full text-left">
+          <table className="w-full text-left tabular-nums">
             <thead>
-              <tr className="text-slate-400 border-b border-slate-800 bg-slate-950/60">
-                <th className="py-3 px-4">TIMESTAMP / ID</th>
-                <th className="py-3 px-4">ACTOR / ROL</th>
-                <th className="py-3 px-4">ACCIÓN & CATEGORÍA</th>
-                <th className="py-3 px-4">RECURSO AFECTADO</th>
-                <th className="py-3 px-4">ESTADO</th>
-                <th className="py-3 px-4">IP / DISPOSITIVO</th>
-                <th className="py-3 px-4 text-right">DETALLE</th>
+              <tr className="text-slate-400 border-b border-white/10 bg-[#060E20]/65">
+                <th className="py-3.5 px-4 font-semibold">Fecha y hora</th>
+                <th className="py-3.5 px-4 font-semibold">Actor / Rol</th>
+                <th className="py-3.5 px-4 font-semibold">Acción y categoría</th>
+                <th className="py-3.5 px-4 font-semibold">Recurso afectado</th>
+                <th className="py-3.5 px-4 font-semibold">Estado</th>
+                <th className="py-3.5 px-4 font-semibold">IP / Dispositivo</th>
+                <th className="py-3.5 px-4 text-right font-semibold">Detalle</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/50">
+            <tbody className="divide-y divide-white/8">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     No se encontraron registros de auditoría que cumplan los criterios.
                   </td>
                 </tr>
               ) : (
                 logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-800/30 transition-colors">
+                  <tr key={log.id} className="hover:bg-white/4 transition-colors">
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="text-white font-bold block">{new Date(log.timestamp).toLocaleTimeString()}</span>
-                      <span className="text-[10px] text-slate-500">{new Date(log.timestamp).toLocaleDateString()}</span>
+                      <span className="text-white font-semibold block">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                      <span className="text-[11px] text-slate-400">{new Date(log.timestamp).toLocaleDateString()}</span>
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="text-slate-200 font-semibold block">{log.actorName}</span>
-                      <span className="text-[10px] text-slate-400">{log.actorEmail}</span>
+                      <span className="text-white font-semibold block">{log.actorName}</span>
+                      <span className="text-[11px] text-slate-400">{log.actorEmail}</span>
                     </td>
 
                     <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold inline-block mb-1 ${
-                        log.severity === 'SECURITY' ? 'bg-purple-950 text-purple-300 border border-purple-500/40' :
-                        log.severity === 'WARNING' ? 'bg-amber-950 text-amber-300 border border-amber-500/40' :
-                        'bg-slate-800 text-slate-300'
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold inline-block mb-1 ${
+                        log.severity === 'SECURITY' ? 'bg-purple-500/20 text-purple-200 border border-purple-400/35' :
+                        log.severity === 'WARNING' ? 'bg-amber-500/20 text-amber-200 border border-amber-400/35' :
+                        'bg-white/8 text-slate-200 border border-white/10'
                       }`}>
                         {log.action}
                       </span>
-                      <span className="text-[10px] text-slate-500 block">Cat: {log.category}</span>
+                      <span className="text-[11px] text-slate-400 block">Cat: {log.category}</span>
                     </td>
 
                     <td className="py-3 px-4 text-slate-300 max-w-[200px] truncate">
@@ -213,28 +215,30 @@ export const GlobalAdminAudit: React.FC = () => {
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${
-                        log.status === 'ÉXITO' ? 'text-emerald-400' :
-                        log.status === 'DENEGADO' ? 'text-rose-400' : 'text-amber-400'
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                        log.status === 'ÉXITO' ? 'text-[#30D158]' :
+                        log.status === 'DENEGADO' ? 'text-[#FF453A]' : 'text-[#FF9F0A]'
                       }`}>
-                        {log.status === 'ÉXITO' ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
+                        {log.status === 'ÉXITO' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
                         {log.status}
                       </span>
                     </td>
 
                     <td className="py-3 px-4 whitespace-nowrap text-slate-400 text-[11px]">
-                      <span className="block text-slate-300">{log.ipAddress}</span>
-                      <span className="text-[10px] text-slate-500 max-w-[120px] truncate block">
+                      <span className="block text-slate-200">{log.ipAddress}</span>
+                      <span className="text-[10px] text-slate-500 max-w-[140px] truncate block">
                         {log.userAgent}
                       </span>
                     </td>
 
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <button
+                        type="button"
                         onClick={() => setSelectedLog(log)}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                        aria-label="Ver detalle del evento"
+                        className="min-h-[40px] min-w-[40px] p-2 rounded-xl ios-liquid-pill text-slate-200 hover:text-white transition-colors inline-flex items-center justify-center cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-4 h-4" />
                       </button>
                     </td>
                   </tr>
@@ -246,50 +250,53 @@ export const GlobalAdminAudit: React.FC = () => {
       </div>
 
       {/* DETAIL MODAL */}
-      {selectedLog && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <FileText className="w-4 h-4 text-cyan-400" />
-                DETALLE DE EVENTO DE AUDITORÍA
+      {selectedLog && typeof document !== 'undefined' && createPortal(
+        <div className="global-admin-shell fixed inset-0 z-[1200] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="ios-sheet-modal w-full max-w-lg p-6 shadow-2xl space-y-4 my-auto max-h-[88dvh] overflow-y-auto">
+            <div className="ios-sheet-grabber opacity-70" />
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 className="text-base font-bold text-white font-display flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#64D2FF]" />
+                Detalle de Evento de Auditoría
               </h3>
-              <span className="text-xs text-slate-400">{selectedLog.id}</span>
+              <code className="text-xs text-slate-400">{selectedLog.id}</code>
             </div>
 
-            <div className="space-y-3 bg-slate-950 p-4 rounded-xl border border-slate-800">
-              <div className="grid grid-cols-2 gap-2 text-slate-400 text-[11px]">
-                <div><span className="text-slate-500 block">FECHA & HORA:</span> {new Date(selectedLog.timestamp).toLocaleString()}</div>
-                <div><span className="text-slate-500 block">SEVERIDAD:</span> {selectedLog.severity}</div>
-                <div><span className="text-slate-500 block">ACTOR:</span> {selectedLog.actorName}</div>
-                <div><span className="text-slate-500 block">ROL:</span> {selectedLog.actorRole}</div>
-                <div><span className="text-slate-500 block">IP ORIGEN:</span> {selectedLog.ipAddress}</div>
-                <div><span className="text-slate-500 block">ESTADO:</span> {selectedLog.status}</div>
+            <div className="space-y-3 bg-[#060E20]/80 p-4 rounded-2xl border border-white/10 tabular-nums">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-slate-300 text-xs">
+                <div><span className="text-slate-400 block text-[11px]">Fecha y hora</span> {new Date(selectedLog.timestamp).toLocaleString()}</div>
+                <div><span className="text-slate-400 block text-[11px]">Severidad</span> {selectedLog.severity}</div>
+                <div><span className="text-slate-400 block text-[11px]">Actor</span> {selectedLog.actorName}</div>
+                <div><span className="text-slate-400 block text-[11px]">Rol</span> {selectedLog.actorRole}</div>
+                <div><span className="text-slate-400 block text-[11px]">IP origen</span> {selectedLog.ipAddress}</div>
+                <div><span className="text-slate-400 block text-[11px]">Estado</span> {selectedLog.status}</div>
               </div>
 
               <div>
-                <span className="text-slate-500 block text-[11px] mb-1">DETALLES DEL EVENTO:</span>
-                <p className="text-slate-200 bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs">
+                <span className="text-slate-400 block text-[11px] mb-1">Detalles del evento</span>
+                <p className="text-slate-100 bg-[#040812]/80 p-3 rounded-xl border border-white/10 text-xs leading-relaxed">
                   {selectedLog.details}
                 </p>
               </div>
 
               <div>
-                <span className="text-slate-500 block text-[10px] mb-0.5">USER AGENT CLIENTE:</span>
-                <code className="text-slate-400 text-[10px] break-all">
+                <span className="text-slate-400 block text-[11px] mb-0.5">User-Agent cliente</span>
+                <code className="text-slate-400 text-[11px] break-all">
                   {selectedLog.userAgent}
                 </code>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={() => setSelectedLog(null)}
-              className="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold"
+              className="ios-btn-secondary w-full min-h-[44px]"
             >
               Cerrar Detalle
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

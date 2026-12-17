@@ -1,16 +1,11 @@
-export type GlobalAdminTab = 
+export type GlobalAdminTab =
   | 'dashboard'
+  | 'campanas'
   | 'usuarios'
   | 'roles'
-  | 'campanas'
-  | 'modulos'
-  | 'apis'
+  | 'registraduria'
   | 'auditoria'
-  | 'seguridad'
-  | 'configuracion'
-  | 'comercial'
-  | 'sistema'
-  | 'registraduria';
+  | 'comercial';
 
 export type RegistraduriaUpdateMode = 'MANUAL_ONLY';
 
@@ -119,7 +114,7 @@ export interface GlobalAdminRole {
 export interface GlobalAdminPermission {
   code: string;
   name: string;
-  category: 'Usuarios' | 'Roles' | 'Campañas' | 'Módulos' | 'APIs' | 'Auditoría' | 'Seguridad' | 'Sistema';
+  category: 'Usuarios' | 'Roles' | 'Campañas' | 'DIVIPOLE' | 'Auditoría' | 'Comercial' | 'Sistema';
   description: string;
 }
 
@@ -145,38 +140,6 @@ export interface GlobalAdminCampaign {
   demoDays?: number;
 }
 
-export interface GlobalAdminModuleConfig {
-  id: string;
-  code: 'modulo_admin' | 'gestion_estrategica' | 'gestion_territorial' | 'testigo_campo' | 'encuestas' | 'jurado_campo' | 'presupuesto' | 'pruebas_electorales';
-  name: string;
-  category: 'Administración' | 'Estrategia' | 'Territorio' | 'Día E' | 'Auditoría';
-  description: string;
-  isEnabled: boolean;
-  maintenanceMode: boolean;
-  activeUsers24h: number;
-  apiRequests24h: number;
-  errorRatePct: number;
-  dependencies: string[];
-  features: { id: string; name: string; enabled: boolean }[];
-  updatedAt: string;
-}
-
-export interface GlobalAdminApiItem {
-  id: string;
-  name: string;
-  provider: 'Google Gemini' | 'PostgreSQL Cloud' | 'Twilio / WhatsApp' | 'Google Maps Platform' | 'Registraduría Nacional' | 'Pasarela de Pagos';
-  endpoint: string;
-  status: 'ONLINE' | 'DEGRADED' | 'OFFLINE' | 'MAINTENANCE';
-  responseTimeMs: number;
-  requests24h: number;
-  rateLimitPerMin: number;
-  errorCount24h: number;
-  maskedApiKey: string;
-  lastPingAt: string;
-  sslValid: boolean;
-  quotaUsedPct: number;
-}
-
 export interface GlobalAdminAuditLog {
   id: string;
   timestamp: string;
@@ -195,49 +158,11 @@ export interface GlobalAdminAuditLog {
   metadata?: Record<string, any>;
 }
 
-export interface GlobalAdminSecurityEvent {
-  id: string;
-  timestamp: string;
-  type: 'FAILED_LOGIN' | 'SUSPICIOUS_IP' | 'BRUTE_FORCE_BLOCKED' | 'UNAUTHORIZED_ACCESS_ATTEMPT' | 'SESSION_REVOKED' | 'PRIVILEGE_ESCALATION_ATTEMPT';
-  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  sourceIp: string;
-  targetUser?: string;
-  description: string;
-  resolved: boolean;
-  resolutionNotes?: string;
-}
-
-export interface GlobalAdminSystemConfig {
-  sessionTimeoutMinutes: number;
-  maxFailedLoginAttempts: number;
-  requireMfaForAdmins: boolean;
-  maintenanceMode: boolean;
-  maintenanceMessage: string;
-  emergencyContactEmail: string;
-  allowedIpRanges?: string[];
-  corsOrigins?: string[];
-  updatedAt?: string;
-  updatedBy?: string;
-}
-
 export interface GlobalAdminSystemHealth {
   status: 'HEALTHY' | 'DEGRADED' | 'CRITICAL';
-  uptimeSeconds: number;
   uptimeFormatted: string;
-  nodeVersion: string;
   environment: string;
-  platform?: string;
-  memoryUsageMb: {
-    rss: number;
-    heapTotal: number;
-    heapUsed: number;
-  };
-  cpuLoadPct: number;
-  dbLatencyMs: number;
   dbConnected: boolean;
-  activeSessionsCount: number;
-  version: string;
-  lastRestartAt: string;
 }
 
 export interface GlobalAdminMetrics {
@@ -248,14 +173,11 @@ export interface GlobalAdminMetrics {
   globalAdminsCount: number;
   totalCampaigns: number;
   activeCampaigns: number;
-  activeModulesCount: number;
-  totalApis: number;
-  apiRequestsToday: number;
-  securityAlertsCount: number;
-  systemErrorsCount: number;
+  divipolePlacesCount: number;
+  rolesCount: number;
+  auditEventsCount: number;
   activityByDay: { date: string; users: number; requests: number; errors: number }[];
   usersByModule: { module: string; users: number; share: number }[];
   recentAuditLogs: GlobalAdminAuditLog[];
-  securityEvents: GlobalAdminSecurityEvent[];
   systemHealth: GlobalAdminSystemHealth;
 }

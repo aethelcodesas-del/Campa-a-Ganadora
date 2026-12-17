@@ -1,25 +1,23 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { GlobalAdminMetrics, GlobalAdminTab } from '../../../types/globalAdmin';
 import { GlobalAdminService } from '../../../services/globalAdminService';
+import { iosStaggerContainerVariants, iosStaggerCardVariants } from '../../../utils/appleMotion';
 import {
   Users,
   ShieldCheck,
   Flag,
   Layers,
-  Cpu,
   Activity,
   AlertTriangle,
-  Server,
-  Database,
   ArrowUpRight,
   TrendingUp,
   RefreshCw,
   Lock,
   FileText,
-  Clock,
   CheckCircle2,
-  Zap,
-  Globe
+  Globe,
+  Server
 } from 'lucide-react';
 import {
   AreaChart,
@@ -28,17 +26,12 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell
+  ResponsiveContainer
 } from 'recharts';
 
 interface GlobalAdminDashboardProps {
   onNavigateTab: (tab: GlobalAdminTab) => void;
 }
-
-const COLORS = ['#06b6d4', '#3b82f6', '#10b981', '#f59e0b', '#ec4899'];
 
 export const GlobalAdminDashboard: React.FC<GlobalAdminDashboardProps> = ({ onNavigateTab }) => {
   const [metrics, setMetrics] = useState<GlobalAdminMetrics | null>(null);
@@ -92,298 +85,359 @@ export const GlobalAdminDashboard: React.FC<GlobalAdminDashboardProps> = ({ onNa
 
   if (loading && !metrics) {
     return (
-      <div className="flex items-center justify-center py-24 text-slate-400">
-        <div className="flex items-center space-x-3 bg-slate-900/60 border border-slate-800 rounded-xl px-6 py-4">
-          <RefreshCw className="w-5 h-5 text-cyan-400 animate-spin" />
-          <span className="font-mono text-sm">SINCRONIZANDO TELEMETRÍA GLOBAL...</span>
+      <div className="flex items-center justify-center py-24 text-slate-300">
+        <div className="ios-liquid-glass flex items-center gap-3 rounded-full px-6 py-3.5">
+          <RefreshCw className="w-4.5 h-4.5 text-[#64D2FF] animate-spin" />
+          <span className="font-sans text-sm font-medium">Sincronizando telemetría global…</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner with Quick Actions & Live Pulse */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-slate-950/90 border border-slate-800/80 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-lg shadow-black/40">
-        <div>
-          <div className="flex items-center space-x-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-            <h2 className="text-base sm:text-lg font-extrabold text-white font-display tracking-tight flex items-center gap-2.5">
-              <span>SISTEMA OPERACIONAL CENTRAL</span>
-              <span className="text-[10px] font-bold font-mono bg-emerald-950/80 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">ONLINE</span>
-            </h2>
+    <motion.div
+      variants={iosStaggerContainerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-6 font-sans"
+    >
+      {/* Top Hero Banner with Apple iOS Liquid Glass Actions */}
+      <motion.div
+        variants={iosStaggerCardVariants}
+        className="ios-liquid-glass flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-[28px] p-5 sm:p-6"
+      >
+        <div className="flex items-start gap-3.5 min-w-0">
+          <div className="ios-app-icon w-11 h-11 shrink-0">
+            <Server className="w-5 h-5 text-white" />
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1.5 font-sans leading-relaxed">
-            Supervisión global de seguridad, infraestructura multi-campaña, cuotas de APIs y bases de datos.
-          </p>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-lg sm:text-xl font-extrabold text-white font-display tracking-tight">
+                Sistema Operacional Central
+              </h2>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-[#30D158]/16 text-[#30D158] px-2.5 py-0.5 rounded-full border border-[#30D158]/35">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#30D158]" />
+                En línea
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+              Supervisión global de seguridad, infraestructura multi-campaña, cuotas de APIs y bases de datos.
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-start sm:justify-end">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-start sm:justify-end shrink-0">
           <button
+            type="button"
             onClick={() => fetchMetrics(true)}
             disabled={refreshing}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 text-xs font-semibold font-sans border border-slate-700/80 transition-all cursor-pointer"
+            className="ios-liquid-pill min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-full text-slate-200 hover:text-white text-xs font-semibold transition-all cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>{refreshing ? 'Actualizando...' : 'Refrescar'}</span>
+            <RefreshCw className={`w-3.5 h-3.5 text-[#64D2FF] ${refreshing ? 'animate-spin' : ''}`} />
+            <span>{refreshing ? 'Actualizando…' : 'Refrescar'}</span>
           </button>
           <button
-            onClick={() => onNavigateTab('seguridad')}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 text-xs font-semibold font-sans border border-cyan-500/30 transition-all cursor-pointer shadow-md shadow-cyan-950/20"
+            type="button"
+            onClick={() => onNavigateTab('registraduria')}
+            className="ios-btn-primary min-h-[44px] !py-2 !px-4 text-xs"
           >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Centro Seguridad</span>
+            <Globe className="w-4 h-4" />
+            <span>Censo DIVIPOLE</span>
           </button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Zero-Knowledge Confidentiality Architecture Seal */}
-      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-950/40 via-slate-900/80 to-cyan-950/40 p-4 sm:p-5 backdrop-blur-md shadow-xl">
+      <motion.div
+        variants={iosStaggerCardVariants}
+        className="ios-liquid-glass relative overflow-hidden rounded-[26px] border-[#30D158]/28 bg-gradient-to-r from-emerald-950/35 via-[#0a162c]/78 to-cyan-950/35 p-5"
+      >
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
-              <Lock className="w-5 h-5" />
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="ios-app-icon ios-icon-green w-10 h-10 shrink-0 mt-0.5">
+              <Lock className="w-5 h-5 text-white" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-black text-emerald-400 uppercase tracking-wider font-mono">
-                  ARQUITECTURA MULTI-TENANT ZERO-KNOWLEDGE
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300">
-                  CONFIDENCIALIDAD ACTIVA
+                <h3 className="text-sm font-bold text-[#30D158] font-display tracking-tight">
+                  Arquitectura Multi-Tenant Zero-Knowledge
+                </h3>
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#30D158]/15 border border-[#30D158]/35 text-emerald-300">
+                  Confidencialidad Activa
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-1 leading-relaxed max-w-3xl">
-                <strong>Aislamiento Criptográfico Estricto:</strong> La información operativa, financiera, de censo de votantes, líderes y estrategia electoral pertenece exclusivamente a cada candidato. El Administrador Global opera únicamente sobre infraestructura, gobernanza de licencias y telemetría de cuotas con <strong>Cero Acceso a Datos de Campaña</strong>.
+              <p className="text-xs text-slate-300 mt-1.5 leading-relaxed max-w-3xl">
+                <strong className="text-white">Aislamiento Criptográfico Estricto:</strong> La información operativa, financiera, de censo de votantes, líderes y estrategia electoral pertenece exclusivamente a cada candidato. El Administrador Global opera únicamente sobre infraestructura, gobernanza de licencias y telemetría de cuotas con <strong className="text-white">Cero Acceso a Datos de Campaña</strong>.
               </p>
             </div>
           </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-emerald-500/30 text-emerald-300 text-[11px] font-mono shrink-0 shadow-inner">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          <div className="ios-liquid-pill inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-emerald-300 text-xs font-semibold shrink-0 border-[#30D158]/30">
+            <ShieldCheck className="w-4 h-4 text-[#30D158]" />
             <span>Sello Cero-Acceso Verificado</span>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-300 text-xs font-sans flex items-center gap-2 shadow-md">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+        <div className="p-4 rounded-2xl bg-[#FF453A]/14 border border-[#FF453A]/35 text-rose-200 text-xs font-medium flex items-center gap-2.5 shadow-md">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-[#FF453A]" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Cards Grid (Apple Squircle Icons + Tabular SF Pro Display Numerals) */}
+      <motion.div variants={iosStaggerCardVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Users */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => onNavigateTab('usuarios')}
-          className="bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/50 rounded-2xl p-4 sm:p-5 transition-all cursor-pointer group shadow-lg"
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onNavigateTab('usuarios'); }}
+          className="ios-liquid-glass rounded-3xl p-5 cursor-pointer group"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-100 font-display">USUARIOS TOTALES</span>
-            <div className="w-8 h-8 rounded-lg bg-cyan-950/80 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
-              <Users className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-300 font-display">Usuarios Totales</span>
+            <div className="ios-app-icon ios-icon-blue w-9 h-9 group-hover:scale-105 transition-transform">
+              <Users className="w-4 h-4 text-white" />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-semibold font-mono tracking-normal text-white">
+          <div className="mt-3 flex items-baseline justify-between gap-2">
+            <span className="text-3xl font-extrabold font-display tabular-nums tracking-tight text-white">
               {metrics?.totalUsers || 0}
             </span>
-            <span className="text-xs font-mono font-semibold text-emerald-400 flex items-center gap-1 bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-500/20">
+            <span className="text-[11px] font-semibold text-[#30D158] flex items-center gap-1 bg-[#30D158]/14 px-2.5 py-0.5 rounded-full border border-[#30D158]/30 tabular-nums">
               <TrendingUp className="w-3 h-3" /> {metrics?.activeUsers || 0} Activos
             </span>
           </div>
-          <div className="mt-2 text-[11px] font-sans text-slate-400 flex justify-between">
+          <div className="mt-2.5 text-xs text-slate-400 flex justify-between tabular-nums">
             <span>{metrics?.globalAdminsCount || 0} Admins Globales</span>
             <span className="text-slate-500">{metrics?.blockedUsers || 0} Bloqueados</span>
           </div>
         </div>
 
         {/* Total Campaigns */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => onNavigateTab('campanas')}
-          className="bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-4 sm:p-5 transition-all cursor-pointer group shadow-lg"
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onNavigateTab('campanas'); }}
+          className="ios-liquid-glass rounded-3xl p-5 cursor-pointer group"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-100 font-display">CAMPAÑAS ACTIVAS</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-950/80 border border-blue-500/30 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
-              <Flag className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-300 font-display">Campañas Activas</span>
+            <div className="ios-app-icon ios-icon-indigo w-9 h-9 group-hover:scale-105 transition-transform">
+              <Flag className="w-4 h-4 text-white" />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-semibold font-mono tracking-normal text-white">
+          <div className="mt-3 flex items-baseline justify-between gap-2">
+            <span className="text-3xl font-extrabold font-display tabular-nums tracking-tight text-white">
               {metrics?.activeCampaigns || 0}
             </span>
-            <span className="text-xs font-mono font-semibold text-blue-400 bg-blue-950/50 px-2 py-0.5 rounded-full border border-blue-500/20">
+            <span className="text-[11px] font-semibold text-[#64D2FF] bg-[#0A84FF]/15 px-2.5 py-0.5 rounded-full border border-[#0A84FF]/30 tabular-nums">
               de {metrics?.totalCampaigns || 0} Registradas
             </span>
           </div>
-          <div className="mt-2 text-[11px] font-sans text-slate-400">
-            Multi-Tenant Isolation Activo
+          <div className="mt-2.5 text-xs text-slate-400">
+            Aislamiento Multi-Tenant Activo
           </div>
         </div>
 
-        {/* API Requests & Latency */}
-        <div 
-          onClick={() => onNavigateTab('apis')}
-          className="bg-slate-900/80 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-4 sm:p-5 transition-all cursor-pointer group shadow-lg"
+        {/* DIVIPOLE Official Electoral Catalog */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onNavigateTab('registraduria')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onNavigateTab('registraduria'); }}
+          className="ios-liquid-glass rounded-3xl p-5 cursor-pointer group min-w-0"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-100 font-display">PETICIONES APIs (24H)</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-950/80 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
-              <Zap className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-300 font-display">Censo DIVIPOLE</span>
+            <div className="ios-app-icon ios-icon-green w-9 h-9 group-hover:scale-105 transition-transform">
+              <Globe className="w-4 h-4 text-white" />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-semibold font-mono tracking-normal text-white">
-              {metrics?.apiRequestsToday ? (metrics.apiRequestsToday / 1000).toFixed(1) + 'k' : '0'}
+          <div className="mt-3 flex items-baseline justify-between gap-2">
+            <span className="text-3xl font-extrabold font-display tabular-nums tracking-tight text-white">
+              {(metrics?.divipolePlacesCount ?? 0).toLocaleString()}
             </span>
-            <span className="text-xs font-mono font-semibold text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-500/20">
-              {metrics?.systemHealth?.dbLatencyMs || 38}ms Latencia
+            <span className="text-[11px] font-semibold text-[#30D158] bg-[#30D158]/14 px-2.5 py-0.5 rounded-full border border-[#30D158]/30 tabular-nums">
+              Solo Manual
             </span>
           </div>
-          <div className="mt-2 text-[11px] font-sans text-slate-400 flex justify-between">
-            <span>{metrics?.totalApis || 4} Conectadas</span>
-            <span className="text-emerald-400 font-medium">99.98% Uptime</span>
+          <div className="mt-2.5 text-xs text-slate-400">
+            Puestos oficiales Registraduría
           </div>
         </div>
 
-        {/* Security Alerts */}
-        <div 
-          onClick={() => onNavigateTab('seguridad')}
-          className="bg-slate-900/70 hover:bg-slate-900 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-4 sm:p-5 transition-all cursor-pointer group shadow-lg"
+        {/* Audit & RBAC Governance */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onNavigateTab('auditoria')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onNavigateTab('auditoria'); }}
+          className="ios-liquid-glass rounded-3xl p-5 cursor-pointer group min-w-0"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-100 font-display">ALERTAS DE SEGURIDAD</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-950/80 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:scale-110 transition-transform">
-              <AlertTriangle className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-300 font-display">Auditoría y RBAC</span>
+            <div className="ios-app-icon ios-icon-amber w-9 h-9 group-hover:scale-105 transition-transform">
+              <ShieldCheck className="w-4 h-4 text-white" />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-semibold font-mono tracking-normal text-white">
-              {metrics?.securityAlertsCount || 0}
+          <div className="mt-3 flex items-baseline justify-between gap-2">
+            <span className="text-3xl font-extrabold font-display tabular-nums tracking-tight text-white">
+              {metrics?.auditEventsCount ?? 0}
             </span>
-            <span className="text-xs font-mono font-semibold text-slate-400">
-              0 Críticas
+            <span className="text-[11px] font-semibold text-[#64D2FF] bg-[#0A84FF]/14 px-2.5 py-0.5 rounded-full border border-[#0A84FF]/30 tabular-nums">
+              {metrics?.rolesCount ?? 6} Roles RBAC
             </span>
           </div>
-          <div className="mt-2 text-[11px] font-sans text-slate-400">
-            Escudo Anti-Fuerza Bruta Activo
+          <div className="mt-2.5 text-xs text-slate-400">
+            Eventos auditados en PostgreSQL
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Main Charts & Activity Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <motion.div variants={iosStaggerCardVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Activity & Traffic Chart (2 Cols) */}
-        <div className="lg:col-span-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 backdrop-blur-md shadow-xl flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-bold text-white font-mono flex items-center gap-2">
-                <Activity className="w-4 h-4 text-cyan-400" />
-                TRÁFICO Y PETICIONES DEL SISTEMA (7 DÍAS)
-              </h3>
-              <p className="text-xs text-slate-400 font-mono">Consumo de APIs y usuarios concurrentes</p>
+        <div className="lg:col-span-2 ios-liquid-glass min-w-0 rounded-[28px] p-5 sm:p-6 flex flex-col justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3">
+              <div className="ios-app-icon ios-icon-blue w-9 h-9 shrink-0">
+                <Activity className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-white font-display">
+                  Tráfico y Peticiones del Sistema (7 Días)
+                </h3>
+                <p className="text-xs text-slate-400">Consumo de APIs y usuarios concurrentes</p>
+              </div>
             </div>
-            <span className="text-xs font-mono bg-cyan-950 text-cyan-300 px-2 py-0.5 rounded border border-cyan-500/30">
+            <span className="ios-liquid-pill text-[11px] font-semibold text-[#64D2FF] px-3 py-1 rounded-full">
               Live Stream
             </span>
           </div>
 
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-64 w-full min-w-0">
+            <ResponsiveContainer width="100%" height={256} minWidth={100}>
               <AreaChart data={metrics?.activityByDay || []}>
                 <defs>
                   <linearGradient id="requestsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#64D2FF" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#64D2FF" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="usersGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#0A84FF" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#0A84FF" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="date" stroke="#64748b" fontSize={12} fontFamily="monospace" />
-                <YAxis stroke="#64748b" fontSize={12} fontFamily="monospace" />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', color: '#f8fafc', fontFamily: 'monospace', fontSize: '12px' }}
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+                <XAxis dataKey="date" stroke="#9CA8BA" fontSize={12} />
+                <YAxis stroke="#9CA8BA" fontSize={12} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'rgba(10, 22, 44, 0.92)',
+                    borderColor: 'rgba(255, 255, 255, 0.16)',
+                    borderRadius: '1rem',
+                    color: '#f8fafc',
+                    fontSize: '12px',
+                    backdropFilter: 'blur(16px)',
+                  }}
                 />
-                <Area type="monotone" dataKey="requests" name="Peticiones API" stroke="#06b6d4" fillOpacity={1} fill="url(#requestsGrad)" />
-                <Area type="monotone" dataKey="users" name="Usuarios Activos" stroke="#3b82f6" fillOpacity={1} fill="url(#usersGrad)" />
+                <Area type="monotone" dataKey="requests" name="Peticiones API" stroke="#64D2FF" strokeWidth={2} fillOpacity={1} fill="url(#requestsGrad)" />
+                <Area type="monotone" dataKey="users" name="Usuarios Activos" stroke="#0A84FF" strokeWidth={2} fillOpacity={1} fill="url(#usersGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between text-xs font-mono text-slate-400 gap-2">
-            <div className="flex items-center space-x-4">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-cyan-400" /> Peticiones API</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-blue-400" /> Usuarios Activos</span>
+          <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
+            <div className="flex items-center gap-4">
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#64D2FF]" /> Peticiones API</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#0A84FF]" /> Usuarios Activos</span>
             </div>
-            <span className="text-slate-500">Actualización en tiempo real vía WebSocket</span>
+            <span className="text-slate-400">Telemetría directa desde PostgreSQL / Supabase</span>
           </div>
         </div>
 
         {/* Module Distribution & Telemetry (1 Col) */}
-        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 backdrop-blur-md shadow-xl flex flex-col justify-between">
+        <div className="ios-liquid-glass min-w-0 rounded-[28px] p-5 sm:p-6 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-white font-mono flex items-center gap-2">
-                <Layers className="w-4 h-4 text-cyan-400" />
-                DISTRIBUCIÓN POR MÓDULO
-              </h3>
-              <button onClick={() => onNavigateTab('modulos')} className="text-xs font-mono text-cyan-400 hover:underline">
-                Ver todos
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="ios-app-icon ios-icon-indigo w-8 h-8 shrink-0">
+                  <Layers className="w-4 h-4 text-white" />
+                </div>
+                <h3 className="text-sm font-bold text-white font-display">
+                  Distribución por Módulo
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('roles')}
+                className="min-h-[44px] px-3 rounded-full text-xs font-semibold text-[#64D2FF] hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+              >
+                Matriz RBAC
               </button>
             </div>
 
             <div className="space-y-3 mt-4">
-              {metrics?.usersByModule?.map((mod, idx) => (
-                <div key={idx} className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                  <div className="flex justify-between text-xs font-mono text-slate-300 mb-1.5">
-                    <span>{mod.module}</span>
-                    <span className="text-cyan-400 font-bold">{mod.share}% ({mod.users} usuarios)</span>
+              {metrics?.usersByModule?.length ? (
+                metrics.usersByModule.map((mod, idx) => (
+                  <div key={idx} className="bg-[#060E20]/75 border border-white/10 rounded-2xl p-3.5">
+                    <div className="flex flex-wrap justify-between gap-1.5 text-xs text-slate-200 mb-2 tabular-nums">
+                      <span className="font-semibold">{mod.module}</span>
+                      <span className="text-[#64D2FF] font-bold">{mod.share}% ({mod.users} usuarios)</span>
+                    </div>
+                    <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-apple-gradient rounded-full"
+                        style={{ width: `${mod.share}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"
-                      style={{ width: `${mod.share}%` }}
-                    />
-                  </div>
+                ))
+              ) : (
+                <div className="bg-[#060E20]/75 border border-white/10 rounded-2xl p-4 text-xs text-slate-400">
+                  Sin asignaciones de módulo registradas aún.
                 </div>
-              ))}
+              )}
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-800/80">
-            <h4 className="text-xs font-mono text-slate-400 mb-2 font-semibold">INFRAESTRUCTURA Y SALUD</h4>
-            <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-              <div className="bg-slate-950/80 p-2.5 rounded-lg border border-slate-800">
-                <span className="text-slate-500 block text-[10px]">UPTIME SERVIDOR</span>
-                <span className="text-slate-200 font-bold">{metrics?.systemHealth?.uptimeFormatted || '72h 14m'}</span>
+          <div className="mt-6 pt-4 border-t border-white/10">
+            <h4 className="text-xs font-bold font-display text-slate-300 mb-2.5">Estado de Plataforma Cloud</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs tabular-nums">
+              <div className="bg-[#060E20]/75 p-3 rounded-2xl border border-white/10">
+                <span className="text-slate-400 block text-[11px]">Base de Datos</span>
+                <span className="text-[#30D158] font-bold text-sm">{metrics?.systemHealth?.dbConnected ? 'PostgreSQL RLS OK' : 'Verificando'}</span>
               </div>
-              <div className="bg-slate-950/80 p-2.5 rounded-lg border border-slate-800">
-                <span className="text-slate-500 block text-[10px]">MEMORIA HEAP</span>
-                <span className="text-emerald-400 font-bold">{metrics?.systemHealth?.memoryUsageMb?.heapUsed || 42} MB</span>
+              <div className="bg-[#060E20]/75 p-3 rounded-2xl border border-white/10">
+                <span className="text-slate-400 block text-[11px]">Entorno</span>
+                <span className="text-white font-bold text-sm">{metrics?.systemHealth?.environment || 'Supabase Multi-Tenant'}</span>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Recent Immutable Audit Logs Stream */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 backdrop-blur-md shadow-xl">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800/80">
-          <div>
-            <h3 className="text-sm font-bold text-white font-mono flex items-center gap-2">
-              <FileText className="w-4 h-4 text-cyan-400" />
-              REGISTRO DE AUDITORÍA RECIENTE (LOGS INMUTABLES)
-            </h3>
-            <p className="text-xs text-slate-400 font-mono">Trazabilidad criptográfica de eventos administrativos y de seguridad</p>
+      <motion.div variants={iosStaggerCardVariants} className="ios-liquid-glass min-w-0 rounded-[28px] p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="ios-app-icon ios-icon-blue w-9 h-9 shrink-0">
+              <FileText className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-bold text-white font-display">
+                Registro de Auditoría Reciente
+              </h3>
+              <p className="text-xs text-slate-400">Trazabilidad criptográfica de eventos administrativos y de seguridad</p>
+            </div>
           </div>
           <button
+            type="button"
             onClick={() => onNavigateTab('auditoria')}
-            className="text-xs font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1"
+            className="ios-liquid-pill min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold text-[#64D2FF] hover:text-white flex items-center gap-1.5 cursor-pointer"
           >
             <span>Ver historial completo</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -391,56 +445,64 @@ export const GlobalAdminDashboard: React.FC<GlobalAdminDashboardProps> = ({ onNa
         </div>
 
         <div className="overflow-x-auto w-full max-w-full">
-          <table className="w-full text-left text-xs font-mono">
+          <table className="w-full text-left text-xs tabular-nums">
             <thead>
-              <tr className="text-slate-400 border-b border-slate-800 bg-slate-950/40">
-                <th className="py-2.5 px-3">HORA</th>
-                <th className="py-2.5 px-3">ACTOR</th>
-                <th className="py-2.5 px-3">ACCIÓN</th>
-                <th className="py-2.5 px-3">RECURSO</th>
-                <th className="py-2.5 px-3">ESTADO</th>
-                <th className="py-2.5 px-3">IP / ORIGEN</th>
+              <tr className="text-slate-400 border-b border-white/10 bg-[#060E20]/55">
+                <th className="py-3 px-3.5 font-semibold">Hora</th>
+                <th className="py-3 px-3.5 font-semibold">Actor</th>
+                <th className="py-3 px-3.5 font-semibold">Acción</th>
+                <th className="py-3 px-3.5 font-semibold">Recurso</th>
+                <th className="py-3 px-3.5 font-semibold">Estado</th>
+                <th className="py-3 px-3.5 font-semibold">IP / Origen</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/50">
-              {metrics?.recentAuditLogs?.slice(0, 5).map((log) => (
-                <tr key={log.id} className="hover:bg-slate-800/30 transition-colors">
-                  <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">
-                    {new Date(log.timestamp).toLocaleTimeString()}
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-200 font-medium whitespace-nowrap">
-                    {log.actorName}
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      log.severity === 'SECURITY' ? 'bg-purple-950/80 text-purple-300 border border-purple-500/30' :
-                      log.severity === 'WARNING' ? 'bg-amber-950/80 text-amber-300 border border-amber-500/30' :
-                      'bg-slate-800 text-slate-300'
-                    }`}>
-                      {log.action}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">
-                    {log.resource}
-                  </td>
-                  <td className="py-2.5 px-3 whitespace-nowrap">
-                    <span className={`inline-flex items-center gap-1 text-[11px] ${
-                      log.status === 'ÉXITO' ? 'text-emerald-400' :
-                      log.status === 'DENEGADO' ? 'text-rose-400' : 'text-amber-400'
-                    }`}>
-                      {log.status === 'ÉXITO' ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
-                      {log.status}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-500 whitespace-nowrap">
-                    {log.ipAddress}
+            <tbody className="divide-y divide-white/8">
+              {!metrics?.recentAuditLogs?.length ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
+                    Sin eventos recientes registrados en el flujo de auditoría.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                metrics.recentAuditLogs.slice(0, 5).map((log) => (
+                  <tr key={log.id} className="hover:bg-white/4 transition-colors">
+                    <td className="py-3 px-3.5 text-slate-400 whitespace-nowrap">
+                      {new Date(log.timestamp).toLocaleTimeString()}
+                    </td>
+                    <td className="py-3 px-3.5 text-white font-semibold whitespace-nowrap">
+                      {log.actorName}
+                    </td>
+                    <td className="py-3 px-3.5">
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                        log.severity === 'SECURITY' ? 'bg-purple-500/18 text-purple-200 border border-purple-400/30' :
+                        log.severity === 'WARNING' ? 'bg-amber-500/18 text-amber-200 border border-amber-400/30' :
+                        'bg-white/8 text-slate-200 border border-white/10'
+                      }`}>
+                        {log.action}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3.5 text-slate-300 whitespace-nowrap">
+                      {log.resource}
+                    </td>
+                    <td className="py-3 px-3.5 whitespace-nowrap">
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                        log.status === 'ÉXITO' ? 'text-[#30D158]' :
+                        log.status === 'DENEGADO' ? 'text-[#FF453A]' : 'text-[#FF9F0A]'
+                      }`}>
+                        {log.status === 'ÉXITO' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                        {log.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3.5 text-slate-400 whitespace-nowrap">
+                      {log.ipAddress}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

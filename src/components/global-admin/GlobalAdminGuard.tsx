@@ -116,11 +116,11 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
   // 1. Loading State
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#020617] flex flex-col items-center justify-center p-4 text-slate-200">
-        <div className="flex items-center space-x-3 bg-slate-900/80 border border-slate-800 rounded-xl px-6 py-4 shadow-2xl backdrop-blur-md">
-          <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
-          <span className="text-sm font-mono tracking-wider text-slate-300">
-            VERIFICANDO PROTOCOLO DE SEGURIDAD GLOBAL...
+      <div className="global-admin-auth min-h-[100dvh] bg-[#040812] flex flex-col items-center justify-center p-4 text-slate-100">
+        <div className="ios-liquid-glass flex items-center gap-3.5 rounded-full px-6 py-4 shadow-2xl">
+          <Loader2 className="w-5 h-5 text-[#64D2FF] animate-spin" />
+          <span className="text-sm font-medium text-slate-200">
+            Verificando protocolo de seguridad global…
           </span>
         </div>
       </div>
@@ -138,31 +138,34 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
     );
   }
 
-  // 3. Login Gateway (Dark, High-Security, Private)
+  // 3. Login Gateway (Main Page Apple Sapphire Liquid Glass)
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-100 flex flex-col items-center justify-center p-3 sm:p-6 relative overflow-hidden selection:bg-cyan-500 selection:text-black">
-      {/* Background Ambience */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(6,182,212,0.08)_0%,transparent_50%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#0f172a15_1px,transparent_1px),linear-gradient(to_bottom,#0f172a15_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
+    <div className="global-admin-auth min-h-[100dvh] bg-[#040812] text-[#F5F5F7] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden selection:bg-[#0A84FF] selection:text-white">
+      {/* Main-Page Sapphire Ambient Lighting */}
+      <div
+        className="fixed inset-0 pointer-events-none"
+        style={{ background: 'radial-gradient(circle at 50% 0%, rgba(10,132,255,0.18) 0%, rgba(94,92,230,0.08) 42%, transparent 72%)' }}
+      />
 
-      {/* Main Security Card */}
-      <div className="w-full max-w-[min(92vw,440px)] mx-auto bg-slate-900/90 border border-slate-800/90 rounded-2xl p-5 sm:p-8 shadow-2xl backdrop-blur-xl relative z-10 box-border">
+      {/* Main Security Glass Card */}
+      <div className="ios-liquid-glass w-full max-w-[min(94vw,450px)] mx-auto rounded-[30px] p-6 sm:p-8 shadow-2xl relative z-10 box-border">
         {/* Security Badge Header */}
-        <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-800/70">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-cyan-950/70 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-inner shrink-0">
-              <ShieldAlert className="w-5 h-5" />
+        <div className="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-2.5 sm:gap-3 mb-6 pb-5 border-b border-white/10">
+          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <div className="ios-app-icon w-11 h-11 shrink-0">
+              <ShieldAlert className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5 font-display truncate">
-                TERMINAL PRIVADO <span className="text-[10px] font-mono bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 rounded border border-cyan-500/30 shrink-0">L10</span>
+              <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-white flex flex-wrap items-center gap-1.5 sm:gap-2 font-display leading-snug">
+                <span>Terminal <span className="text-apple-gradient">Global Admin</span></span>
+                <span className="text-[10px] font-bold bg-[#0A84FF]/15 text-[#64D2FF] px-2 py-0.5 rounded-full border border-[#0A84FF]/35 shrink-0">L10</span>
               </h1>
-              <p className="text-xs text-slate-400 font-sans truncate">Acceso Restringido - Master System</p>
+              <p className="text-xs text-slate-400 font-sans leading-relaxed">Acceso Restringido · Master System</p>
             </div>
           </div>
-          <div className="flex items-center space-x-1.5 shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[11px] font-mono text-emerald-400">TLS 1.3</span>
+          <div className="ios-liquid-pill flex items-center gap-1.5 px-2.5 py-1 rounded-full shrink-0 self-start sm:self-center">
+            <span className="w-2 h-2 rounded-full bg-[#30D158]" />
+            <span className="text-[11px] font-semibold text-[#30D158]">TLS 1.3</span>
           </div>
         </div>
 
@@ -195,8 +198,8 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
         {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-xs font-sans font-medium text-slate-300 mb-1.5">
-              CORREO DE ADMINISTRADOR GLOBAL
+            <label className="block text-xs font-sans font-semibold text-slate-200 mb-1.5">
+              Correo de Administrador Global
             </label>
             <div className="relative">
               <input
@@ -205,25 +208,24 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
                 autoComplete="username email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Correo electrónico registrado"
+                placeholder="correo@campanaganadora.co"
                 spellCheck={false}
                 autoCapitalize="none"
-                style={{ fontFamily: 'Consolas, "Courier New", monospace', letterSpacing: '0.02em' }}
-                className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-medium text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 transition-all dark-autofill min-h-[44px]"
+                className="w-full bg-[#060E20]/85 border border-white/14 rounded-2xl px-4 py-2.5 text-base sm:text-sm font-medium text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45 focus:border-[#0A84FF] transition-all dark-autofill min-h-[44px]"
               />
             </div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-sans font-medium text-slate-300">
-                CLAVE DE ACCESO MAESTRA
+            <div className="flex items-center justify-between mb-1.5 gap-2">
+              <label className="block text-xs font-sans font-semibold text-slate-200">
+                Clave de Acceso Maestra
               </label>
               <button
                 type="button"
                 onClick={handlePasswordRecovery}
                 disabled={submitting}
-                className="text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 disabled:opacity-50 cursor-pointer"
+                className="min-h-[36px] text-xs font-semibold text-[#64D2FF] hover:text-white disabled:opacity-50 cursor-pointer transition-colors"
               >
                 Restablecer contraseña
               </button>
@@ -236,8 +238,7 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••••••"
-                style={{ fontFamily: 'Consolas, "Courier New", monospace', letterSpacing: '0.03em' }}
-                className="w-full bg-slate-950/80 border border-slate-700/80 rounded-xl pl-3.5 pr-11 py-2.5 text-base sm:text-sm font-medium text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500 transition-all dark-autofill min-h-[44px]"
+                className="w-full bg-[#060E20]/85 border border-white/14 rounded-2xl pl-4 pr-12 py-2.5 text-base sm:text-sm font-medium text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45 focus:border-[#0A84FF] transition-all dark-autofill min-h-[44px]"
               />
               <button
                 type="button"
@@ -248,7 +249,7 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
                 }}
                 title={showPassword ? "Ocultar clave maestra" : "Mostrar clave maestra"}
                 aria-label={showPassword ? "Ocultar clave maestra" : "Mostrar clave maestra"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-slate-800/60 active:scale-95 transition-all cursor-pointer z-20 focus:outline-none min-h-[38px] min-w-[38px] flex items-center justify-center"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-xl text-slate-400 hover:text-[#64D2FF] hover:bg-white/10 active:scale-95 transition-all cursor-pointer z-20 focus:outline-none min-h-[40px] min-w-[40px] flex items-center justify-center"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4 pointer-events-none" />
@@ -262,49 +263,40 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
           <button
             type="submit"
             disabled={submitting}
-            className="w-full mt-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-sans font-bold py-3 px-4 rounded-xl shadow-lg shadow-cyan-900/30 transition-all flex items-center justify-center space-x-2 disabled:opacity-50 text-sm cursor-pointer"
+            className="ios-btn-primary w-full min-h-[48px] mt-2 text-sm disabled:opacity-50"
           >
             {submitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>DESENCRIPTANDO SESIÓN...</span>
+                <span>Desencriptando sesión…</span>
               </>
             ) : (
               <>
                 <Lock className="w-4 h-4" />
-                <span>AUTORIZAR INGRESO GLOBAL</span>
+                <span>Autorizar Ingreso Global</span>
               </>
             )}
           </button>
         </form>
 
-        {/* Back Button (Enterprise Cobalt / Sapphire Blue Premium) */}
+        {/* Back Button */}
         {onBackToApp && (
-          <div className="mt-6 pt-5 border-t border-slate-800/80">
+          <div className="mt-5 pt-5 border-t border-white/10">
             <button
               type="button"
               onClick={handleReturn}
-              className="group relative w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl bg-gradient-to-r from-blue-950/70 via-blue-900/60 to-indigo-950/70 hover:from-blue-900/80 hover:via-blue-800/80 hover:to-indigo-900/80 active:from-blue-950 active:to-slate-950 border border-blue-500/40 hover:border-blue-400/80 active:border-blue-500/50 text-blue-100 hover:text-white transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_0_22px_rgba(59,130,246,0.35)] hover:brightness-110 active:scale-[0.97] cursor-pointer overflow-hidden backdrop-blur-md shadow-lg shadow-black/40 will-change-[transform,box-shadow]"
+              className="ios-btn-secondary w-full min-h-[46px] text-xs sm:text-sm"
             >
-              {/* Subtle ambient light shimmer on hover */}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-400/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out pointer-events-none" />
-
-              {/* Icon badge with interactive motion */}
-              <div className="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-400/30 group-hover:border-blue-400/60 group-hover:text-blue-200 group-hover:bg-blue-500/35 flex items-center justify-center shadow-inner transition-all duration-200 shrink-0">
-                <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 ease-out group-hover:-translate-x-1" />
-              </div>
-
-              <span className="text-xs sm:text-sm font-semibold tracking-wide font-sans text-blue-100 group-hover:text-white transition-colors select-none">
-                Volver a la interfaz electoral pública
-              </span>
+              <ArrowLeft className="w-4 h-4 shrink-0 text-[#64D2FF]" />
+              <span>Volver a la interfaz principal</span>
             </button>
           </div>
         )}
       </div>
 
       {/* Security Footer Notice */}
-      <div className="mt-6 text-center text-[11px] font-mono text-slate-500 max-w-sm">
-        <p>AUDITORÍA EN TIEMPO REAL ACTIVA • SESIONES PROTEGIDAS POR TOKEN SHA-256 Y POLÍTICAS RLS</p>
+      <div className="mt-6 text-center text-[11px] font-medium text-slate-400 max-w-sm">
+        <p>Auditoría en tiempo real activa · Sesiones protegidas SHA-256 y RLS</p>
       </div>
     </div>
   );

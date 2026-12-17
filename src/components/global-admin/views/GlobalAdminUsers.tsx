@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { GlobalAdminUser, GlobalAdminRole, GlobalAdminCampaign } from '../../../types/globalAdmin';
 import { GlobalAdminService } from '../../../services/globalAdminService';
 import {
   Users,
   Search,
-  UserPlus,
   Shield,
   Key,
   Lock,
@@ -14,13 +14,10 @@ import {
   AlertTriangle,
   RefreshCw,
   Edit2,
-  Trash2,
   Copy,
   Check,
   Eye,
-  SlidersHorizontal,
   Mail,
-  Phone,
   Building
 } from 'lucide-react';
 
@@ -36,7 +33,6 @@ export const GlobalAdminUsers: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   // Modals state
-  const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [showEditModal, setShowEditModal] = useState<boolean>(false);
   const [showResetModal, setShowResetModal] = useState<boolean>(false);
   const [selectedUser, setSelectedUser] = useState<GlobalAdminUser | null>(null);
@@ -81,30 +77,6 @@ export const GlobalAdminUsers: React.FC = () => {
     window.addEventListener('global-admin-users-changed', syncUsers);
     return () => window.removeEventListener('global-admin-users-changed', syncUsers);
   }, []);
-
-  const handleCreateUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await GlobalAdminService.createUser(formData);
-      setShowCreateModal(false);
-      setSuccessMsg(`Usuario ${formData.name} registrado con éxito.`);
-      fetchData();
-      setFormData({
-        name: '',
-        email: '',
-        cedula: '',
-        phone: '',
-        roleCode: 'administrador',
-        campaignId: '',
-        campaignName: 'Campaña Central',
-        password: '',
-        status: 'ACTIVO'
-      });
-      setTimeout(() => setSuccessMsg(null), 4000);
-    } catch (err: any) {
-      setError(err.message || 'Error al crear usuario');
-    }
-  };
 
   const handleEditUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -189,77 +161,60 @@ export const GlobalAdminUsers: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-sans tabular-nums">
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-slate-950/90 border border-slate-800/80 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-lg shadow-black/40">
-        <div>
-          <h2 className="text-base sm:text-lg font-extrabold text-white font-display tracking-tight flex items-center gap-2.5">
-            <span className="p-1.5 rounded-lg bg-cyan-950/80 border border-cyan-500/30 text-cyan-400">
-              <Users className="w-4 h-4" />
-            </span>
-            <span>ADMINISTRACIÓN GLOBAL DE USUARIOS</span>
-          </h2>
-          <p className="text-xs text-slate-400 font-sans mt-1.5 leading-relaxed">
-            Control transversal de credenciales, roles RBAC, acceso multi-campaña y políticas de seguridad.
-          </p>
+      <div className="ios-liquid-glass flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-[28px] p-5 sm:p-6">
+        <div className="flex items-start gap-3.5">
+          <div className="ios-app-icon w-11 h-11 shrink-0">
+            <Users className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h2 className="text-lg sm:text-xl font-extrabold text-white font-display tracking-tight">
+              Administración Global de Usuarios
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+              Control transversal de cuentas, roles RBAC, asignación de campaña y restablecimiento de accesos. Los nuevos propietarios de campaña se aprovisionan desde Gestión de Campañas.
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <button
+            type="button"
             onClick={fetchData}
             disabled={loading}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 text-xs font-semibold font-sans border border-slate-700/80 transition-all cursor-pointer shadow-sm"
+            className="ios-liquid-pill min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-full text-slate-200 hover:text-white text-xs font-semibold transition-all cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#64D2FF] ${loading ? 'animate-spin' : ''}`} />
             <span>Refrescar</span>
-          </button>
-          <button
-            onClick={() => {
-              setFormData({
-                name: '',
-                email: '',
-                cedula: '',
-                phone: '',
-                roleCode: 'administrador',
-                campaignId: '',
-                campaignName: 'Campaña Central',
-                password: '',
-                status: 'ACTIVO'
-              });
-              setShowCreateModal(true);
-            }}
-            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-sans font-bold shadow-lg shadow-cyan-900/30 transition-all cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>Nuevo Usuario</span>
           </button>
         </div>
       </div>
 
       {/* Notifications */}
       {successMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 text-xs font-sans flex items-center gap-2 shadow-md">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-          <span className="font-medium">{successMsg}</span>
+        <div className="p-4 rounded-2xl bg-[#30D158]/14 border border-[#30D158]/35 text-emerald-200 text-xs font-medium flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#30D158]" />
+          <span>{successMsg}</span>
         </div>
       )}
       {error && (
-        <div className="p-3.5 rounded-xl bg-rose-950/50 border border-rose-500/40 text-rose-300 text-xs font-sans flex items-center gap-2 shadow-md">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
-          <span className="font-medium">{error}</span>
+        <div className="p-4 rounded-2xl bg-[#FF453A]/14 border border-[#FF453A]/35 text-rose-200 text-xs font-medium flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-[#FF453A]" />
+          <span>{error}</span>
         </div>
       )}
 
       {/* Filter Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-900/70 border border-slate-800/80 rounded-xl p-3 backdrop-blur-md">
+      <div className="ios-liquid-glass grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-3xl p-3.5">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre, email, cédula o campaña..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs font-sans text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/12 rounded-2xl pl-10 pr-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45"
           />
         </div>
 
@@ -267,7 +222,7 @@ export const GlobalAdminUsers: React.FC = () => {
           <select
             value={selectedRole}
             onChange={(e) => setSelectedRole(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-sans text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/12 rounded-2xl px-3.5 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45"
           >
             <option value="ALL">Todos los Roles RBAC</option>
             {roles.map((r) => (
@@ -282,7 +237,7 @@ export const GlobalAdminUsers: React.FC = () => {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-sans text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/12 rounded-2xl px-3.5 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0A84FF]/45"
           >
             <option value="ALL">Todos los Estados</option>
             <option value="ACTIVO">ACTIVO</option>
@@ -294,17 +249,17 @@ export const GlobalAdminUsers: React.FC = () => {
       </div>
 
       {/* Users Table */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden backdrop-blur-md shadow-xl">
+      <div className="ios-liquid-glass min-w-0 rounded-[28px] overflow-hidden">
         <div className="overflow-x-auto w-full max-w-full">
-          <table className="w-full text-left text-xs font-sans">
+          <table className="w-full text-left text-xs">
             <thead>
-              <tr className="text-slate-400 border-b border-slate-800 bg-slate-950/80 font-display uppercase tracking-wider text-[11px] font-bold">
-                <th className="py-3 px-4">USUARIO / IDENTIFICACIÓN</th>
-                <th className="py-3 px-4">ROL RBAC</th>
-                <th className="py-3 px-4">CAMPAÑA ASIGNADA</th>
-                <th className="py-3 px-4">ESTADO</th>
-                <th className="py-3 px-4">ÚLTIMO ACCESO</th>
-                <th className="py-3 px-4 text-right">ACCIONES</th>
+              <tr className="text-slate-400 border-b border-white/10 bg-[#060E20]/60 font-display text-[11px] font-semibold">
+                <th className="py-3.5 px-4">Usuario / Identificación</th>
+                <th className="py-3.5 px-4">Rol RBAC</th>
+                <th className="py-3.5 px-4">Campaña Asignada</th>
+                <th className="py-3.5 px-4">Estado</th>
+                <th className="py-3.5 px-4">Último Acceso</th>
+                <th className="py-3.5 px-4 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/50">
@@ -379,38 +334,45 @@ export const GlobalAdminUsers: React.FC = () => {
                       )}
                     </td>
 
-                    <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end space-x-1.5">
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1.5">
                         <button
+                          type="button"
                           onClick={() => openEditModal(user)}
                           title="Editar usuario"
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                          aria-label={`Editar usuario ${user.name}`}
+                          className="min-h-[44px] min-w-[44px] p-2 rounded-2xl ios-liquid-pill text-slate-200 hover:text-white transition-colors inline-flex items-center justify-center cursor-pointer"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          <Edit2 className="w-4 h-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleResetPassword(user)}
                           title="Ver acceso y generar contraseña temporal"
                           aria-label={`Ver acceso de ${user.name} y generar contraseña temporal`}
-                          className="p-1.5 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-300 transition-colors"
+                          className="min-h-[44px] min-w-[44px] p-2 rounded-2xl bg-[#0A84FF]/15 hover:bg-[#0A84FF]/28 border border-[#0A84FF]/35 text-[#64D2FF] transition-colors inline-flex items-center justify-center cursor-pointer"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-4 h-4" />
                         </button>
                         {user.status === 'ACTIVO' ? (
                           <button
+                            type="button"
                             onClick={() => handleToggleStatus(user, 'BLOQUEADO')}
                             title="Bloquear cuenta"
-                            className="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 transition-colors"
+                            aria-label={`Bloquear cuenta de ${user.name}`}
+                            className="min-h-[44px] min-w-[44px] p-2 rounded-2xl bg-[#FF453A]/14 hover:bg-[#FF453A]/26 border border-[#FF453A]/35 text-[#FF6961] transition-colors inline-flex items-center justify-center cursor-pointer"
                           >
-                            <Lock className="w-3.5 h-3.5" />
+                            <Lock className="w-4 h-4" />
                           </button>
                         ) : (
                           <button
+                            type="button"
                             onClick={() => handleToggleStatus(user, 'ACTIVO')}
                             title="Desbloquear cuenta"
-                            className="p-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-900 text-emerald-300 transition-colors"
+                            aria-label={`Desbloquear cuenta de ${user.name}`}
+                            className="min-h-[44px] min-w-[44px] p-2 rounded-2xl bg-[#30D158]/14 hover:bg-[#30D158]/26 border border-[#30D158]/35 text-[#30D158] transition-colors inline-flex items-center justify-center cursor-pointer"
                           >
-                            <Unlock className="w-3.5 h-3.5" />
+                            <Unlock className="w-4 h-4" />
                           </button>
                         )}
                       </div>
@@ -423,187 +385,70 @@ export const GlobalAdminUsers: React.FC = () => {
         </div>
       </div>
 
-      {/* CREATE USER MODAL */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
-            <h3 className="text-base font-bold font-mono text-white mb-1 flex items-center gap-2">
-              <UserPlus className="w-4 h-4 text-cyan-400" />
-              REGISTRAR NUEVO USUARIO
-            </h3>
-            <p className="text-xs text-slate-400 font-mono mb-4">
-              Crea una cuenta transversal con asignación de rol y permisos automáticos.
-            </p>
-
-            <form onSubmit={handleCreateUser} className="space-y-3.5 font-mono text-xs">
-              <div>
-                <label className="block text-slate-300 mb-1">Nombre Completo</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Ej: Lic. Andrés Restrepo"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 mb-1">Correo Electrónico</label>
-                <input
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="andres@campanaganadora.co"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-slate-300 mb-1">Cédula</label>
-                  <input
-                    type="text"
-                    value={formData.cedula}
-                    onChange={(e) => setFormData({ ...formData, cedula: e.target.value })}
-                    placeholder="1020304050"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-300 mb-1">Teléfono / WhatsApp</label>
-                  <input
-                    type="text"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="+57 300 123 4567"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-slate-300 mb-1">Rol RBAC</label>
-                  <select
-                    value={formData.roleCode}
-                    onChange={(e) => setFormData({ ...formData, roleCode: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
-                  >
-                    {roles.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-slate-300 mb-1">Campaña Asignada</label>
-                  <input
-                    type="text"
-                    value={formData.campaignName}
-                    onChange={(e) => setFormData({ ...formData, campaignName: e.target.value })}
-                    placeholder="Campaña Alcaldía"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-300 mb-1">Contraseña Inicial</label>
-                <input
-                  type="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  placeholder="Dejar vacío para autogenerar clave segura"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-4 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold shadow-lg shadow-cyan-900/30"
-                >
-                  Guardar Usuario
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* EDIT USER MODAL */}
-      {showEditModal && selectedUser && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
-            <h3 className="text-base font-bold font-mono text-white mb-1 flex items-center gap-2">
-              <Edit2 className="w-4 h-4 text-cyan-400" />
-              MODIFICAR USUARIO: {selectedUser.name}
+      {showEditModal && selectedUser && typeof document !== 'undefined' && createPortal(
+        <div className="global-admin-shell fixed inset-0 z-[1200] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="ios-sheet-modal w-full max-w-lg max-h-[90dvh] my-auto overflow-y-auto p-6 shadow-2xl">
+            <div className="ios-sheet-grabber mb-4 opacity-70" />
+            <h3 className="text-base font-bold font-display text-white mb-1 flex items-center gap-2">
+              <Edit2 className="w-4 h-4 text-[#64D2FF]" />
+              Modificar Usuario: {selectedUser.name}
             </h3>
-            <p className="text-xs text-slate-400 font-mono mb-4">
+            <p className="text-xs text-slate-400 mb-4">
               Ajusta credenciales, rol RBAC o pertenencia de campaña.
             </p>
 
-            <form onSubmit={handleEditUser} className="space-y-3.5 font-mono text-xs">
+            <form onSubmit={handleEditUser} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-slate-300 mb-1">Nombre Completo</label>
+                <label className="block text-slate-300 font-medium mb-1">Nombre Completo</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                  className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1">Correo Electrónico</label>
+                <label className="block text-slate-300 font-medium mb-1">Correo Electrónico</label>
                 <input
                   type="email"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                  className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1">Cédula</label>
+                  <label className="block text-slate-300 font-medium mb-1">Cédula</label>
                   <input
                     type="text"
                     value={formData.cedula}
                     onChange={(e) => setFormData({ ...formData, cedula: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                    className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1">Teléfono</label>
+                  <label className="block text-slate-300 font-medium mb-1">Teléfono</label>
                   <input
                     type="text"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                    className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1">Rol RBAC</label>
+                  <label className="block text-slate-300 font-medium mb-1">Rol RBAC</label>
                   <select
                     value={formData.roleCode}
                     onChange={(e) => setFormData({ ...formData, roleCode: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                    className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                   >
                     {roles.map((r) => (
                       <option key={r.code} value={r.code}>
@@ -613,11 +458,11 @@ export const GlobalAdminUsers: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1">Estado de Acceso</label>
+                  <label className="block text-slate-300 font-medium mb-1">Estado de Acceso</label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500"
+                    className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF]"
                   >
                     <option value="ACTIVO">ACTIVO</option>
                     <option value="INACTIVO">INACTIVO</option>
@@ -628,7 +473,7 @@ export const GlobalAdminUsers: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1">Campaña a la que pertenece</label>
+                <label className="block text-slate-300 font-medium mb-1">Campaña a la que pertenece</label>
                 <select
                   value={formData.campaignId}
                   onChange={(e) => {
@@ -640,7 +485,7 @@ export const GlobalAdminUsers: React.FC = () => {
                     });
                   }}
                   disabled={['SUPERADMIN', 'GLOBAL_ADMIN'].includes(formData.roleCode.toUpperCase())}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:ring-1 focus:ring-cyan-500 disabled:opacity-50"
+                  className="w-full min-h-[44px] bg-[#060E20]/85 border border-white/14 rounded-2xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-[#0A84FF] disabled:opacity-50"
                 >
                   <option value="">Sin campaña asignada</option>
                   {campaigns.map((campaign) => (
@@ -649,63 +494,68 @@ export const GlobalAdminUsers: React.FC = () => {
                 </select>
               </div>
 
-              <div className="flex justify-end space-x-2 pt-4 border-t border-slate-800">
+              <div className="flex flex-wrap justify-end gap-2.5 pt-4 border-t border-white/10">
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
-                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+                  className="ios-btn-secondary min-h-[44px] !py-2 !px-4 text-xs"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold shadow-lg shadow-cyan-900/30"
+                  className="ios-btn-primary min-h-[44px] !py-2 !px-5 text-xs"
                 >
                   Actualizar Datos
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* PASSWORD RESET POPUP */}
-      {showResetModal && selectedUser && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl font-mono text-xs">
-            <h3 className="text-base font-bold text-white mb-2 flex items-center gap-2">
-              <Key className="w-4 h-4 text-cyan-400" />
-              CONTRASEÑA TEMPORAL GENERADA
+      {showResetModal && selectedUser && typeof document !== 'undefined' && createPortal(
+        <div className="global-admin-shell fixed inset-0 z-[1200] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="ios-sheet-modal w-full max-w-md max-h-[90dvh] my-auto overflow-y-auto p-6 shadow-2xl text-xs">
+            <div className="ios-sheet-grabber mb-4 opacity-70" />
+            <h3 className="text-base font-bold font-display text-white mb-2 flex items-center gap-2">
+              <Key className="w-4 h-4 text-[#64D2FF]" />
+              Contraseña Temporal Generada
             </h3>
-            <p className="text-slate-400 mb-4">
-              Por seguridad, la contraseña anterior no puede recuperarse. Se creó una nueva contraseña temporal para <strong className="text-white">{selectedUser.name}</strong> ({selectedUser.email}).
+            <p className="text-slate-400 mb-4 leading-relaxed">
+              Por seguridad, la contraseña anterior no puede recuperarse. Se creó una nueva contraseña temporal para <strong className="text-white">{selectedUser.name}</strong> (<span className="break-all">{selectedUser.email}</span>).
             </p>
 
-            <div className="p-3 bg-slate-950 border border-cyan-500/40 rounded-xl flex items-center justify-between mb-4">
-              <code className="text-cyan-300 font-bold text-sm tracking-wider">
+            <div className="p-3.5 bg-[#060E20]/85 border border-[#0A84FF]/40 rounded-2xl flex flex-wrap items-center justify-between gap-2.5 mb-4">
+              <code className="text-[#64D2FF] font-bold text-sm break-all min-w-0">
                 {tempPassword}
               </code>
               <button
+                type="button"
                 onClick={() => copyToClipboard(tempPassword || '')}
-                className="flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px]"
+                className="ios-liquid-pill min-h-[44px] flex items-center gap-1.5 px-3.5 py-2 rounded-full text-slate-200 text-xs cursor-pointer shrink-0"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-[#30D158]" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copiada' : 'Copiar'}</span>
               </button>
             </div>
 
-            <p className="text-[11px] text-slate-500 mb-4">
+            <p className="text-[11px] text-slate-400 mb-4">
               Esta contraseña solo se muestra ahora. Cópiala y entrégala al usuario por un canal seguro.
             </p>
 
             <button
+              type="button"
               onClick={() => setShowResetModal(false)}
-              className="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold"
+              className="ios-btn-primary w-full min-h-[44px] text-xs"
             >
               Entendido y Cerrar
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

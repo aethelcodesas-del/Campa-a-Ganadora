@@ -25,13 +25,14 @@ test('Apple iOS Liquid Glass tokens & current color palette preserved in index.c
   assert.ok(css.includes('saturate(180%)'), 'index.css must enable iOS saturated vibrancy backdrop-filter');
 });
 
-test('App.tsx applies global Apple iOS MotionConfig spring physics & translucent mobile bar', () => {
-  const app = read('src/App.tsx');
+test('main.tsx applies global Apple iOS MotionConfig spring physics & responsive app bar', () => {
+  const mainTsx = read('src/main.tsx');
   assert.match(
-    app,
-    /<MotionConfig[^>]*reducedMotion="user"[^>]*transition=\{\{[^}]*type:\s*'spring'/,
-    'App.tsx MotionConfig must configure global iOS spring transition with reducedMotion="user"'
+    mainTsx,
+    /<MotionConfig[^>]*reducedMotion="user"[^>]*transition=\{IOS_SPRING\.gentle\}/,
+    'main.tsx MotionConfig must configure global iOS spring transition with reducedMotion="user"'
   );
+  const app = read('src/App.tsx');
   assert.ok(app.includes('backdrop-saturate-[180%]'), 'App.tsx mobile top bar must apply iOS saturated translucency');
 });
 
@@ -44,7 +45,7 @@ test('Shell navigation & modals use Apple Liquid Glass vibrancy and 44px touch t
 
   const bottomNav = read('src/components/BottomNavBar.tsx');
   assert.ok(
-    bottomNav.includes('backdrop-blur-2xl') && bottomNav.includes('backdrop-saturate-[185%]'),
+    bottomNav.includes('backdrop-blur-2xl') && (bottomNav.includes('backdrop-saturate-[190%]') || bottomNav.includes('backdrop-saturate-[185%]')),
     'BottomNavBar must apply iOS Liquid Glass tab-bar vibrancy'
   );
 
@@ -62,7 +63,7 @@ test('Shell navigation & modals use Apple Liquid Glass vibrancy and 44px touch t
 
   const loginModal = read('src/components/LoginModal.tsx');
   assert.ok(
-    loginModal.includes('backdrop-blur-2xl') && loginModal.includes('backdrop-saturate-[180%]'),
+    loginModal.includes('ios-sheet-modal') || (loginModal.includes('backdrop-blur-2xl') && loginModal.includes('backdrop-saturate-[180%]')),
     'LoginModal container must use iOS Liquid Glass vibrancy while preserving existing module colors'
   );
 });

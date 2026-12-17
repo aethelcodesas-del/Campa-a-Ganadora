@@ -85,10 +85,17 @@ input, select, textarea, button {
   max-width: 100%;
 }
 
-.app-main :where(.recharts-responsive-container, .recharts-wrapper),
-.responsive-view :where(.recharts-responsive-container, .recharts-wrapper) {
+.app-main :where(.recharts-responsive-container),
+.responsive-view :where(.recharts-responsive-container) {
   min-width: 0 !important;
   max-width: 100% !important;
+}
+
+/* Recharts ResponsiveContainer renders .recharts-wrapper inside a zero-width inner sizer div (width: 0);
+   never clamp .recharts-wrapper to max-width: 100% of that 0px sizer or the chart collapses to 0px. */
+.app-main .recharts-responsive-container .recharts-wrapper,
+.responsive-view .recharts-responsive-container .recharts-wrapper {
+  max-width: none !important;
 }
 
 .app-main table,
@@ -223,7 +230,9 @@ input, select, textarea, button {
 
 @media (max-width: 1023px) {
   .app-main :where(button, a[role="button"]):not(.chip-compact),
-  .responsive-view :where(button, a[role="button"]):not(.chip-compact) {
+  .responsive-view :where(button, a[role="button"]):not(.chip-compact),
+  .global-admin-shell :where(button, a[role="button"]):not(.chip-compact),
+  .global-admin-auth :where(button, a[role="button"]):not(.chip-compact) {
     min-height: 2.75rem;
   }
 }
@@ -1290,11 +1299,16 @@ table tr:hover td {
 @media (max-width: 1023px) {
   .touch-target-min,
   .responsive-view select,
-  .responsive-view input:not([type="checkbox"]):not([type="radio"]):not(.login-decorated-input) {
+  .responsive-view input:not([type="checkbox"]):not([type="radio"]):not(.login-decorated-input),
+  .global-admin-shell select,
+  .global-admin-shell input:not([type="checkbox"]):not([type="radio"]),
+  .global-admin-auth input:not([type="checkbox"]):not([type="radio"]) {
     min-height: 44px;
   }
   .responsive-view input[type="checkbox"],
-  .responsive-view input[type="radio"] {
+  .responsive-view input[type="radio"],
+  .global-admin-shell input[type="checkbox"],
+  .global-admin-shell input[type="radio"] {
     min-width: 20px;
     min-height: 20px;
   }
@@ -3611,7 +3625,34 @@ textarea {
 }
 }
 
-/* Unified Apple Sapphire accents across App Shell and Landing */
+/* Unified Apple Sapphire accents across App Shell, Global Admin, and Landing */
+.global-admin-shell,
+.global-admin-auth {
+  background-color: var(--apple-canvas);
+  color: var(--apple-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.global-admin-shell :where(h1, h2, h3, h4, h5, h6),
+.global-admin-auth :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-display);
+  letter-spacing: -0.022em;
+}
+
+.global-admin-shell :where(table, th, td, input, select, textarea, button, label),
+.global-admin-auth :where(input, select, textarea, button, label) {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.global-admin-shell code,
+.global-admin-shell kbd,
+.global-admin-auth code {
+  font-family: var(--font-mono);
+}
+
 html[data-apple-theme] .app-shell aside nav button.bg-gradient-to-r,
 html[data-apple-theme] aside nav button.bg-gradient-to-r {
   background-image: var(--apple-gradient) !important;

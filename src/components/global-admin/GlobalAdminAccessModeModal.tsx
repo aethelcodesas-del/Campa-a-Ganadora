@@ -48,43 +48,46 @@ export const GlobalAdminAccessModeModal: React.FC<GlobalAdminAccessModeModalProp
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="relative w-full max-w-2xl bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-cyan-950/40 text-slate-100 z-10 overflow-hidden font-sans"
+          className="ios-sheet-modal relative w-full max-w-2xl p-6 sm:p-8 text-slate-100 z-10 overflow-hidden font-sans my-auto max-h-[88dvh] overflow-y-auto"
         >
+          <div className="ios-sheet-grabber mb-4 opacity-70" />
           {/* Subtle Ambient Glow */}
-          <div className="absolute top-0 right-0 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-          <div className="absolute bottom-0 left-0 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
+          <div className="absolute top-0 right-0 w-72 h-72 bg-[#0A84FF]/12 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+          <div className="absolute bottom-0 left-0 w-72 h-72 bg-[#5E5CE6]/12 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
 
           {/* Header */}
-          <div className="flex items-start justify-between pb-5 border-b border-slate-800 relative z-10">
-            <div className="flex items-center space-x-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-950 to-blue-950 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shadow-inner">
-                <ShieldCheck className="w-6 h-6" />
+          <div className="flex items-start justify-between gap-3 pb-5 border-b border-white/10 relative z-10">
+            <div className="flex items-center space-x-3.5 min-w-0">
+              <div className="ios-app-icon w-12 h-12 shrink-0">
+                <ShieldCheck className="w-6 h-6 text-white" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#64D2FF] border border-[#0A84FF]/35">
                     Credenciales Validadas
                   </span>
-                  <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="text-[10px] font-semibold text-[#30D158] flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#30D158]" />
                     TLS 1.3
                   </span>
                 </div>
                 <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-white mt-1 font-display">
-                  MODO DE ACCESO - ADMINISTRADOR GLOBAL
+                  Modo de Acceso · Administrador Global
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Bienvenido, <strong className="text-slate-200">{user?.name || user?.email || 'Superadministrador'}</strong>. Seleccione el entorno al que desea acceder para esta sesión:
+                  Bienvenido, <strong className="text-slate-100">{user?.name || user?.email || 'Superadministrador'}</strong>. Seleccione el entorno para esta sesión:
                 </p>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={onCancelLogout}
               title="Cancelar e Iniciar Sesión con otra cuenta"
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer shrink-0"
+              aria-label="Cerrar selector"
+              className="min-h-[44px] min-w-[44px] p-2 rounded-2xl ios-liquid-pill text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0 flex items-center justify-center"
             >
-              <LogOut className="w-5 h-5 text-slate-400 hover:text-rose-400" />
+              <LogOut className="w-5 h-5 text-slate-300 hover:text-[#FF6961]" />
             </button>
           </div>
 
@@ -93,16 +96,14 @@ export const GlobalAdminAccessModeModal: React.FC<GlobalAdminAccessModeModalProp
             {/* Option 1: Global Governance Panel */}
             <div 
               onClick={onSelectGovernance}
-              className="group relative flex flex-col justify-between p-5 rounded-2xl bg-gradient-to-b from-slate-950/90 to-slate-900/90 border border-slate-800 hover:border-cyan-500/60 shadow-lg hover:shadow-cyan-950/40 transition-all duration-300 cursor-pointer overflow-hidden"
+              className="ios-liquid-glass group relative flex flex-col justify-between p-5 rounded-3xl transition-all duration-300 cursor-pointer overflow-hidden"
             >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 rounded-full blur-2xl group-hover:bg-cyan-500/15 transition-all pointer-events-none" />
-
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-cyan-950/80 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:scale-105 transition-transform">
-                    <Sliders className="w-5 h-5" />
+                  <div className="ios-app-icon w-10 h-10 group-hover:scale-105 transition-transform">
+                    <Sliders className="w-5 h-5 text-white" />
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#64D2FF] border border-[#0A84FF]/35">
                     Gobernanza Central
                   </span>
                 </div>
@@ -139,16 +140,14 @@ export const GlobalAdminAccessModeModal: React.FC<GlobalAdminAccessModeModalProp
             {/* Option 2: System Modules Exploration (Zero-Access Mode) */}
             <div 
               onClick={onSelectModulesExploration}
-              className="group relative flex flex-col justify-between p-5 rounded-2xl bg-gradient-to-b from-slate-950/90 to-slate-900/90 border border-slate-800 hover:border-violet-500/60 shadow-lg hover:shadow-violet-950/40 transition-all duration-300 cursor-pointer overflow-hidden"
+              className="ios-liquid-glass group relative flex flex-col justify-between p-5 rounded-3xl transition-all duration-300 cursor-pointer overflow-hidden"
             >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-violet-500/5 rounded-full blur-2xl group-hover:bg-violet-500/15 transition-all pointer-events-none" />
-
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-violet-950/80 border border-violet-500/30 flex items-center justify-center text-violet-400 group-hover:scale-105 transition-transform">
-                    <LayoutGrid className="w-5 h-5" />
+                  <div className="ios-app-icon ios-icon-indigo w-10 h-10 group-hover:scale-105 transition-transform">
+                    <LayoutGrid className="w-5 h-5 text-white" />
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30 flex items-center gap-1">
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#5E5CE6]/20 text-indigo-200 border border-[#5E5CE6]/40 flex items-center gap-1">
                     <EyeOff className="w-3 h-3" />
                     Cero-Acceso Estricto
                   </span>

@@ -33,12 +33,13 @@ function run() {
     'App.tsx mobile menu trigger must meet 44px minimum touch target height'
   );
 
-  // 3. BottomNavBar must respect prefers-reduced-motion on ping indicator
+  // 3. BottomNavBar active indicator must respect prefers-reduced-motion (Framer Motion MotionConfig or motion-reduce)
   const bottomNav = read('src/components/BottomNavBar.tsx');
-  assert.match(
-    bottomNav,
-    /motion-reduce:animate-none/,
-    'BottomNavBar active ping indicator must respect prefers-reduced-motion'
+  const mainTsx = read('src/main.tsx');
+  assert.ok(
+    /motion-reduce:animate-none/.test(bottomNav) ||
+      (/reducedMotion="user"/.test(mainTsx) && /ios-dock-active-dot/.test(bottomNav) && !/animate-ping/.test(bottomNav)),
+    'BottomNavBar active indicator must respect prefers-reduced-motion via MotionConfig reducedMotion="user" or motion-reduce:animate-none'
   );
 
   // 4. RedSunBeeCampaignLanding mobile drawer controls must have >=44px targets and aria-label

@@ -139,7 +139,10 @@ test('GestionEncuestasSondeos & GestionConfiguracionCampana fix wrapping labels,
 
 test('Tablet navigation shell, 44px touch rules, and Supabase schema queries avoid dead endpoints', () => {
   const bottomNav = read('src/components/BottomNavBar.tsx');
-  assert.ok(bottomNav.includes('ios-bottom-dock lg:hidden'), 'BottomNavBar must remain visible on tablets (< 1024px)');
+  assert.ok(
+    bottomNav.includes('ios-dock-active-pill') && bottomNav.includes('min-w-[44px]'),
+    'BottomNavBar floating capsule dock must remain visible on tablets with 44px targets'
+  );
   assert.equal(bottomNav.includes('ios-bottom-dock md:hidden'), false, 'BottomNavBar must not hide at 768px while Sidebar drawer only shows permanently at lg:');
 
   const sidebar = read('src/components/Sidebar.tsx');
@@ -149,7 +152,7 @@ test('Tablet navigation shell, 44px touch rules, and Supabase schema queries avo
   );
 
   const appTsx = read('src/App.tsx');
-  assert.ok(appTsx.includes('pb-28 sm:pb-32 lg:pb-6'), 'Main container must reserve BottomNavBar clearance on tablet (< 1024px)');
+  assert.ok(appTsx.includes('pb-28 sm:pb-32'), 'Main container must reserve BottomNavBar clearance on mobile/tablet/desktop');
 
   const css = read('src/index.css');
   const tabletMediaIdx = css.indexOf('@media (max-width: 1023px)');
