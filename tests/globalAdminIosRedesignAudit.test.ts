@@ -229,4 +229,18 @@ test('Serverless and Express auth routes resolve Supabase Auth URL & public key 
 
   const vercelJson = read('vercel.json');
   assert.ok(vercelJson.includes('shared/**'), 'vercel.json includeFiles must bundle shared/** alongside server/**');
+
+  for (const file of [
+    'src/components/global-admin/GlobalAdminLayout.tsx',
+    'src/components/global-admin/GlobalAdminGuard.tsx',
+    'src/components/global-admin/GlobalAdminAccessModeModal.tsx',
+    ...GLOBAL_ADMIN_VIEW_FILES,
+  ]) {
+    const src = read(file);
+    assert.equal(
+      /min-h-\[(3[0-9]|40|42)px\]/.test(src),
+      false,
+      `${file} must not declare interactive touch heights smaller than 44px`
+    );
+  }
 });

@@ -75,13 +75,11 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
   };
 
   const handleLogout = async () => {
-    await GlobalAdminService.logout();
-    setSession(null);
-    setPassword('');
-    if (onLogout) {
-      onLogout();
-    } else {
-      onBackToApp?.();
+    try {
+      await GlobalAdminService.logout();
+    } finally {
+      setSession(null);
+      setPassword('');
     }
   };
 
@@ -225,7 +223,7 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
                 type="button"
                 onClick={handlePasswordRecovery}
                 disabled={submitting}
-                className="min-h-[36px] text-xs font-semibold text-[#64D2FF] hover:text-white disabled:opacity-50 cursor-pointer transition-colors"
+                className="min-h-[44px] px-1 text-xs font-semibold text-[#64D2FF] hover:text-white disabled:opacity-50 cursor-pointer transition-colors"
               >
                 Restablecer contraseña
               </button>
@@ -249,7 +247,7 @@ export const GlobalAdminGuard: React.FC<GlobalAdminGuardProps> = ({ onBackToApp,
                 }}
                 title={showPassword ? "Ocultar clave maestra" : "Mostrar clave maestra"}
                 aria-label={showPassword ? "Ocultar clave maestra" : "Mostrar clave maestra"}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-xl text-slate-400 hover:text-[#64D2FF] hover:bg-white/10 active:scale-95 transition-all cursor-pointer z-20 focus:outline-none min-h-[40px] min-w-[40px] flex items-center justify-center"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-xl text-slate-400 hover:text-[#64D2FF] hover:bg-white/10 active:scale-95 transition-all cursor-pointer z-20 focus:outline-none min-h-[44px] min-w-[44px] flex items-center justify-center"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4 pointer-events-none" />

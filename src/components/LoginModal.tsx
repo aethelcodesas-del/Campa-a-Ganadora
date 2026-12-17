@@ -757,6 +757,7 @@ export const LoginModal: React.FC<LoginModalProps> = memo(({
                       <button
                         type="button"
                         onClick={() => handleSelectEnvironment(env)}
+                        aria-label={`Ingresar a ${env.title}: ${env.description}`}
                         className={`group relative w-full text-left flex flex-col justify-between p-5 rounded-[22px] bg-gradient-to-b ${env.colorScheme.bg} border ${
                           isSelected ? 'border-[#64D2FF]/80 ring-2 ring-[#0A84FF]/35' : `${env.colorScheme.border} ${env.colorScheme.hoverBorder}`
                         } ${env.colorScheme.glow} shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070E1D] transition-[box-shadow,border-color] duration-150 ease-out cursor-pointer overflow-hidden`}

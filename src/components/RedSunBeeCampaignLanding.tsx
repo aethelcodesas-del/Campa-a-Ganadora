@@ -535,6 +535,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
       )}
 
       {/* SECTION 2: HERO SECTION */}
+      <main id="contenido-principal">
       <section
         className="relative min-h-[calc(100svh-5rem)] px-4 py-12 sm:px-6 lg:px-8 z-10 flex items-center justify-center overflow-hidden"
       >
@@ -739,7 +740,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 value={searchModuleQuery}
                 onChange={(e) => setSearchModuleQuery(e.target.value)}
                 placeholder="Buscar en este pilar..."
-                className="w-full pl-10 pr-4 py-2 rounded-full bg-white/5 border border-white/10 text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-[#0A84FF] transition"
+                className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full bg-white/5 border border-white/10 text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-[#0A84FF] transition"
               />
               {searchModuleQuery && (
                 <button
@@ -1134,7 +1135,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
             <button
               onClick={() => setBillingCycle('monthly')}
               style={billingCycle === 'monthly' ? { background: appleTheme.buttonGradient } : undefined}
-              className={`min-h-[40px] px-5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
+              className={`min-h-[44px] px-5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
                 billingCycle === 'monthly' ? 'text-white shadow-md' : 'text-zinc-400'
               }`}
             >
@@ -1143,7 +1144,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
             <button
               onClick={() => setBillingCycle('annual')}
               style={billingCycle === 'annual' ? { background: appleTheme.buttonGradient } : undefined}
-              className={`min-h-[40px] px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 billingCycle === 'annual' ? 'text-white shadow-md' : 'text-zinc-400'
               }`}
             >
@@ -1404,6 +1405,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           </div>
         </div>
       </section>
+      </main>
 
       {/* PIE DE PÁGINA */}
       <footer className="mt-10 border-t border-white/10 bg-[#030711] px-4 py-12 sm:px-6 lg:px-8">
@@ -1463,7 +1465,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 onLogin?.();
               }}
               style={{ background: appleTheme.buttonGradient }}
-              className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-black !text-white shadow-lg transition hover:brightness-110 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-xs font-black !text-white shadow-lg transition hover:brightness-110 cursor-pointer"
             >
               <Lock className="h-3.5 w-3.5" />
               Iniciar sesión

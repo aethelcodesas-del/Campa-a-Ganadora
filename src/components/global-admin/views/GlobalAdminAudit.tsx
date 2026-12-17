@@ -236,7 +236,7 @@ export const GlobalAdminAudit: React.FC = () => {
                         type="button"
                         onClick={() => setSelectedLog(log)}
                         aria-label="Ver detalle del evento"
-                        className="min-h-[40px] min-w-[40px] p-2 rounded-xl ios-liquid-pill text-slate-200 hover:text-white transition-colors inline-flex items-center justify-center cursor-pointer"
+                        className="min-h-[44px] min-w-[44px] p-2 rounded-xl ios-liquid-pill text-slate-200 hover:text-white transition-colors inline-flex items-center justify-center cursor-pointer"
                       >
                         <Eye className="w-4 h-4" />
                       </button>

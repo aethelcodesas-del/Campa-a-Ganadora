@@ -131,7 +131,7 @@ export const GlobalAdminDashboard: React.FC<GlobalAdminDashboardProps> = ({ onNa
             type="button"
             onClick={() => fetchMetrics(true)}
             disabled={refreshing}
-            className="ios-liquid-pill min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-full text-slate-200 hover:text-white text-xs font-semibold transition-all cursor-pointer"
+            className="ios-liquid-pill min-h-[46px] flex items-center justify-center gap-2 px-4 py-2 rounded-full text-slate-200 hover:text-white text-xs font-semibold transition-all cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-[#64D2FF] ${refreshing ? 'animate-spin' : ''}`} />
             <span>{refreshing ? 'Actualizando…' : 'Refrescar'}</span>
@@ -139,7 +139,7 @@ export const GlobalAdminDashboard: React.FC<GlobalAdminDashboardProps> = ({ onNa
           <button
             type="button"
             onClick={() => onNavigateTab('registraduria')}
-            className="ios-btn-primary min-h-[44px] !py-2 !px-4 text-xs"
+            className="ios-btn-primary min-h-[46px] !py-2 !px-4 text-xs"
           >
             <Globe className="w-4 h-4" />
             <span>Censo DIVIPOLE</span>
@@ -374,7 +374,7 @@ export const GlobalAdminDashboard: React.FC<GlobalAdminDashboardProps> = ({ onNa
               <button
                 type="button"
                 onClick={() => onNavigateTab('roles')}
-                className="min-h-[44px] px-3 rounded-full text-xs font-semibold text-[#64D2FF] hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                className="min-h-[46px] px-3 rounded-full text-xs font-semibold text-[#64D2FF] hover:bg-white/8 transition-colors cursor-pointer shrink-0"
               >
                 Matriz RBAC
               </button>
@@ -437,7 +437,7 @@ export const GlobalAdminDashboard: React.FC<GlobalAdminDashboardProps> = ({ onNa
           <button
             type="button"
             onClick={() => onNavigateTab('auditoria')}
-            className="ios-liquid-pill min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold text-[#64D2FF] hover:text-white flex items-center gap-1.5 cursor-pointer"
+            className="ios-liquid-pill min-h-[46px] px-4 py-2 rounded-full text-xs font-semibold text-[#64D2FF] hover:text-white flex items-center gap-1.5 cursor-pointer"
           >
             <span>Ver historial completo</span>
             <ArrowUpRight className="w-3.5 h-3.5" />

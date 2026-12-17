@@ -283,9 +283,9 @@ export const GlobalAdminLayout: React.FC<GlobalAdminLayoutProps> = ({
               isDesktopCollapsed ? 'w-[84px]' : 'w-68'
             } bg-[#060E20]/78 backdrop-blur-2xl backdrop-saturate-[185%] border-r border-white/10 p-3.5 shrink-0 font-sans text-xs overflow-y-auto custom-scrollbar transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] select-none`}
           >
-            <div className={`mb-3 flex items-center ${isDesktopCollapsed ? 'justify-center' : 'justify-between px-2'}`}>
+            <div className={`mb-3 flex items-center gap-2 ${isDesktopCollapsed ? 'justify-center' : 'justify-between px-2'}`}>
               {!isDesktopCollapsed && (
-                <span className="text-[11px] font-bold font-display text-slate-400 tracking-wide">
+                <span className="min-w-0 truncate text-[11px] font-bold font-display text-slate-400 tracking-wide">
                   Núcleo de Administración
                 </span>
               )}
@@ -294,7 +294,7 @@ export const GlobalAdminLayout: React.FC<GlobalAdminLayoutProps> = ({
                 onClick={toggleDesktopCollapse}
                 aria-label={isDesktopCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
                 title={isDesktopCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-slate-300 hover:text-white cursor-pointer transition-all"
+                className="shrink-0 w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-slate-300 hover:text-white cursor-pointer transition-all"
               >
                 {isDesktopCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
               </button>

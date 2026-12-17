@@ -42,8 +42,9 @@ function run() {
     'BottomNavBar active indicator must respect prefers-reduced-motion via MotionConfig reducedMotion="user" or motion-reduce:animate-none'
   );
 
-  // 4. RedSunBeeCampaignLanding mobile drawer controls must have >=44px targets and aria-label
+  // 4. RedSunBeeCampaignLanding mobile drawer controls, landmarks & 44px controls
   const landing = read('src/components/RedSunBeeCampaignLanding.tsx');
+  assert.ok(landing.includes('<main id="contenido-principal">'), 'Landing must wrap sections in a semantic <main> landmark');
   assert.match(
     landing,
     /aria-label="Abrir menú"[\s\S]*?min-h-\[44px\]\s+min-w-\[44px\]/,
@@ -53,6 +54,11 @@ function run() {
     landing,
     /aria-label="Cerrar menú"/,
     'Landing mobile drawer close button must have an accessible aria-label'
+  );
+  assert.match(
+    landing,
+    /Buscar en este pilar\.\.\.[\s\S]{0,120}min-h-\[44px\]/,
+    'Landing search input must enforce >=44px touch height'
   );
 
   // 5. Header buttons must meet 44px touch targets and drop stray class token

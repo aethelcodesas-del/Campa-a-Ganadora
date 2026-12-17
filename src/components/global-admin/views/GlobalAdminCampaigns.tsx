@@ -707,7 +707,7 @@ export const GlobalAdminCampaigns: React.FC = () => {
                         type="button"
                         onClick={() => setShowAccessPassword((value) => !value)}
                         aria-label={showAccessPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-400 hover:text-[#64D2FF] cursor-pointer"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-xl min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-[#64D2FF] cursor-pointer"
                       >
                         {showAccessPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -729,7 +729,7 @@ export const GlobalAdminCampaigns: React.FC = () => {
                 </div>
 
                 <div className="rounded-2xl border border-indigo-500/35 bg-indigo-950/25 p-3">
-                  <label className="flex cursor-pointer items-center gap-2.5 text-indigo-200 min-h-[36px]">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-indigo-200 min-h-[44px]">
                     <input
                       type="checkbox"
                       checked={formData.isDemo}
