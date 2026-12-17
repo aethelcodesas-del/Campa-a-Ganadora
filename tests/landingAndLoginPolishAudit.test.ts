@@ -56,4 +56,23 @@ test('LoginModal Step 1 & Step 2 share cohesive Apple Sapphire Blue Liquid Glass
   assert.equal(closeButtonMatches.length, 2, 'Both modal steps must expose accessible close buttons');
   const minTargetCount = (loginModal.match(/min-h-\[44px\] min-w-\[44px\]/g) || []).length;
   assert.ok(minTargetCount >= 2, 'Both close buttons must satisfy 44x44px touch target');
+
+  // Redesigned Step 1 & Step 2 UX assertions
+  assert.ok(
+    loginModal.includes('highlights:') && loginModal.includes('selectedEnv.highlights.map'),
+    'LoginModal Step 2 left panel must dynamically display the selected module highlights for rich module context'
+  );
+  assert.ok(
+    loginModal.includes('md:grid-cols-12') && loginModal.includes('md:col-span-5') && loginModal.includes('md:col-span-7'),
+    'LoginModal Step 2 must use balanced 5/7 responsive split layout'
+  );
+  assert.ok(
+    loginModal.includes('<Mail className=') && loginModal.includes('<Lock className='),
+    'LoginModal credential inputs must use Lucide Mail and Lock icons'
+  );
+  assert.equal(
+    loginModal.includes('ACCESO AL SISTEMA'),
+    false,
+    'LoginModal Step 2 must replace the empty ACCESO AL SISTEMA divider block with the contextual module panel'
+  );
 });

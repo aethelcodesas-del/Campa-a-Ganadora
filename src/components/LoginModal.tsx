@@ -31,10 +31,12 @@ export const isGlobalAdminRole = (role?: string) =>
 
 export interface AccessEnvironment {
   id: 'administrativa' | 'estrategica' | 'territorial' | 'estrategia' | 'territorio' | 'dia_e';
+  code: string;
   title: string;
   category: string;
   badge: string;
   description: string;
+  highlights: string[];
   context: string;
   targetView: ViewMode;
   icon: any;
@@ -57,11 +59,17 @@ export interface AccessEnvironment {
 export const ACCESS_ENVIRONMENTS: AccessEnvironment[] = [
   {
     id: 'administrativa',
+    code: '01',
     title: 'Gestión Administrativa',
     category: 'Administración General / Finanzas CNE',
     badge: 'Administración & Control',
     description: 'Presupuesto de campaña, ingresos y gastos, rendición de cuentas CNE, contratos y auditoría documental.',
-    context: 'Requiere credenciales de Administrador General, Tesorero o Auditor CNE.',
+    highlights: [
+      'Presupuesto y control de topes CNE',
+      'Cuentas Claras (Formularios 5B–8B)',
+      'Roles RBAC, nómina y auditoría SHA-256'
+    ],
+    context: 'Administrador General, Tesorero o Auditor CNE.',
     targetView: 'modulo_admin',
     icon: Layers,
     colorScheme: {
@@ -85,11 +93,17 @@ export const ACCESS_ENVIRONMENTS: AccessEnvironment[] = [
   },
   {
     id: 'estrategica',
+    code: '02',
     title: 'Gestión Estratégica',
     category: 'Candidato / Dirección de Campaña',
     badge: 'Estrategia & Dirección',
     description: 'Diagnóstico 360°, Programa de Gobierno, Matriz DOFA, Narrativa y Discurso, CV y Estrategia de Redes.',
-    context: 'Requiere credenciales de Candidato, Director Político o Administrador de Campaña.',
+    highlights: [
+      'Diagnóstico 360° con Inteligencia Artificial',
+      'Matriz DOFA y Programa de Gobierno',
+      'Narrativa, discurso y Media Studio'
+    ],
+    context: 'Candidato, Director Político o Administrador.',
     targetView: 'gestion_estrategica',
     icon: Target,
     colorScheme: {
@@ -113,11 +127,17 @@ export const ACCESS_ENVIRONMENTS: AccessEnvironment[] = [
   },
   {
     id: 'territorial',
+    code: '03',
     title: 'Gestión Territorial',
     category: 'Coordinación de Campo & Día E',
     badge: 'Territorio & Operación',
     description: 'Registro de Votantes, Mapa & Cobertura, Control de Líderes, Encuestas, Testigos Electorales y Jurados en Mesa.',
-    context: 'Requiere credenciales de Coordinador Territorial, Testigo o Jurado.',
+    highlights: [
+      'Empadronamiento 1x10 y red de líderes',
+      'Mapas de calor y cobertura por puesto',
+      'Testigos Día E, jurados y OCR E-14'
+    ],
+    context: 'Coordinador Territorial, Testigo o Jurado.',
     targetView: 'gestion_territorial',
     icon: MapPin,
     colorScheme: {
@@ -618,15 +638,24 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           }`}
         >
           {step === 'select_environment' && <div className="ios-sheet-grabber mb-4" />}
-          {/* Ambient Lighting (Single Commercial Apple Sapphire Blue) */}
-          <div className={`absolute -top-24 -left-24 w-72 h-72 rounded-full blur-3xl pointer-events-none transform-gpu transition-colors duration-500 ${step === 'credentials' ? currentTheme.ambientGlow : 'bg-[#0A84FF]/14'}`} />
-          <div className={`absolute -bottom-24 -right-24 w-72 h-72 rounded-full blur-3xl pointer-events-none transform-gpu transition-colors duration-500 ${step === 'credentials' ? currentTheme.ambientGlow : 'bg-[#5E5CE6]/14'}`} />
+          {/* Ambient Lighting (Radial gradients without blur filter lag) */}
+          <div
+            aria-hidden="true"
+            className="absolute -top-24 -left-24 w-72 h-72 rounded-full pointer-events-none opacity-65"
+            style={{ background: 'radial-gradient(circle, rgba(10,132,255,0.22) 0%, transparent 70%)' }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full pointer-events-none opacity-65"
+            style={{ background: 'radial-gradient(circle, rgba(94,92,230,0.2) 0%, transparent 70%)' }}
+          />
 
           {/* Close button for Step 1 */}
           {step === 'select_environment' && (
             <button
+              type="button"
               onClick={onClose}
-              className="absolute top-4 right-4 min-h-[44px] min-w-[44px] p-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white transition-all cursor-pointer z-20 flex items-center justify-center"
+              className="absolute top-4 right-4 w-11 h-11 min-h-[44px] min-w-[44px] shrink-0 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white transition-colors cursor-pointer z-20 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF]"
               aria-label="Cerrar modal"
             >
               <X className="w-4 h-4" />
@@ -646,25 +675,27 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               className="relative z-10 will-change-[transform,opacity] transform-gpu"
             >
               {/* Header */}
-              <div className="mb-6 pr-12">
-                <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
-                  <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#64D2FF] border border-[#0A84FF]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
-                    Control de Acceso • Paso 1 de 2
+              <div className="mb-5 sm:mb-6 pr-12">
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-[#0A84FF]/15 text-[#64D2FF] border border-[#0A84FF]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
+                    <span>Paso 1 de 2</span>
+                    <span className="text-white/30">•</span>
+                    <span>Control de Acceso</span>
                   </span>
-                  <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    TLS 1.3
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-[#30D158] px-2.5 py-1 rounded-full bg-[#30D158]/10 border border-[#30D158]/25">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#30D158]" />
+                    TLS 1.3 · RBAC
                   </span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight font-display">
                   ¿A qué módulo o entorno deseas ingresar?
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-300/80 mt-1.5 leading-relaxed">
-                  Selecciona tu área de operación para desplegar el formulario de autenticación contextual correspondiente.
+                <p className="text-xs sm:text-sm text-slate-300/80 mt-1.5 leading-relaxed max-w-2xl">
+                  Elige tu área operativa para abrir el entorno de autenticación con permisos contextuales de campaña.
                 </p>
               </div>
 
-              {/* 3 Cards Grid with GPU Stagger Cascade under 0.25s */}
+              {/* 3 Executive Glass Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 my-4">
                 {ACCESS_ENVIRONMENTS.map((env, index) => {
                   const Icon = env.icon;
@@ -672,38 +703,42 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     <motion.button
                       type="button"
                       key={env.id}
-                      initial={{ opacity: 0, y: 14, scale: 0.98 }}
+                      initial={{ opacity: 0, y: 12, scale: 0.985 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       transition={{
-                        duration: 0.18,
-                        delay: index * 0.035,
+                        duration: 0.16,
+                        delay: index * 0.03,
                         ease: [0.16, 1, 0.3, 1]
                       }}
                       onClick={() => handleSelectEnvironment(env)}
-                      className={`group relative w-full text-left flex flex-col justify-between p-5 rounded-[22px] bg-gradient-to-b ${env.colorScheme.bg} border ${env.colorScheme.border} ${env.colorScheme.hoverBorder} ${env.colorScheme.glow} shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] hover:-translate-y-1 active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070E1D] transition-[transform,box-shadow,border-color,opacity] duration-[180ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer overflow-hidden will-change-[transform,box-shadow] transform-gpu`}
+                      className={`group relative w-full text-left flex flex-col justify-between p-5 rounded-[22px] bg-gradient-to-b ${env.colorScheme.bg} border ${env.colorScheme.border} ${env.colorScheme.hoverBorder} ${env.colorScheme.glow} shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:-translate-y-1 active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070E1D] transition-[transform,box-shadow,border-color,opacity] duration-[180ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer overflow-hidden will-change-[transform,box-shadow] transform-gpu`}
                     >
-                      {/* Top Specular Liquid Glass Hairline */}
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#64D2FF]/50 to-transparent opacity-70 group-hover:opacity-100 transition-opacity"
+                        className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#64D2FF]/55 to-transparent opacity-70 group-hover:opacity-100 transition-opacity"
                       />
 
                       <div className="w-full">
-                        {/* Top Icon & Badge */}
+                        {/* Eyebrow: Icon + Badge */}
                         <div className="flex items-center justify-between gap-2 mb-4">
                           <div className="ios-app-icon w-11 h-11 group-hover:scale-105 transition-transform duration-[180ms] shrink-0">
                             <Icon className="w-5 h-5 text-white" />
                           </div>
-                          <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full ${env.colorScheme.badgeBg} ${env.colorScheme.badgeText} border ${env.colorScheme.badgeBorder} whitespace-nowrap`}>
-                            {env.badge}
-                          </span>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full ${env.colorScheme.badgeBg} ${env.colorScheme.badgeText} border ${env.colorScheme.badgeBorder} whitespace-nowrap truncate`}>
+                              {env.badge}
+                            </span>
+                            <span className="text-[10px] font-mono font-bold text-slate-500 shrink-0">
+                              {env.code}
+                            </span>
+                          </div>
                         </div>
 
                         {/* Title & Category */}
-                        <h3 className="text-[15px] font-bold text-white group-hover:text-white transition-colors duration-[160ms] font-display tracking-tight">
+                        <h3 className="text-base font-extrabold text-white transition-colors duration-[160ms] font-display tracking-tight">
                           {env.title}
                         </h3>
-                        <p className="text-[11px] font-medium text-[#64D2FF]/75 mt-0.5 font-sans">
+                        <p className="text-[11px] font-semibold text-[#64D2FF]/80 mt-0.5">
                           {env.category}
                         </p>
 
@@ -711,133 +746,154 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         <p className="text-xs text-slate-300/85 mt-2.5 leading-relaxed">
                           {env.description}
                         </p>
+
+                        {/* Highlights */}
+                        <ul className="mt-3.5 pt-3 border-t border-white/8 space-y-1.5">
+                          {env.highlights.slice(0, 2).map((item) => (
+                            <li key={item} className="flex items-center gap-2 text-[11px] text-slate-300/90">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#64D2FF] shrink-0" />
+                              <span className="truncate">{item}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
 
-                      {/* Footer Action */}
-                      <div className="w-full mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-300 group-hover:text-white transition-colors duration-[160ms]">
-                          Ingresar aquí
+                      {/* Bottom CTA */}
+                      <div className="w-full mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-slate-300 group-hover:text-white transition-colors">
+                          Acceder al módulo
                         </span>
-                        <div className={`w-8 h-8 rounded-xl ${env.colorScheme.iconBg} border flex items-center justify-center ${env.colorScheme.iconText} group-hover:bg-[#0A84FF] group-hover:border-[#64D2FF]/70 group-hover:text-white group-hover:translate-x-0.5 transition-all duration-[180ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] will-change-transform transform-gpu`}>
+                        <span className={`w-8 h-8 rounded-xl ${env.colorScheme.iconBg} border flex items-center justify-center ${env.colorScheme.iconText} group-hover:bg-[#0A84FF] group-hover:border-[#64D2FF]/75 group-hover:text-white group-hover:translate-x-0.5 transition-all duration-[180ms] shrink-0`}>
                           <ArrowRight className="w-3.5 h-3.5" />
-                        </div>
+                        </span>
                       </div>
                     </motion.button>
                   );
                 })}
               </div>
 
-              {/* Security Policy Badge */}
-              <div className="mt-5 px-3.5 py-3 rounded-2xl bg-[#060E1F]/80 border border-[#0A84FF]/20 text-[11px] text-slate-300/85 flex items-center gap-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                <ShieldCheck className="w-4 h-4 text-[#64D2FF] shrink-0" />
-                <span>
-                  Autenticación con protección Zero-Knowledge y validación estricta de privilegios RBAC por campaña.
+              {/* Security Policy Bar */}
+              <div className="mt-4 px-3.5 py-2.5 rounded-2xl bg-[#060E1F]/80 border border-[#0A84FF]/20 text-[11px] text-slate-300/85 flex flex-wrap items-center justify-between gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#64D2FF] shrink-0" />
+                  <span>
+                    Autenticación Zero-Knowledge con validación estricta de privilegios RBAC por campaña.
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
+                  Campaña Ganadora AI
                 </span>
               </div>
             </motion.div>
           )}
 
           {/* ======================================================== */}
-          {/* STEP 2: NUEVO DISEÑO SPLIT CARD GLASSMORPHISM 50/50     */}
+          {/* STEP 2: EXECUTIVE SPLIT LIQUID GLASS AUTHENTICATION      */}
           {/* ======================================================== */}
-          {step === 'credentials' && selectedEnv && (
+          {step === 'credentials' && selectedEnv && (() => {
+            const SelectedIcon = selectedEnv.icon;
+            return (
             <motion.div
               key="step-credentials"
-              initial={{ opacity: 0, scale: 0.98 }}
+              initial={{ opacity: 0, scale: 0.985 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="relative z-10 w-full grid grid-cols-1 md:grid-cols-2 min-h-[520px]"
+              exit={{ opacity: 0, scale: 0.985 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full grid grid-cols-1 md:grid-cols-12"
             >
-              {/* Botón de Cierre Superior Derecho para toda la tarjeta */}
+              {/* Close button top-right (44x44px touch target) */}
               <button
                 type="button"
                 onClick={onClose}
-                className="absolute top-4 right-4 min-h-[44px] min-w-[44px] p-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white transition-all cursor-pointer z-30 flex items-center justify-center shadow-md"
+                className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 w-11 h-11 min-h-[44px] min-w-[44px] shrink-0 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white transition-colors cursor-pointer z-30 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF]"
                 aria-label="Cerrar modal"
               >
                 <X className="w-4 h-4" />
               </button>
 
               {/* ---------------------------------------------------- */}
-              {/* COLUMNA IZQUIERDA: BRANDING & CONTEXTO DEL MÓDULO    */}
+              {/* LEFT RAIL (5 COLS): CONTEXTO ACTIVO DEL MÓDULO       */}
               {/* ---------------------------------------------------- */}
-              <div className={`relative p-6 sm:p-8 md:p-10 flex flex-col justify-between items-center text-center overflow-hidden border-b md:border-b-0 md:border-r border-white/10 ${currentTheme.leftBg}`}>
-                {/* Resplandor radial suave y difuso centrado detrás del imagotipo (sin líneas) */}
-                <div
-                  className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full blur-[85px] opacity-25 pointer-events-none transition-all duration-300"
-                  style={{ backgroundColor: currentTheme.glowColorHex }}
-                />
-
-                {/* Spacer top */}
-                <div className="hidden md:block w-full h-4" />
-
-                {/* Brand & Isotipo Container */}
-                <div className="relative z-10 flex flex-col items-center justify-center my-auto py-4 sm:py-6 w-full max-w-xs">
-                  {/* Isotipo: Apple Squircle con resplandor dinámico */}
-                  <div className="flex items-center gap-3.5 mb-6">
-                    <div className={`ios-app-icon relative w-12 h-12 p-[2px] ${currentTheme.shieldGlow} shrink-0 flex items-center justify-center transition-all duration-300 ease-out`}>
-                      <div className={`w-full h-full ${currentTheme.shieldInnerBg} rounded-[25%] flex items-center justify-center transition-colors duration-300`}>
-                        <Shield className="w-6 h-6 text-white stroke-[2.2]" />
-                      </div>
-                    </div>
-                    <div className="text-left">
-                      <span className="block text-[9px] font-mono font-bold tracking-[0.24em] text-[#64D2FF]/80 uppercase">
-                        PLATAFORMA OFICIAL
-                      </span>
-                      <span className="text-xl font-black tracking-tight font-display whitespace-nowrap">
-                        <span className="text-white">Campaña </span>
-                        <span className={`transition-colors duration-300 ${currentTheme.brandAccentText}`}>Ganadora</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Separador: ACCESO AL SISTEMA */}
-                  <div className="relative w-full my-4 flex items-center justify-center">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-slate-800/90" />
-                    </div>
-                    <span className="relative px-3.5 bg-[#081122] text-[9.5px] uppercase font-mono font-semibold tracking-[0.22em] text-slate-400">
-                      ACCESO AL SISTEMA
-                    </span>
-                  </div>
-
-                  {/* Contexto Dinámico del Módulo Seleccionado */}
-                  <div className="mt-2 text-center">
-                    <h3 className="text-xs sm:text-sm font-bold tracking-[0.16em] text-slate-200 uppercase font-mono leading-relaxed">
-                      {getModuleContextLabel(selectedEnv.id)}
-                    </h3>
-                  </div>
-
-                  {/* Enlace o botón interactivo: Cambiar de módulo */}
+              <div className="md:col-span-5 relative p-5 sm:p-7 flex flex-col justify-between gap-6 border-b md:border-b-0 md:border-r border-white/10 bg-gradient-to-b from-[#0D1C38]/85 via-[#081328]/90 to-[#060D1C]/95">
+                {/* Top Navigation Back Pill */}
+                <div className="flex items-center justify-between gap-2 pr-12 md:pr-0">
                   <button
                     type="button"
                     onClick={handleBackToSelector}
-                    className={`inline-flex items-center gap-1.5 mt-5 px-3.5 py-2 min-h-[40px] rounded-full bg-[#0B1730]/80 border text-xs font-medium transition-all duration-300 cursor-pointer group shadow-sm ${currentTheme.backBtn}`}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-full bg-white/6 border text-xs font-semibold transition-all duration-200 cursor-pointer group ${currentTheme.backBtn}`}
                   >
                     <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                    <span>Cambiar de módulo</span>
+                    <span>Cambiar módulo</span>
                   </button>
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#64D2FF]/80 px-2.5 py-1 rounded-full bg-[#0A84FF]/12 border border-[#0A84FF]/25 shrink-0">
+                    Paso 2 de 2
+                  </span>
                 </div>
 
-                {/* Footer de seguridad */}
-                <div className="relative z-10 w-full pt-3 flex items-center justify-center gap-1.5 text-[10px] font-mono text-slate-500">
-                  <ShieldCheck className={`w-3.5 h-3.5 transition-colors duration-300 ${currentTheme.securityIconText}`} />
-                  <span>Cifrado TLS 1.3 • Zero-Knowledge</span>
+                {/* Selected Module Identity & Scope */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className={`ios-app-icon w-13 h-13 shrink-0 ${currentTheme.shieldGlow}`}>
+                      <SelectedIcon className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider text-[#64D2FF]">
+                        {selectedEnv.badge}
+                      </span>
+                      <h3 className="text-lg sm:text-xl font-black text-white tracking-tight font-display leading-snug">
+                        {selectedEnv.title}
+                      </h3>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-300/85 leading-relaxed">
+                    {selectedEnv.description}
+                  </p>
+
+                  {/* Context Card: Key Module Scope + Allowed Roles */}
+                  <div className="p-3.5 rounded-2xl bg-[#050C1B]/75 border border-white/10 space-y-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#64D2FF]/85">
+                      Capacidades habilitadas
+                    </div>
+                    <ul className="space-y-2">
+                      {selectedEnv.highlights.map((item) => (
+                        <li key={item} className="flex items-center gap-2 text-xs text-slate-200 font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#64D2FF] shrink-0" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="pt-2 border-t border-white/8 text-[11px] text-slate-400 leading-snug">
+                      <span className="text-slate-300 font-semibold">Roles: </span>
+                      {selectedEnv.context}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Security & Brand Strip */}
+                <div className="pt-2 border-t border-white/8 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                  <span className="flex items-center gap-1.5">
+                    <ShieldCheck className={`w-3.5 h-3.5 ${currentTheme.securityIconText}`} />
+                    <span>TLS 1.3 • Zero-Knowledge</span>
+                  </span>
+                  <span className="text-[#64D2FF]/80 font-bold">Campaña Ganadora</span>
                 </div>
               </div>
 
               {/* ---------------------------------------------------- */}
-              {/* COLUMNA DERECHA: FORMULARIO DE CREDENCIALES          */}
+              {/* RIGHT PANEL (7 COLS): CREDENTIAL FORM                */}
               {/* ---------------------------------------------------- */}
-              <div className="relative p-6 sm:p-8 md:p-10 pb-8 bg-[#090f1d] flex flex-col justify-center">
-                {/* Cabecera */}
-                <div className="mb-6 pr-8">
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-display">
-                    Bienvenido
+              <div className="md:col-span-7 relative p-5 sm:p-7 md:p-8 flex flex-col justify-center bg-[#060E1F]/55">
+                {/* Form Header */}
+                <div className="mb-5 pr-12">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#64D2FF] block mb-1">
+                    {getModuleContextLabel(selectedEnv.id)}
+                  </span>
+                  <h2 className="text-2xl sm:text-[28px] font-black text-white tracking-tight font-display">
+                    Iniciar sesión
                   </h2>
-                  <p className="text-slate-400 text-xs sm:text-sm mt-1">
-                    Ingresa tus credenciales oficiales para continuar.
+                  <p className="text-slate-300/80 text-xs sm:text-sm mt-1">
+                    Ingresa con tu cuenta oficial para acceder a <strong className="text-white font-semibold">{selectedEnv.title}</strong>.
                   </p>
                 </div>
 
@@ -891,14 +947,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="login-email"
-                      className="block text-xs font-semibold text-slate-300 tracking-wider uppercase"
+                      className="block text-[11px] font-bold text-slate-300 tracking-wider uppercase"
                     >
-                      USUARIO / CORREO ELECTRÓNICO
+                      Correo electrónico oficial
                     </label>
-                    <div className={`relative flex items-center w-full bg-[#0a1120] border border-slate-700/80 rounded-xl px-3.5 py-2.5 transition-all duration-200 ${currentTheme.inputFocus}`}>
-                      <span className="text-slate-500 text-sm font-mono mr-2.5 select-none shrink-0">
-                        @
-                      </span>
+                    <div className={`relative flex items-center w-full min-h-[48px] bg-[#0B162C]/80 border border-white/12 rounded-2xl px-3.5 transition-all duration-200 ${currentTheme.inputFocus}`}>
+                      <Mail className="w-4 h-4 text-[#64D2FF]/75 mr-3 shrink-0" />
                       <input
                         type="email"
                         name="email"
@@ -907,7 +961,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         placeholder="usuario@campana.com"
-                        className="login-decorated-input w-full bg-transparent border-none p-0 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0 dark-autofill"
+                        className="login-decorated-input w-full bg-transparent border-none py-2.5 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0 dark-autofill"
                         required
                       />
                     </div>
@@ -915,26 +969,24 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
                   {/* Campo 2: CONTRASEÑA */}
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor="login-password"
-                        className="text-xs font-semibold text-slate-300 tracking-wider uppercase"
+                        className="text-[11px] font-bold text-slate-300 tracking-wider uppercase"
                       >
-                        CONTRASEÑA
+                        Contraseña
                       </label>
                       <button
                         type="button"
                         onClick={handlePasswordRecovery}
                         disabled={isRecovering || isLoading}
-                        className={`text-xs font-medium transition-colors duration-200 cursor-pointer disabled:opacity-50 ${currentTheme.recoveryLink}`}
+                        className={`text-xs font-semibold min-h-[44px] px-2 transition-colors duration-200 cursor-pointer disabled:opacity-50 ${currentTheme.recoveryLink}`}
                       >
                         {isRecovering ? 'Enviando enlace…' : '¿Olvidaste tu contraseña?'}
                       </button>
                     </div>
-                    <div className={`relative flex items-center w-full bg-[#0a1120] border border-slate-700/80 rounded-xl px-3.5 py-2.5 transition-all duration-200 ${currentTheme.inputFocus}`}>
-                      <span className="text-slate-500 text-sm font-mono mr-2.5 select-none shrink-0">
-                        #
-                      </span>
+                    <div className={`relative flex items-center w-full min-h-[48px] bg-[#0B162C]/80 border border-white/12 rounded-2xl pl-3.5 pr-1.5 transition-all duration-200 ${currentTheme.inputFocus}`}>
+                      <Lock className="w-4 h-4 text-[#64D2FF]/75 mr-3 shrink-0" />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         name="password"
@@ -943,7 +995,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="login-decorated-input w-full bg-transparent border-none p-0 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0 dark-autofill"
+                        className="login-decorated-input w-full bg-transparent border-none py-2.5 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0 dark-autofill"
                         required
                       />
                       <button
@@ -954,7 +1006,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         }}
                         title={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
                         aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
-                        className="ml-2 text-slate-400 hover:text-slate-200 focus:outline-none transition-colors p-1 shrink-0 cursor-pointer"
+                        className="w-11 h-11 min-h-[44px] min-w-[44px] ml-1 text-slate-400 hover:text-white rounded-xl hover:bg-white/8 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] transition-colors flex items-center justify-center shrink-0 cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -963,12 +1015,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
                   {/* Checkbox: Recordar este dispositivo */}
                   <div className="pt-0.5">
-                    <label className="flex items-center gap-2.5 cursor-pointer select-none text-slate-400 hover:text-slate-300 text-sm">
+                    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none text-slate-300/85 hover:text-white text-xs sm:text-sm min-h-[44px]">
                       <input
                         type="checkbox"
                         checked={rememberDevice}
                         onChange={(e) => setRememberDevice(e.target.checked)}
-                        className={`w-4 h-4 rounded border-slate-700 bg-[#0d1627] cursor-pointer transition-colors duration-300 ${currentTheme.checkboxAccent}`}
+                        className={`w-4 h-4 rounded border-white/20 bg-[#0B162C] cursor-pointer transition-colors duration-200 ${currentTheme.checkboxAccent}`}
                       />
                       <span>Recordar este dispositivo</span>
                     </label>
@@ -978,7 +1030,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className={`w-full mt-2 py-3.5 px-4 rounded-xl ${currentTheme.submitButton} hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.98] text-white font-bold text-sm transition-all duration-300 cursor-pointer flex items-center justify-center gap-2`}
+                    className={`w-full min-h-[48px] mt-1 py-3 px-4 rounded-2xl ${currentTheme.submitButton} hover:brightness-110 active:scale-[0.985] text-white font-bold text-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF]`}
                   >
                     {isLoading ? (
                       <>
@@ -986,13 +1038,17 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         <span>Validando credenciales...</span>
                       </>
                     ) : (
-                      <span>Iniciar Sesión</span>
+                      <>
+                        <span>Iniciar Sesión</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
                     )}
                   </button>
                 </form>
               </div>
             </motion.div>
-          )}
+            );
+          })()}
         </motion.div>
       </div>
     </AnimatePresence>
