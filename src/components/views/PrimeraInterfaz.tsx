@@ -111,15 +111,21 @@ export const PrimeraInterfaz: React.FC<PrimeraInterfazProps> = ({ onLoginSuccess
     return () => clearInterval(interval);
   }, [lockoutTime]);
 
-  // Hover & Cursor Motion Animation State
+  // Hover & Cursor Motion Animation State (CSS custom properties via rAF, zero re-render on mousemove)
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
-  const [mousePosMap, setMousePosMap] = useState<Record<string, { x: number; y: number }>>({});
+  const spotlightFrameRef = React.useRef<number>(0);
 
-  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>, moduleId: string) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    setMousePosMap(prev => ({ ...prev, [moduleId]: { x, y } }));
+  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (spotlightFrameRef.current) return;
+    spotlightFrameRef.current = window.requestAnimationFrame(() => {
+      spotlightFrameRef.current = 0;
+      const rect = target.getBoundingClientRect();
+      target.style.setProperty('--mx', `${clientX - rect.left}px`);
+      target.style.setProperty('--my', `${clientY - rect.top}px`);
+    });
   };
 
   // Pre-configured and authorized campaign personas for instant verified access
@@ -548,39 +554,10 @@ export const PrimeraInterfaz: React.FC<PrimeraInterfazProps> = ({ onLoginSuccess
         </div>
       </div>
 
-      {/* Dynamic Keyframe Style for Hover Color Shift Animation */}
-      <style>{`
-        @keyframes colorCycleBorder {
-          0% {
-            border-color: rgba(10, 132, 255, 0.9);
-            box-shadow: 0 0 40px rgba(10, 132, 255, 0.45), inset 0 0 25px rgba(10, 132, 255, 0.18);
-          }
-          33% {
-            border-color: rgba(100, 210, 255, 0.9);
-            box-shadow: 0 0 40px rgba(100, 210, 255, 0.42), inset 0 0 25px rgba(100, 210, 255, 0.16);
-          }
-          66% {
-            border-color: rgba(94, 92, 230, 0.9);
-            box-shadow: 0 0 40px rgba(94, 92, 230, 0.45), inset 0 0 25px rgba(94, 92, 230, 0.18);
-          }
-          100% {
-            border-color: rgba(10, 132, 255, 0.9);
-            box-shadow: 0 0 40px rgba(10, 132, 255, 0.45), inset 0 0 25px rgba(10, 132, 255, 0.18);
-          }
-        }
-
-        .animated-card-glow {
-          animation: colorCycleBorder 3.5s infinite linear;
-        }
-      `}</style>
-
       {/* ── MÉTRICAS EN VIVO ── actualizado automáticamente via Supabase Realtime ── */}
       <div className="px-1 py-2">
         <div className="flex items-center gap-2 mb-2">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-          </span>
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.55)]" />
           <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400/80">Indicadores en Vivo</span>
         </div>
         <CampaignLivePanel className="justify-start" />
@@ -591,40 +568,34 @@ export const PrimeraInterfaz: React.FC<PrimeraInterfazProps> = ({ onLoginSuccess
         {mainModules.map((m) => {
           const hasAccess = checkAccess(m.allowedRoles);
           const isHovered = hoveredCardId === m.id;
-          const pos = mousePosMap[m.id] || { x: 150, y: 150 };
 
           return (
             <div
               key={m.id}
               onMouseEnter={() => setHoveredCardId(m.id)}
               onMouseLeave={() => setHoveredCardId(null)}
-              onMouseMove={(e) => handleCardMouseMove(e, m.id)}
-              className={`relative rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 group overflow-hidden ${
+              onMouseMove={handleCardMouseMove}
+              className={`relative rounded-3xl p-6 flex flex-col justify-between transition-[transform,opacity,border-color,box-shadow] duration-200 group overflow-hidden ${
                 isHovered
-                  ? 'bg-[#020b18] opacity-100 -translate-y-2.5 scale-[1.02] z-20 animated-card-glow border-2'
+                  ? 'bg-[#061226] opacity-100 -translate-y-1.5 scale-[1.01] z-20 border border-[#64D2FF]/60 shadow-[0_18px_42px_-12px_rgba(10,132,255,0.42)]'
                   : hoveredCardId
-                  ? 'bg-[#030d1f]/80 opacity-60 scale-[0.98] border border-slate-800'
-                  : `bg-gradient-to-b ${m.gradient} border ${m.borderColor} shadow-2xl hover:-translate-y-1.5`
+                  ? 'bg-[#030d1f]/85 opacity-75 scale-[0.99] border border-slate-800'
+                  : `bg-gradient-to-b ${m.gradient} border ${m.borderColor} shadow-2xl hover:-translate-y-1`
               }`}
             >
               {/* Dynamic Cursor Spotlight & Color Shimmer */}
               {isHovered && (
                 <div
-                  className="pointer-events-none absolute rounded-full blur-3xl opacity-90 transition-opacity duration-150"
+                  className="pointer-events-none absolute inset-0 opacity-90 transition-opacity duration-150"
                   style={{
-                    left: `${pos.x}px`,
-                    top: `${pos.y}px`,
-                    width: '340px',
-                    height: '340px',
-                    transform: 'translate(-50%, -50%)',
-                    background: 'radial-gradient(circle, rgba(6,182,212,0.5) 0%, rgba(16,185,129,0.35) 40%, rgba(168,85,247,0.25) 75%, transparent 100%)'
+                    background: 'radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(10,132,255,0.22) 0%, rgba(100,210,255,0.12) 45%, transparent 72%)'
                   }}
                 />
               )}
 
-              {/* Opaque Background Tint Overlay */}
-              <div className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${
-                isHovered ? 'bg-[#030d1d]/90 backdrop-blur-xl' : 'opacity-0'
+              {/* Hover subtle inner sheen */}
+              <div className={`absolute inset-0 pointer-events-none transition-opacity duration-200 ${
+                isHovered ? 'bg-[#030d1d]/35 opacity-100' : 'opacity-0'
               }`} />
 
               <div className="relative z-10">

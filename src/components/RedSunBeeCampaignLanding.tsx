@@ -60,6 +60,7 @@ interface RedSunBeeCampaignLandingProps {
 export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> = ({ onLogin }) => {
   const { theme: appleTheme } = useAppleTheme();
   const landingRootRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
   const [showCinematicIntro, setShowCinematicIntro] = useState(false);
   // Navigation & Drawer State
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -96,11 +97,11 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
         const scrollY = window.scrollY;
         const shouldShow = scrollY > 300;
         setShowScrollTop(prev => (prev !== shouldShow ? shouldShow : prev));
-        const root = landingRootRef.current;
-        if (!root) return;
         const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         const progress = Math.min(1, Math.max(0, scrollY / maxScroll));
-        root.style.setProperty('--landing-scroll-progress', String(progress));
+        if (progressBarRef.current) {
+          progressBarRef.current.style.transform = `scaleX(${progress})`;
+        }
       });
     };
     syncLandingMotion();
@@ -305,7 +306,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
 
   return (
     <div ref={landingRootRef} className="lusion-landing min-h-screen bg-[#040812] text-white font-sans selection:bg-[#0A84FF] selection:text-white relative overflow-x-clip">
-      <div className="apple-page-progress fixed left-0 top-0 z-[80] h-[2.5px] w-full origin-left pointer-events-none" />
+      <div ref={progressBarRef} className="apple-page-progress fixed left-0 top-0 z-[80] h-[2.5px] w-full origin-left pointer-events-none" />
       <AnimatePresence>
         {showCinematicIntro && (
           <motion.div
@@ -354,16 +355,16 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
       <div className="fixed inset-0 pointer-events-none z-0 transform-gpu">
         <LandingParticleNetwork />
         <div
-          className="lusion-ambient lusion-ambient-a absolute top-[-12%] left-[12%] w-[52vw] h-[52vw] rounded-full blur-[110px] pointer-events-none transition-all duration-700"
+          className="lusion-ambient lusion-ambient-a absolute top-[-12%] left-[12%] w-[52vw] h-[52vw] rounded-full pointer-events-none"
           style={{
-            background: 'radial-gradient(circle, rgba(10,132,255,0.16) 0%, rgba(100,210,255,0.1) 52%, transparent 75%)',
+            background: 'radial-gradient(circle, rgba(10,132,255,0.16) 0%, rgba(100,210,255,0.08) 46%, transparent 72%)',
             opacity: 0.72,
           }}
         />
         <div
-          className="lusion-ambient lusion-ambient-b absolute bottom-[4%] right-[-6%] w-[46vw] h-[46vw] rounded-full blur-[115px] pointer-events-none transition-all duration-700"
+          className="lusion-ambient lusion-ambient-b absolute bottom-[4%] right-[-6%] w-[46vw] h-[46vw] rounded-full pointer-events-none"
           style={{
-            background: 'radial-gradient(circle, rgba(94,92,230,0.14) 0%, rgba(10,132,255,0.08) 48%, transparent 74%)',
+            background: 'radial-gradient(circle, rgba(94,92,230,0.14) 0%, rgba(10,132,255,0.07) 44%, transparent 72%)',
             opacity: 0.62,
           }}
         />
@@ -806,7 +807,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
           {/* Search Box & Quick Info Banner */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-white/10 pb-4 pt-2">
             <div className="text-xs text-zinc-400 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#0A84FF] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[#0A84FF]" />
               <span>
                 Mostrando <strong className="text-white font-bold">{filteredModules.length}</strong> herramientas de{' '}
                 <span className="text-[#64D2FF] font-bold">
@@ -1103,7 +1104,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 <span className="text-xs text-[#64D2FF] font-bold">12 Comunas Monitoreadas</span>
               </div>
               <div className="p-6 rounded-2xl bg-black/60 border border-white/10 text-center space-y-3">
-                <MapPin className="w-10 h-10 text-[#0A84FF] mx-auto animate-bounce" />
+                <MapPin className="w-10 h-10 text-[#0A84FF] mx-auto" />
                 <p className="text-xs text-zinc-300">
                   Visualiza municipios y concentraciones de simpatizantes con actualización en tiempo real desde la app móvil.
                 </p>

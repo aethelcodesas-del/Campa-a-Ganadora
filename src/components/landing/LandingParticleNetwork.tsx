@@ -33,7 +33,7 @@ export const LandingParticleNetwork: React.FC = () => {
     }
 
     const createParticles = () => {
-      const count = compact ? 10 : Math.min(22, Math.max(14, Math.round(width / 65)));
+      const count = compact ? 8 : Math.min(16, Math.max(10, Math.round(width / 95)));
       particles = Array.from({ length: count }, (_, index) => ({
         x: Math.random() * width,
         y: Math.random() * height,
@@ -88,7 +88,7 @@ export const LandingParticleNetwork: React.FC = () => {
           const dy = particle.y - target.y;
           const distanceSquared = dx * dx + dy * dy;
           if (distanceSquared > connectionDistanceSq) continue;
-          const opacity = (1 - Math.sqrt(distanceSquared) / connectionDistance) * 0.16;
+          const opacity = (1 - distanceSquared / connectionDistanceSq) * 0.14;
           context.beginPath();
           context.moveTo(particle.x, particle.y);
           context.lineTo(target.x, target.y);

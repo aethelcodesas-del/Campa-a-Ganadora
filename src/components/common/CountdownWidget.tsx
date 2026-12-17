@@ -15,11 +15,18 @@ export const CountdownWidget: React.FC<CountdownWidgetProps> = ({
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
-    const calculateTimeLeft = () => {
-      const target = targetDateStr ? new Date(targetDateStr).getTime() : 0;
-      const now = new Date().getTime();
-      const difference = target - now;
+    if (!targetDateStr) {
+      setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+      return;
+    }
+    const target = new Date(targetDateStr).getTime();
+    if (!Number.isFinite(target) || target <= Date.now()) {
+      setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+      return;
+    }
 
+    const calculateTimeLeft = () => {
+      const difference = target - Date.now();
       if (difference > 0) {
         const days = Math.floor(difference / (1000 * 60 * 60 * 24));
         const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
@@ -41,7 +48,7 @@ export const CountdownWidget: React.FC<CountdownWidgetProps> = ({
     return (
       <div className={`bg-[#030e1c]/90 border border-amber-500/40 px-3.5 py-2 rounded-xl flex items-center gap-3 shadow-lg ${className}`}>
         <div className="flex items-center gap-1.5 text-amber-400 font-extrabold text-xs uppercase">
-          <Flag className="w-3.5 h-3.5 animate-bounce motion-reduce:animate-none" /> Día E:
+          <Flag className="w-3.5 h-3.5" /> Día E:
         </div>
         <div className="flex items-center gap-2 font-mono text-xs font-black text-amber-300">
           <span>{timeLeft.days}d</span>:
@@ -58,7 +65,7 @@ export const CountdownWidget: React.FC<CountdownWidgetProps> = ({
       <div className={`w-full bg-gradient-to-r from-[#031326] via-[#082342] to-[#041224] border border-amber-500/40 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-4 ${className}`}>
         <div className="flex items-center gap-3.5">
           <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-400 shrink-0">
-            <Flag className="w-6 h-6 animate-pulse motion-reduce:animate-none text-amber-400" />
+            <Flag className="w-6 h-6 text-amber-400" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -101,7 +108,7 @@ export const CountdownWidget: React.FC<CountdownWidgetProps> = ({
   return (
     <div className={`bg-[#030e1c]/90 border border-amber-500/40 p-4 sm:p-5 rounded-2xl shadow-xl space-y-3 text-center ${className}`}>
       <div className="flex items-center justify-center gap-1.5 text-amber-400 font-black text-xs uppercase tracking-wider">
-        <Flag className="w-4 h-4 animate-bounce motion-reduce:animate-none text-amber-400" /> CUENTA REGRESIVA PARA EL DÍA E
+        <Flag className="w-4 h-4 text-amber-400" /> CUENTA REGRESIVA PARA EL DÍA E
       </div>
       
       <div className="grid grid-cols-4 gap-2 font-mono">

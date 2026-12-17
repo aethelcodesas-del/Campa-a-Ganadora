@@ -126,13 +126,19 @@ const MODULES_LIST: ModuleDefinition[] = [
 export function ModuleSelectPage({ onBack, onSelectModule, onOpenLogin }: ModuleSelectPageProps) {
   const { theme: appleTheme } = useAppleTheme();
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
-  const [mousePosMap, setMousePosMap] = useState<Record<string, { x: number; y: number }>>({});
+  const spotlightFrameRef = React.useRef<number>(0);
 
-  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>, moduleId: string) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    setMousePosMap((prev) => ({ ...prev, [moduleId]: { x, y } }));
+  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (spotlightFrameRef.current) return;
+    spotlightFrameRef.current = window.requestAnimationFrame(() => {
+      spotlightFrameRef.current = 0;
+      const rect = target.getBoundingClientRect();
+      target.style.setProperty('--mx', `${clientX - rect.left}px`);
+      target.style.setProperty('--my', `${clientY - rect.top}px`);
+    });
   };
 
   const handleCardClick = (mod: ModuleDefinition) => {
@@ -143,9 +149,9 @@ export function ModuleSelectPage({ onBack, onSelectModule, onOpenLogin }: Module
     <div className="min-h-screen w-full bg-[#040812] flex flex-col items-center justify-start sm:justify-center px-4 sm:px-6 lg:px-8 py-6 sm:py-10 md:py-14 relative overflow-x-hidden text-slate-100">
       {/* Background ambient lighting (Single Commercial Apple Sapphire Blue) */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-32 -left-32 w-[32rem] h-[32rem] bg-[#0A84FF]/16 rounded-full blur-[115px] opacity-70" />
-        <div className="absolute top-1/2 -right-32 w-[34rem] h-[34rem] bg-[#5E5CE6]/14 rounded-full blur-[120px] opacity-60" />
-        <div className="absolute -bottom-32 left-1/3 w-[30rem] h-[30rem] bg-[#64D2FF]/12 rounded-full blur-[110px] opacity-60" />
+        <div className="absolute -top-32 -left-32 w-[34rem] h-[34rem] rounded-full opacity-75" style={{ background: 'radial-gradient(circle, rgba(10,132,255,0.18) 0%, transparent 68%)' }} />
+        <div className="absolute top-1/2 -right-32 w-[36rem] h-[36rem] rounded-full opacity-65" style={{ background: 'radial-gradient(circle, rgba(94,92,230,0.16) 0%, transparent 68%)' }} />
+        <div className="absolute -bottom-32 left-1/3 w-[32rem] h-[32rem] rounded-full opacity-65" style={{ background: 'radial-gradient(circle, rgba(100,210,255,0.14) 0%, transparent 68%)' }} />
       </div>
 
       {/* Top Navigation Action Bar */}
@@ -177,45 +183,18 @@ export function ModuleSelectPage({ onBack, onSelectModule, onOpenLogin }: Module
           </p>
         </div>
 
-        {/* Dynamic Keyframe Style for Hover Color Shift Animation */}
-        <style>{`
-          @keyframes colorCycleBorder {
-            0% {
-              border-color: rgba(6, 182, 212, 0.9);
-              box-shadow: 0 0 35px rgba(6, 182, 212, 0.4), inset 0 0 20px rgba(6, 182, 212, 0.15);
-            }
-            33% {
-              border-color: rgba(16, 185, 129, 0.9);
-              box-shadow: 0 0 35px rgba(16, 185, 129, 0.4), inset 0 0 20px rgba(16, 185, 129, 0.15);
-            }
-            66% {
-              border-color: rgba(45, 212, 191, 0.9);
-              box-shadow: 0 0 35px rgba(45, 212, 191, 0.4), inset 0 0 20px rgba(45, 212, 191, 0.15);
-            }
-            100% {
-              border-color: rgba(6, 182, 212, 0.9);
-              box-shadow: 0 0 35px rgba(6, 182, 212, 0.4), inset 0 0 20px rgba(6, 182, 212, 0.15);
-            }
-          }
-
-          .animated-card-glow {
-            animation: colorCycleBorder 3.5s infinite linear;
-          }
-        `}</style>
-
         {/* 3 Great Modules Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
           {MODULES_LIST.map((mod) => {
             const Icon = mod.icon;
             const isHovered = hoveredCardId === mod.id;
-            const pos = mousePosMap[mod.id] || { x: 150, y: 150 };
 
             return (
               <div
                 key={mod.id}
                 onMouseEnter={() => setHoveredCardId(mod.id)}
                 onMouseLeave={() => setHoveredCardId(null)}
-                onMouseMove={(e) => handleCardMouseMove(e, mod.id)}
+                onMouseMove={handleCardMouseMove}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -223,27 +202,22 @@ export function ModuleSelectPage({ onBack, onSelectModule, onOpenLogin }: Module
                 }}
                 className={`
                   relative rounded-[28px] p-6 sm:p-7 md:p-8 flex flex-col justify-between
-                  transition-all duration-300 group cursor-pointer overflow-hidden ios-liquid-glass
+                  transition-[transform,opacity,border-color,box-shadow] duration-200 group cursor-pointer overflow-hidden ios-liquid-glass
                   ${
                     isHovered
-                      ? '-translate-y-2 scale-[1.02] z-20 border-2'
+                      ? '-translate-y-1.5 scale-[1.01] z-20 border border-[#64D2FF]/60 shadow-[0_18px_46px_-12px_rgba(10,132,255,0.42)]'
                       : hoveredCardId
-                      ? 'opacity-70 scale-[0.98]'
-                      : 'hover:-translate-y-1.5'
+                      ? 'opacity-75 scale-[0.99]'
+                      : 'hover:-translate-y-1'
                   }
                 `}
               >
-                {/* Dynamic Cursor Spotlight Effect */}
+                {/* Dynamic Cursor Spotlight Effect (CSS var rAF, zero React re-renders or blur filter) */}
                 {isHovered && (
                   <div
-                    className="pointer-events-none absolute rounded-full blur-3xl opacity-90 transition-opacity duration-150"
+                    className="pointer-events-none absolute inset-0 opacity-90 transition-opacity duration-150"
                     style={{
-                      left: `${pos.x}px`,
-                      top: `${pos.y}px`,
-                      width: '320px',
-                      height: '320px',
-                      transform: 'translate(-50%, -50%)',
-                      background: 'radial-gradient(circle, rgba(10,132,255,0.34) 0%, rgba(94,92,230,0.2) 50%, transparent 100%)'
+                      background: 'radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(10,132,255,0.22) 0%, rgba(94,92,230,0.12) 45%, transparent 72%)'
                     }}
                   />
                 )}

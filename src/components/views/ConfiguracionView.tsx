@@ -226,7 +226,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onSelectVi
           >
             {saveSuccess ? (
               <>
-                <Check className="w-4 h-4 text-white animate-bounce" />
+                <Check className="w-4 h-4 text-white" />
                 <span>¡Guardado!</span>
               </>
             ) : (
@@ -290,7 +290,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onSelectVi
                 </p>
               </div>
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 font-mono text-xs font-bold shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
                 Tema Oscuro Activo
               </div>
             </div>
@@ -832,7 +832,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onSelectVi
                 </p>
               </div>
               <span className="px-3 py-1 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[11px] font-bold rounded-full flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 Enlace Activo
               </span>
             </div>
@@ -888,7 +888,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onSelectVi
             <div className="p-4 rounded-2xl bg-[#030e1f] border border-cyan-500/20 flex items-center justify-between flex-wrap gap-4">
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                   Estado de Conexión en Nube
                 </div>
                 <div className="text-[10px] text-slate-400 mt-0.5">{supabaseStatus.message}</div>

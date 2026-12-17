@@ -2375,7 +2375,6 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                   </p>
                   <span className="text-[11px] text-cyan-400 font-semibold flex items-center gap-1.5 mt-1.5 truncate">
                     <span className="relative flex h-1.5 w-1.5 shrink-0">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-cyan-500" />
                     </span>
                     <Users className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
@@ -2403,7 +2402,6 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                   </p>
                   <span className="text-[11px] text-amber-400 font-semibold flex items-center gap-1.5 mt-1.5 truncate">
                     <span className="relative flex h-1.5 w-1.5 shrink-0">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500" />
                     </span>
                     <DollarSign className="w-3.5 h-3.5 shrink-0 text-amber-400" />
@@ -2435,7 +2433,6 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                   </p>
                   <span className="text-[11px] text-teal-400 font-semibold flex items-center gap-1.5 mt-1.5 truncate">
                     <span className="relative flex h-1.5 w-1.5 shrink-0">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-teal-500" />
                     </span>
                     <Award className="w-3.5 h-3.5 shrink-0 text-teal-400" />

@@ -544,7 +544,7 @@ export const AnalisisDatosView: React.FC<{
           </h1>
           {geoCtx.territory && (
             <p className="text-xs text-slate-400 flex items-center gap-1.5">
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
               <span className="font-bold text-slate-300">{geoCtx.territory}</span>
               {geoCtx.officeLabel && <span className="text-slate-500">• {geoCtx.officeLabel}</span>}
               {liveMetrics.lastUpdatedAt > 0 && (
@@ -596,7 +596,7 @@ export const AnalisisDatosView: React.FC<{
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase text-slate-400">Votos Firmes</span>
             <div className="flex items-center gap-1.5">
-              {liveMetrics.lastUpdatedAt > 0 && <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" title="Dato en vivo" />}
+              {liveMetrics.lastUpdatedAt > 0 && <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" title="Dato en vivo" />}
               <div className="p-1.5 bg-emerald-500/20 text-emerald-300 rounded-lg"><Target className="w-4 h-4" /></div>
             </div>
           </div>
@@ -615,7 +615,7 @@ export const AnalisisDatosView: React.FC<{
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase text-slate-400">Testigos Día E</span>
             <div className="flex items-center gap-1.5">
-              {liveMetrics.lastUpdatedAt > 0 && <span className="inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" title="Dato en vivo" />}
+              {liveMetrics.lastUpdatedAt > 0 && <span className="inline-block w-1.5 h-1.5 rounded-full bg-cyan-400" title="Dato en vivo" />}
               <div className="p-1.5 bg-cyan-500/20 text-cyan-300 rounded-lg"><ShieldCheck className="w-4 h-4" /></div>
             </div>
           </div>

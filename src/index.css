@@ -402,30 +402,28 @@ button, a, input, select, textarea, [role="button"] {
 
 @keyframes redsunPulseGlow {
   0%, 100% {
-    opacity: 0.4;
-    transform: scale(1);
-    filter: blur(80px);
+    opacity: 0.42;
+    transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    opacity: 0.7;
-    transform: scale(1.08);
-    filter: blur(95px);
+    opacity: 0.62;
+    transform: translate3d(0, 0, 0) scale(1.04);
   }
 }
 
 @keyframes lusionAmbientA {
-  0%, 100% { transform: translate3d(-3%, -2%, 0) scale(0.92) rotate(-8deg); }
-  50% { transform: translate3d(9%, 7%, 0) scale(1.12) rotate(8deg); }
+  0%, 100% { transform: translate3d(-2%, -1%, 0) scale(0.96); }
+  50% { transform: translate3d(4%, 3%, 0) scale(1.04); }
 }
 
 @keyframes lusionAmbientB {
-  0%, 100% { transform: translate3d(4%, 5%, 0) scale(1.08) rotate(10deg); }
-  50% { transform: translate3d(-8%, -5%, 0) scale(0.9) rotate(-7deg); }
+  0%, 100% { transform: translate3d(2%, 3%, 0) scale(1.04); }
+  50% { transform: translate3d(-4%, -2%, 0) scale(0.96); }
 }
 
 @keyframes lusionParticleDrift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(0.9); opacity: 0.35; }
-  50% { transform: translate3d(18px, -30px, 0) scale(1.15); opacity: 0.85; }
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.42; }
+  50% { transform: translate3d(12px, -18px, 0); opacity: 0.72; }
 }
 
 @keyframes lusionProgress {
@@ -434,8 +432,8 @@ button, a, input, select, textarea, [role="button"] {
 }
 
 @keyframes lusionMeshDrift {
-  0%, 100% { transform: translate3d(-3%, -2%, 0) scale(1.04); opacity: .48; }
-  50% { transform: translate3d(4%, 3%, 0) scale(1.13); opacity: .72; }
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: .55; }
+  50% { transform: translate3d(1.5%, 1%, 0); opacity: .66; }
 }
 
 @keyframes lusionOrbitSpin {
@@ -444,31 +442,26 @@ button, a, input, select, textarea, [role="button"] {
 }
 
 @keyframes lusionGridBreathe {
-  0%, 100% { transform: perspective(700px) rotateX(66deg) translate3d(0, 2%, 0); opacity: .14; }
-  50% { transform: perspective(700px) rotateX(66deg) translate3d(0, -4%, 0); opacity: .25; }
+  0%, 100% { transform: perspective(700px) rotateX(66deg) translate3d(0, 0, 0); opacity: .18; }
+  50% { transform: perspective(700px) rotateX(66deg) translate3d(0, 0, 0); opacity: .22; }
 }
 
 @keyframes lusionCometFlight {
-  0%, 68% { transform: translate3d(-18vw, 0, 0) rotate(-18deg) scaleX(.25); opacity: 0; }
-  72% { opacity: .7; }
-  88% { opacity: .18; }
-  100% { transform: translate3d(118vw, -34vh, 0) rotate(-18deg) scaleX(1); opacity: 0; }
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0; }
 }
 
 @keyframes lusionSculptureMorph {
-  0%, 100% { transform: translate3d(-50%, -50%, 0) rotate(-8deg) scale(.92); border-radius: 48% 52% 58% 42% / 42% 46% 54% 58%; }
-  33% { transform: translate3d(-50%, -52%, 0) rotate(5deg) scale(1.06); border-radius: 58% 42% 43% 57% / 54% 60% 40% 46%; }
-  66% { transform: translate3d(-52%, -48%, 0) rotate(12deg) scale(.98); border-radius: 42% 58% 54% 46% / 61% 39% 58% 42%; }
+  0%, 100% { transform: translate3d(-50%, -50%, 0) scale(.96); }
+  50% { transform: translate3d(-50%, -51%, 0) scale(1.03); }
 }
 
 @keyframes lusionRingPulse {
-  0%, 100% { transform: scale(.82) rotate(0); opacity: .18; }
-  50% { transform: scale(1.12) rotate(180deg); opacity: .5; }
+  0%, 100% { transform: scale(.94) rotate(0); opacity: .26; }
+  50% { transform: scale(1.04) rotate(180deg); opacity: .38; }
 }
 
 @keyframes lusionScrollPulse {
-  0% { transform: scaleX(.2); opacity: .35; }
-  60%, 100% { transform: scaleX(1); opacity: 1; }
+  0%, 100% { transform: scaleX(1); opacity: .85; }
 }
 
 .lusion-landing {
@@ -477,10 +470,10 @@ button, a, input, select, textarea, [role="button"] {
   --premium-ease: cubic-bezier(.16, 1, .3, 1);
 }
 .lusion-page-progress {
-  transform: scaleX(var(--landing-scroll-progress, 0));
+  transform: scaleX(0);
   background: linear-gradient(90deg, #007AFF, #0A84FF 52%, #64D2FF);
-  box-shadow: 0 0 14px rgba(10, 132, 255, 0.65);
-  transition: transform 80ms linear;
+  box-shadow: 0 0 12px rgba(10, 132, 255, 0.55);
+  will-change: transform;
 }
 .lusion-scroll-depth {
   background:
@@ -490,11 +483,9 @@ button, a, input, select, textarea, [role="button"] {
 .lusion-ambient { contain: strict; }
 .lusion-ambient-a {
   transform: translate3d(0, 0, 0);
-  animation: lusionAmbientA 18s ease-in-out infinite;
 }
 .lusion-ambient-b {
   transform: translate3d(0, 0, 0);
-  animation: lusionAmbientB 22s ease-in-out infinite;
 }
 .lusion-film-grain {
   display: none;
@@ -504,15 +495,14 @@ button, a, input, select, textarea, [role="button"] {
     radial-gradient(ellipse at 20% 30%, rgba(10, 132, 255, 0.14), transparent 36%),
     radial-gradient(ellipse at 76% 66%, rgba(100, 210, 255, 0.11), transparent 38%),
     radial-gradient(ellipse at 52% 18%, rgba(94, 92, 230, 0.10), transparent 32%);
-  opacity: .64;
-  animation: lusionMeshDrift 16s ease-in-out infinite;
+  opacity: .62;
 }
 .lusion-orbit-field {
-  width: min(90vw, 1040px); aspect-ratio: 1; border-radius: 50%; opacity: .24;
+  width: min(90vw, 1040px); aspect-ratio: 1; border-radius: 50%; opacity: .22;
   background: conic-gradient(from 40deg, transparent 0 18%, rgba(10, 132, 255, 0.36) 24%, transparent 30% 56%, rgba(100, 210, 255, 0.28) 64%, transparent 72%);
   mask-image: radial-gradient(circle, transparent 0 42%, #000 48% 49%, transparent 50% 60%, #000 61% 61.5%, transparent 63%);
   transform: translate3d(-50%, -50%, 0);
-  animation: lusionOrbitSpin 42s linear infinite;
+  animation: lusionOrbitSpin 90s linear infinite;
 }
 .lusion-depth-grid {
   transform-origin: center bottom;
@@ -522,8 +512,7 @@ button, a, input, select, textarea, [role="button"] {
   background-size: 72px 72px;
   mask-image: linear-gradient(to bottom, transparent, #000 38%, transparent 92%);
   transform: perspective(700px) rotateX(66deg) translate3d(0, 0, 0);
-  opacity: .22;
-  animation: lusionGridBreathe 12s ease-in-out infinite;
+  opacity: .2;
 }
 .lusion-comet {
   display: none;
@@ -551,16 +540,14 @@ button, a, input, select, textarea, [role="button"] {
     radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.92), transparent 8%),
     radial-gradient(circle at 62% 32%, rgba(100, 210, 255, 0.78), transparent 16%),
     radial-gradient(circle at 48% 55%, rgba(10, 132, 255, 0.85), rgba(94, 92, 230, 0.34) 40%, rgba(100, 210, 255, 0.08) 65%, transparent 74%);
-  box-shadow: inset -30px -20px 60px rgba(0, 0, 0, 0.5), 0 0 95px rgba(10, 132, 255, 0.36);
-  animation: lusionSculptureMorph 14s ease-in-out infinite;
+  box-shadow: inset -30px -20px 60px rgba(0, 0, 0, 0.5), 0 0 85px rgba(10, 132, 255, 0.32);
 }
 .lusion-sculpture-ring {
-  position: absolute; inset: 20%; border-radius: 50%; border: 1px solid rgba(100, 210, 255, 0.3);
-  box-shadow: inset 0 0 45px rgba(10, 132, 255, 0.12), 0 0 32px rgba(100, 210, 255, 0.12);
-  opacity: .42;
-  animation: lusionRingPulse 10s ease-in-out infinite;
+  position: absolute; inset: 20%; border-radius: 50%; border: 1px solid rgba(100, 210, 255, 0.26);
+  box-shadow: inset 0 0 36px rgba(10, 132, 255, 0.1);
+  opacity: .38;
 }
-.lusion-sculpture-ring-b { inset: 11%; border-color: rgba(255, 255, 255, 0.13); animation-delay: -5s; }
+.lusion-sculpture-ring-b { inset: 11%; border-color: rgba(255, 255, 255, 0.12); }
 .lusion-campaign-hero {
   width: min(94vw, 1380px);
   margin-inline: auto;
@@ -596,32 +583,19 @@ button, a, input, select, textarea, [role="button"] {
   font-size: .1em; line-height: 1; letter-spacing: .12em; box-shadow: 0 0 30px rgba(10, 132, 255, 0.28);
 }
 
-.lusion-landing section:not(:first-of-type) {
-  content-visibility: auto;
-  contain-intrinsic-size: 700px;
-}
-.lusion-landing .redsun-card,
-.lusion-landing button,
-.lusion-landing a {
-  transform: translateZ(0);
-}
 .lusion-landing .redsun-card {
-  transition-duration: 280ms;
+  transition-duration: 240ms;
   transition-timing-function: var(--premium-ease);
 }
 .lusion-landing button,
 .lusion-landing a {
   transition-timing-function: var(--premium-ease);
-}
-.lusion-landing img {
-  content-visibility: auto;
 }
 .lusion-scroll-line {
   display: inline-block; width: 54px; height: 1px; transform-origin: left;
   background: linear-gradient(90deg, #0A84FF, rgba(100, 210, 255, 0.85));
-  animation: lusionScrollPulse 1.8s cubic-bezier(.16,1,.3,1) infinite;
 }
-.lusion-particle { position: absolute; border-radius: 999px; will-change: transform; animation: lusionParticleDrift 7s ease-in-out infinite; }
+.lusion-particle { position: absolute; border-radius: 999px; opacity: 0.58; }
 .lusion-particle-a { width: 9px; height: 9px; left: 18%; top: 36%; background: #0A84FF; box-shadow: 0 0 34px 10px rgba(10, 132, 255, 0.38); }
 .lusion-particle-b { width: 6px; height: 6px; right: 20%; top: 28%; background: #64D2FF; box-shadow: 0 0 30px 9px rgba(100, 210, 255, 0.34); animation-delay: -2.4s; }
 .lusion-particle-c { width: 11px; height: 11px; left: 48%; bottom: 16%; background: #5E5CE6; box-shadow: 0 0 38px 11px rgba(94, 92, 230, 0.28); animation-delay: -4.8s; }
@@ -758,7 +732,7 @@ button, a, input, select, textarea, [role="button"] {
 }
 
 .animate-redsun-glow {
-  animation: redsunPulseGlow 8s ease-in-out infinite;
+  opacity: 0.56;
 }
 
 .text-redsun-hero {
@@ -3141,8 +3115,6 @@ textarea {
 }
 
 .agenda-countdown-seg-pulse {
-  animation: secondBreath 1s ease-in-out infinite;
-  will-change: transform, opacity;
   transform: translateZ(0);
 }
 
@@ -3241,10 +3213,8 @@ textarea {
 }
 
 .empty-agenda-icon {
-  animation: agendaFloat 3.8s ease-in-out infinite;
-  will-change: transform, filter;
   transform: translateZ(0);
-  transition: filter 0.25s ease;
+  transition: transform 0.25s ease, filter 0.25s ease;
 }
 
 .agenda-empty-state:hover .empty-agenda-icon {
@@ -3275,26 +3245,12 @@ textarea {
 /* ==========================================================================
    SIDEBAR USER CARD & NAVIGATION MICRO-INTERACTIONS (GPU ACCELERATED)
    ========================================================================== */
-@keyframes userLivePulse {
-  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
-  70% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-}
-
 .status-dot-user {
-  animation: userLivePulse 2.5s infinite ease-out;
-  will-change: box-shadow;
-}
-
-@keyframes activeEmeraldGlow {
-  0%, 100% { filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.2)); }
-  50% { filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.45)); }
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.22);
 }
 
 .nav-item-active-emerald {
-  animation: activeEmeraldGlow 3.5s ease-in-out infinite;
   box-shadow: 0 4px 20px -2px rgba(16, 185, 129, 0.35);
-  will-change: filter, box-shadow;
 }
 
 /* ==========================================================================
@@ -3306,8 +3262,7 @@ textarea {
 }
 
 .empty-survey-icon {
-  animation: surveyEmptyFloat 3.8s ease-in-out infinite;
-  will-change: transform;
+  transform: translateZ(0);
 }
 
 .survey-progress-bar {
@@ -3420,10 +3375,10 @@ textarea {
 }
 
 .apple-page-progress {
-  transform: scaleX(var(--landing-scroll-progress, 0));
+  transform: scaleX(0);
   background: var(--apple-gradient);
-  box-shadow: 0 0 14px var(--apple-glow);
-  transition: transform 80ms linear;
+  box-shadow: 0 0 12px var(--apple-glow);
+  will-change: transform;
 }
 
 .apple-scroll-line {
