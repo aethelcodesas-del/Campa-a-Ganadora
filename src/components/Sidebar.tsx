@@ -194,6 +194,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     });
   };
 
+  useEffect(() => {
+    const onDesktopToggle = () => toggleDesktopCollapse();
+    window.addEventListener('toggle-desktop-sidebar', onDesktopToggle);
+    return () => window.removeEventListener('toggle-desktop-sidebar', onDesktopToggle);
+  }, []);
+
   // Touch swipe gesture handling to close drawer on mobile swipe-left
   const touchStartX = useRef<number | null>(null);
 
