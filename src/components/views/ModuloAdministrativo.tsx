@@ -1136,8 +1136,9 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
     const scopeId = jurorCampaignId || jurorClientId;
     if (!isUUID(scopeId)) return;
     const filterCol = isUUID(jurorCampaignId) ? 'campaign_id' : 'client_id';
+    let isUnmounted = false;
     const channel = supabase
-      .channel(`campaign-jurors-${scopeId}`)
+      .channel(`campaign-jurors-${scopeId}-${crypto.randomUUID().slice(0, 8)}`)
       .on(
         'postgres_changes',
         {
@@ -1147,6 +1148,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
           filter: `${filterCol}=eq.${scopeId}`
         },
         () => {
+          if (isUnmounted) return;
           void loadRealJurors(jurorClientId, jurorCampaignId).catch((error: any) => {
             setJurorError(error?.message || 'No fue posible actualizar la información de jurados.');
           });
@@ -1155,6 +1157,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
       .subscribe();
 
     return () => {
+      isUnmounted = true;
       void supabase.removeChannel(channel);
     };
   }, [jurorClientId]);
@@ -1669,8 +1672,9 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => { void loadRealPoliticalCrm(); }, 180);
     };
+    let isUnmounted = false;
     const channel = supabase
-      .channel(`live-registration-forms-${crmClientId}`)
+      .channel(`live-registration-forms-${crmClientId}-${crypto.randomUUID().slice(0, 8)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leaders', filter: `client_id=eq.${crmClientId}` }, refreshCrm)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'voters', filter: `client_id=eq.${crmClientId}` }, refreshCrm)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'campaigns', filter: `client_id=eq.${crmClientId}` }, refreshCrm)
@@ -1686,6 +1690,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
     window.addEventListener('campaign-form-schema-changed', applySavedSchema);
 
     return () => {
+      isUnmounted = true;
       if (refreshTimer) clearTimeout(refreshTimer);
       window.removeEventListener('campaign-form-schema-changed', applySavedSchema);
       void supabase.removeChannel(channel);
@@ -2257,17 +2262,19 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
 
   useEffect(() => {
     if (activeTab !== 'inicio') return;
+    let isUnmounted = false;
     let channel: any;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     const initializeDashboard = async () => {
       const clientId = await loadRealAdministrativeDashboard();
-      if (!clientId || !isUUID(clientId)) return;
+      if (isUnmounted || !clientId || !isUUID(clientId)) return;
       const refresh = () => {
+        if (isUnmounted) return;
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => { void loadRealAdministrativeDashboard(); }, 250);
       };
-      // Suscripción reactiva completa a las 6 tablas principales del panel
-      channel = supabase.channel(`administrative-dashboard-realtime-${clientId}`);
+      // Suscripción reactiva completa a las 6 tablas principales del panel (con sufijo único por montaje)
+      channel = supabase.channel(`administrative-dashboard-realtime-${clientId}-${crypto.randomUUID().slice(0, 8)}`);
       ['profiles', 'witnesses', 'leaders', 'voters', 'budget_items', 'jurors'].forEach(table => {
         channel.on('postgres_changes', { event: '*', schema: 'public', table }, refresh);
       });
@@ -2275,6 +2282,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
     };
     void initializeDashboard();
     return () => {
+      isUnmounted = true;
       if (refreshTimer) clearTimeout(refreshTimer);
       if (channel) void supabase.removeChannel(channel);
     };
@@ -2404,13 +2412,12 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                     <span className="relative flex h-1.5 w-1.5 shrink-0">
                       <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500" />
                     </span>
-                    <DollarSign className="w-3.5 h-3.5 shrink-0 text-amber-400" />
                     <span className="truncate">
                       <AnimatedCounter 
                         value={dashboardStats.budgetExecuted || 0} 
-                        formatter={(val) => formatCOP(val)} 
+                        formatter={(val) => `${formatCOP(val)} ejecutados`} 
                         duration={500} 
-                      /> ejecutados
+                      />
                     </span>
                   </span>
                 </div>
@@ -4496,7 +4503,7 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                   </div>
                 </div>
 
-                <div className="shrink-0">
+                <div className="shrink-0 w-full sm:w-auto">
                   {/* Add Candidate Jurado Button at the Top */}
                   <button
                     type="button"
@@ -4504,14 +4511,14 @@ export const ModuloAdministrativo: React.FC<ModuloAdministrativoProps> = ({
                       resetJuradoForm();
                       setShowJuradoForm(!showJuradoForm);
                     }}
-                    className={`w-full sm:w-auto px-5 py-2.5 font-bold text-xs rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 will-change-transform ${
+                    className={`w-full sm:w-auto min-h-[44px] px-5 py-2.5 font-bold text-xs rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 will-change-transform ${
                       showJuradoForm
                         ? 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 active:scale-[0.96]'
                         : 'bg-blue-600 hover:bg-blue-500 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.96] text-white shadow-[0_0_15px_rgba(37,99,235,0.3)] hover:shadow-[0_0_22px_rgba(37,99,235,0.45)]'
                     }`}
                   >
-                    <UserPlus className="w-4 h-4" />
-                    <span>{showJuradoForm ? 'Cancelar' : '+ Postular Jurado'}</span>
+                    <UserPlus className="w-4 h-4 shrink-0" />
+                    <span>{showJuradoForm ? 'Cancelar' : 'Postular Jurado'}</span>
                   </button>
                 </div>
               </div>

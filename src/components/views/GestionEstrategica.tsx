@@ -4377,7 +4377,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
               type="button"
               onClick={() => void handleSaveCandidateCv()}
               disabled={isSavingCv || !candidateCampaignId}
-              className="cv-save-expediente-btn cv-save-primary-btn px-6 py-2.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:brightness-110 active:scale-95 disabled:opacity-50 text-slate-950 font-black rounded-xl flex items-center gap-2 cursor-pointer shadow-lg shadow-emerald-500/20 transition-all"
+              className="cv-save-expediente-btn cv-save-primary-btn w-full sm:w-auto min-h-[44px] justify-center px-5 py-2.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:brightness-110 active:scale-95 disabled:opacity-50 text-slate-950 font-black text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer shadow-lg shadow-emerald-500/20 transition-all"
             >
               <Save className="w-4 h-4" /> {isSavingCv ? 'Guardando...' : 'Guardar Expediente de Hoja de Vida'}
             </button>
@@ -4409,16 +4409,16 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full xl:w-auto">
                 {/* Archetypes Presets */}
-                <div className="flex items-center bg-[#031122] border border-cyan-500/25 p-1 rounded-2xl gap-1">
-                  <span className="text-[10px] uppercase font-black tracking-wider text-slate-400 px-2.5 hidden sm:inline-block">
+                <div className="grid grid-cols-2 sm:grid-cols-4 xl:flex xl:flex-wrap items-center bg-[#031122] border border-cyan-500/25 p-1.5 rounded-2xl gap-1.5 w-full xl:w-auto">
+                  <span className="col-span-full xl:col-span-1 text-[10px] uppercase font-black tracking-wider text-slate-400 px-2.5 hidden sm:inline-block">
                     Plantillas:
                   </span>
                   <button
                     type="button"
                     onClick={() => void handleLoadArchetype('opinion')}
-                    className="dofa-chip-recommended text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-[#051830] text-cyan-300 border border-cyan-500/20 cursor-pointer"
+                    className="dofa-chip-recommended w-full xl:w-auto min-h-[44px] min-w-[100px] text-[11px] font-bold px-3 py-2 rounded-xl bg-[#051830] text-cyan-300 border border-cyan-500/20 cursor-pointer whitespace-nowrap flex items-center justify-center shrink-0"
                     title="Cargar factores para campaña de opinión e independiente"
                   >
                     🎯 Opinión
@@ -4426,7 +4426,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleLoadArchetype('territorial')}
-                    className="dofa-chip-recommended text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-[#051830] text-emerald-300 border border-emerald-500/20 cursor-pointer"
+                    className="dofa-chip-recommended w-full xl:w-auto min-h-[44px] min-w-[100px] text-[11px] font-bold px-3 py-2 rounded-xl bg-[#051830] text-emerald-300 border border-emerald-500/20 cursor-pointer whitespace-nowrap flex items-center justify-center shrink-0"
                     title="Cargar factores para campaña comunitaria y de base territorial"
                   >
                     🏛️ Territorial
@@ -4434,7 +4434,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleLoadArchetype('ejecutiva')}
-                    className="dofa-chip-recommended text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-[#051830] text-amber-300 border border-amber-500/20 cursor-pointer"
+                    className="dofa-chip-recommended w-full xl:w-auto min-h-[44px] min-w-[100px] text-[11px] font-bold px-3 py-2 rounded-xl bg-[#051830] text-amber-300 border border-amber-500/20 cursor-pointer whitespace-nowrap flex items-center justify-center shrink-0"
                     title="Cargar factores para candidatura ejecutiva y técnica"
                   >
                     💼 Ejecutiva
@@ -4442,7 +4442,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleLoadArchetype('baseline')}
-                    className="dofa-chip-recommended text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-[#051830] text-purple-300 border border-purple-500/20 cursor-pointer"
+                    className="dofa-chip-recommended w-full xl:w-auto min-h-[44px] min-w-[100px] text-[11px] font-bold px-3 py-2 rounded-xl bg-[#051830] text-purple-300 border border-purple-500/20 cursor-pointer whitespace-nowrap flex items-center justify-center shrink-0"
                     title="Restablecer factores integrales base"
                   >
                     🔄 Base
@@ -4453,7 +4453,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                   type="button"
                   onClick={() => void handleGenerateSwot()}
                   disabled={isGeneratingSwot || !candidateCampaignId}
-                  className="dofa-btn-generate-ai flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-xs rounded-2xl cursor-pointer shrink-0"
+                  className="dofa-btn-generate-ai w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-xs rounded-2xl cursor-pointer shrink-0"
                 >
                   <Sparkles className={`w-4 h-4 dofa-sparkle-icon ${isGeneratingSwot ? 'animate-spin' : ''}`} />
                   <span>{isGeneratingSwot ? 'Analizando campaña con IA...' : 'Generar Matriz con IA'}</span>
@@ -4462,10 +4462,10 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
             </div>
 
             {/* Strategic Posture & Summary KPI Bar */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 animate-dofa-stagger-2">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-dofa-stagger-2">
               
               {/* Posture Scorecard */}
-              <div className="md:col-span-5 bg-gradient-to-br from-[#021326] to-[#041d3a] border border-cyan-500/30 p-4 sm:p-5 rounded-2xl shadow-lg flex flex-col justify-between">
+              <div className="lg:col-span-5 bg-gradient-to-br from-[#021326] to-[#041d3a] border border-cyan-500/30 p-4 sm:p-5 rounded-2xl shadow-lg flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
                     <Compass className="w-3.5 h-3.5 text-cyan-400" /> Postura Estratégica Calculada
@@ -4589,7 +4589,7 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
               </div>
 
               {/* 4 Quadrants Mini Counters */}
-              <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="lg:col-span-7 grid grid-cols-2 xl:grid-cols-4 gap-3">
                 <div className="dofa-kpi-card dofa-kpi-card-strengths bg-[#031d1d]/90 border border-emerald-500/35 p-3.5 rounded-2xl flex flex-col justify-between hover:border-emerald-400/60 shadow-md cursor-default">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">Fortalezas</span>
@@ -4637,44 +4637,44 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
             </div>
 
             {/* Sub-Tabs Selector & Search Filter Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 animate-dofa-stagger-3">
-              <div className="flex items-center bg-[#020d1c] p-1 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 animate-dofa-stagger-3">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-[#020d1c] p-1 rounded-2xl border border-cyan-500/30 w-full lg:w-auto gap-1">
                 <button
                   type="button"
                   onClick={() => setSwotSubTab('matriz')}
-                  className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 ${
                     swotSubTab === 'matriz'
                       ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black shadow-lg shadow-emerald-500/20'
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  <PieChart className="w-3.5 h-3.5" />
+                  <PieChart className="w-3.5 h-3.5 shrink-0" />
                   <span>Matriz DOFA (Diagnóstico 4x4)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSwotSubTab('came')}
-                  className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 ${
                     swotSubTab === 'came'
                       ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 font-black shadow-lg shadow-cyan-500/20'
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  <Layers className="w-3.5 h-3.5" />
+                  <Layers className="w-3.5 h-3.5 shrink-0" />
                   <span>Plan Estratégico CAME (Acción FO/FA/DO/DA)</span>
                 </button>
               </div>
 
               {/* Live Search Box */}
               {swotSubTab === 'matriz' && (
-                <div className="relative w-full sm:w-72">
+                <div className="relative w-full lg:w-72">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Filtrar factores diagnósticos..."
                     value={swotSearchTerm}
                     onChange={(e) => setSwotSearchTerm(e.target.value)}
-                    className="w-full bg-[#031122] border border-cyan-500/30 text-xs text-white placeholder-slate-400 rounded-xl pl-9 pr-3.5 py-2 outline-none dofa-input-focus transition-all"
+                    className="w-full min-h-[44px] bg-[#031122] border border-cyan-500/30 text-xs text-white placeholder-slate-400 rounded-xl pl-9 pr-3.5 py-2 outline-none dofa-input-focus transition-all"
                   />
                   {swotSearchTerm && (
                     <button
@@ -4695,15 +4695,15 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                 {/* Fortalezas (Strengths) */}
                 <div className="dofa-quadrant-card dofa-quadrant-card-elevate dofa-quadrant-strengths bg-gradient-to-b from-[#031c18]/95 via-[#021411]/95 to-[#010b09] border border-emerald-500/40 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl flex flex-col justify-between">
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between dofa-quadrant-header">
+                    <div className="flex flex-wrap items-center justify-between gap-2 dofa-quadrant-header">
                       <h4 className="dofa-quadrant-title font-black text-sm text-emerald-300 flex items-center gap-2">
-                        <TrendingUp className="w-5 h-5 text-emerald-400 dofa-quadrant-icon" /> Fortalezas (Strengths)
+                        <TrendingUp className="w-5 h-5 text-emerald-400 dofa-quadrant-icon shrink-0" /> Fortalezas (Strengths)
                       </h4>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-mono font-bold">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-mono font-bold whitespace-nowrap">
                           Interno
                         </span>
-                        <span className="dofa-count-badge text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30">
+                        <span className="dofa-count-badge text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
                           {swotData.strengths.length} Factores
                         </span>
                       </div>
@@ -4768,15 +4768,15 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                 {/* Debilidades (Weaknesses) */}
                 <div className="dofa-quadrant-card dofa-quadrant-card-elevate dofa-quadrant-weaknesses bg-gradient-to-b from-[#1c1204]/95 via-[#140c02]/95 to-[#0a0601] border border-amber-500/40 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl flex flex-col justify-between">
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between dofa-quadrant-header">
+                    <div className="flex flex-wrap items-center justify-between gap-2 dofa-quadrant-header">
                       <h4 className="dofa-quadrant-title font-black text-sm text-amber-300 flex items-center gap-2">
-                        <TrendingDown className="w-5 h-5 text-amber-400 dofa-quadrant-icon" /> Debilidades (Weaknesses)
+                        <TrendingDown className="w-5 h-5 text-amber-400 dofa-quadrant-icon shrink-0" /> Debilidades (Weaknesses)
                       </h4>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-mono font-bold">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-mono font-bold whitespace-nowrap">
                           Interno
                         </span>
-                        <span className="dofa-count-badge text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30">
+                        <span className="dofa-count-badge text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30 whitespace-nowrap">
                           {swotData.weaknesses.length} Factores
                         </span>
                       </div>
@@ -4841,15 +4841,15 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                 {/* Oportunidades (Opportunities) */}
                 <div className="dofa-quadrant-card dofa-quadrant-card-elevate dofa-quadrant-opportunities bg-gradient-to-b from-[#03192e]/95 via-[#021120]/95 to-[#010910] border border-cyan-500/40 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl flex flex-col justify-between">
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between dofa-quadrant-header">
+                    <div className="flex flex-wrap items-center justify-between gap-2 dofa-quadrant-header">
                       <h4 className="dofa-quadrant-title font-black text-sm text-cyan-300 flex items-center gap-2">
-                        <Lightbulb className="w-5 h-5 text-cyan-400 dofa-quadrant-icon" /> Oportunidades (Opportunities)
+                        <Lightbulb className="w-5 h-5 text-cyan-400 dofa-quadrant-icon shrink-0" /> Oportunidades (Opportunities)
                       </h4>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-2 py-0.5 rounded-full font-mono font-bold">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-2 py-0.5 rounded-full font-mono font-bold whitespace-nowrap">
                           Externo
                         </span>
-                        <span className="dofa-count-badge text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-500/30">
+                        <span className="dofa-count-badge text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-500/30 whitespace-nowrap">
                           {swotData.opportunities.length} Factores
                         </span>
                       </div>
@@ -4914,15 +4914,15 @@ export const GestionEstrategica: React.FC<GestionEstrategicaProps> = ({
                 {/* Amenazas (Threats) */}
                 <div className="dofa-quadrant-card dofa-quadrant-card-elevate dofa-quadrant-threats bg-gradient-to-b from-[#22050e]/95 via-[#180309]/95 to-[#0c0104] border border-rose-500/40 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl flex flex-col justify-between">
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between dofa-quadrant-header">
+                    <div className="flex flex-wrap items-center justify-between gap-2 dofa-quadrant-header">
                       <h4 className="dofa-quadrant-title font-black text-sm text-rose-300 flex items-center gap-2">
-                        <ShieldAlert className="w-5 h-5 text-rose-400 dofa-quadrant-icon" /> Amenazas (Threats)
+                        <ShieldAlert className="w-5 h-5 text-rose-400 dofa-quadrant-icon shrink-0" /> Amenazas (Threats)
                       </h4>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-full font-mono font-bold">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-full font-mono font-bold whitespace-nowrap">
                           Externo
                         </span>
-                        <span className="dofa-count-badge text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-500/30">
+                        <span className="dofa-count-badge text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-500/30 whitespace-nowrap">
                           {swotData.threats.length} Factores
                         </span>
                       </div>

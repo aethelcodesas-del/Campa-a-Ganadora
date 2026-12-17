@@ -851,7 +851,7 @@ export const JuradoCampoView: React.FC<JuradoCampoViewProps> = ({ onSelectView, 
                 type="button"
                 onClick={handleConfirmArrival}
                 disabled={!consentGps || isLocatingGps || mesaAsignada.puesto === 'Sin puesto asignado'}
-                className="px-4 py-2.5 bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-600 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.96] shadow-[0_0_18px_rgba(6,182,212,0.35)] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 transition-all duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed will-change-[transform,opacity]"
+                className="min-h-[44px] px-4 py-2.5 bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-600 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.96] shadow-[0_0_18px_rgba(6,182,212,0.35)] text-slate-950 font-black text-xs rounded-xl flex items-center gap-2 transition-all duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed will-change-[transform,opacity] shrink-0"
               >
                 <Radio className={`w-4 h-4 text-slate-950 ${isLocatingGps ? 'animate-spin' : ''}`} />
                 <span>{isLocatingGps ? 'Obteniendo GPS...' : 'Confirmar llegada'}</span>
@@ -859,12 +859,12 @@ export const JuradoCampoView: React.FC<JuradoCampoViewProps> = ({ onSelectView, 
             </div>
           </div>
 
-          <label className="mt-3 flex cursor-pointer items-start gap-2 border-t border-cyan-500/15 pt-3 text-slate-300 election-checkin-consent select-none">
+          <label className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-2.5 border-t border-cyan-500/15 pt-3 text-slate-300 election-checkin-consent select-none">
             <input
               type="checkbox"
               checked={consentGps}
               onChange={e => setConsentGps(e.target.checked)}
-              className="mt-0.5 rounded border-slate-700 text-cyan-500 focus:ring-cyan-500 w-4 h-4 cursor-pointer"
+              className="mt-0.5 rounded border-slate-700 text-cyan-500 focus:ring-cyan-500 w-5 h-5 shrink-0 cursor-pointer"
             />
             <span className="text-[11px] leading-relaxed">
               <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-emerald-400" />
@@ -887,7 +887,7 @@ export const JuradoCampoView: React.FC<JuradoCampoViewProps> = ({ onSelectView, 
         <motion.div
           variants={staggerItemVariants}
           ref={tabsContainerRef}
-          className="jurado-tabs-bar bg-[#041733]/90 backdrop-blur-md p-2 rounded-2xl border border-slate-800 flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none shadow-xl scroll-smooth will-change-[transform,opacity]"
+          className="jurado-tabs-bar bg-[#041733]/90 backdrop-blur-md p-2 rounded-2xl border border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-stretch gap-2 shadow-xl will-change-[transform,opacity]"
         >
           {[
             { id: 'instalacion', step: '1', label: 'Instalación de Mesa (07:30 AM - 08:00 AM)', icon: <Clock className="w-4 h-4" /> },
@@ -904,7 +904,7 @@ export const JuradoCampoView: React.FC<JuradoCampoViewProps> = ({ onSelectView, 
                   tabRefs.current[tab.id] = el;
                 }}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`jurado-tab-btn px-4 py-2.5 rounded-xl text-xs flex items-center gap-2.5 cursor-pointer transition-all duration-150 shrink-0 whitespace-nowrap ${
+                className={`jurado-tab-btn w-full lg:w-auto min-h-[44px] px-4 py-2.5 rounded-xl text-xs flex items-center gap-2.5 cursor-pointer transition-all duration-150 shrink-0 text-left lg:whitespace-nowrap ${
                   isActive
                     ? 'jurado-tab-active bg-blue-600/20 text-blue-300 border border-blue-500/40 font-black shadow-[0_4px_15px_-2px_rgba(37,99,235,0.4)]'
                     : 'jurado-tab-inactive text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 font-bold border border-transparent'

@@ -913,7 +913,7 @@ export const ProgramaGobiernoView: React.FC<ProgramaGobiernoViewProps> = ({
                   setNewEje({ titulo: '', icono: '📌', descripcion: '', presupuestoPorcentaje: 25 });
                   setShowAddEjeModal(true);
                 }}
-                className="btn-cta-eje px-2.5 py-1 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer transition-all"
+                className="btn-cta-eje min-h-[44px] px-3 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Nuevo Eje</span>
@@ -942,7 +942,7 @@ export const ProgramaGobiernoView: React.FC<ProgramaGobiernoViewProps> = ({
                     setNewEje({ titulo: '', icono: '📌', descripcion: '', presupuestoPorcentaje: 25 });
                     setShowAddEjeModal(true);
                   }}
-                  className="btn-cta-eje px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shadow-md"
+                  className="btn-cta-eje min-h-[44px] px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shadow-md"
                 >
                   <Plus className="w-3.5 h-3.5" /> Crear Primer Eje
                 </button>
@@ -1048,7 +1048,7 @@ export const ProgramaGobiernoView: React.FC<ProgramaGobiernoViewProps> = ({
                       e.preventDefault();
                       setShowAddEjeModal(true);
                     }}
-                    className="btn-cta-eje px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-teal-500 text-slate-950 font-black text-xs rounded-xl shadow-lg inline-flex items-center gap-2 cursor-pointer"
+                    className="btn-cta-eje min-h-[44px] px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-teal-500 text-slate-950 font-black text-xs rounded-xl shadow-lg inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" /> Crear Primer Eje Estratégico
                   </button>
@@ -1098,7 +1098,7 @@ export const ProgramaGobiernoView: React.FC<ProgramaGobiernoViewProps> = ({
                       <button
                         type="button"
                         onClick={handleOpenAddPropuesta}
-                        className="btn-cta-eje px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shadow-md"
+                        className="btn-cta-eje min-h-[44px] px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shadow-md"
                       >
                         <Plus className="w-3.5 h-3.5" /> Agregar Primera Propuesta
                       </button>

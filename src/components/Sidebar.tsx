@@ -384,7 +384,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside 
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className={`fixed inset-y-0 left-0 z-50 ${isDesktopCollapsed ? 'lg:w-[76px]' : 'lg:w-64'} w-[280px] xs:w-72 md:w-64 max-w-[85vw] bg-[#051329] border-r border-cyan-500/25 text-slate-100 flex flex-col shrink-0 transition-[width,transform] duration-300 ease-in-out select-none lg:sticky lg:top-0 lg:translate-x-0 h-[100dvh] max-h-[100dvh] ${
+        className={`fixed inset-y-0 left-0 z-50 ${isDesktopCollapsed ? 'lg:w-[76px]' : 'lg:w-64'} w-[290px] xs:w-72 md:w-72 lg:w-64 max-w-[88vw] bg-[#051329] border-r border-cyan-500/25 text-slate-100 flex flex-col shrink-0 transition-[width,transform] duration-300 ease-in-out select-none lg:sticky lg:top-0 lg:translate-x-0 h-[100dvh] max-h-[100dvh] ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -442,7 +442,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Scrollable Navigation Body */}
         <div className="flex-1 px-3 sm:px-4 py-3 space-y-4 overflow-y-auto custom-scrollbar">
 
-
+        {/* Mobile & Tablet Module Switcher inside Drawer (keeps tablet parity with desktop & bottom dock) */}
+        <div className="lg:hidden bg-[#031024] border border-cyan-500/20 rounded-2xl p-1 grid grid-cols-3 gap-1" role="tablist" aria-label="Cambiar módulo">
+          {([
+            { key: 'estrategico' as const, label: 'Estrategia', view: 'gestion_estrategica' as ViewMode },
+            { key: 'territorial' as const, label: 'Territorio', view: 'gestion_territorial' as ViewMode },
+            { key: 'administrativo' as const, label: 'Admin', view: 'modulo_admin' as ViewMode },
+          ]).map((mod) => {
+            const selected = activeSection === mod.key;
+            return (
+              <button
+                key={mod.key}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setActiveSection(mod.key);
+                  onSelectView(mod.view);
+                }}
+                className={`min-h-[44px] px-2 py-1.5 rounded-xl text-[11px] font-extrabold transition-all cursor-pointer truncate ${
+                  selected
+                    ? 'bg-apple-gradient text-white shadow-md border border-white/25'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                }`}
+              >
+                {mod.label}
+              </button>
+            );
+          })}
+        </div>
 
         {/* Navigation Menu Links: Strictly separated per Active Module */}
         <div className="space-y-4">

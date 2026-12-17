@@ -215,8 +215,15 @@ input, select, textarea, button {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
-  .app-main :where(button, a[role="button"]),
-  .responsive-view :where(button, a[role="button"]) {
+  .app-main :where(button, a[role="button"]):not(.chip-compact),
+  .responsive-view :where(button, a[role="button"]):not(.chip-compact) {
+    min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  .app-main :where(button, a[role="button"]):not(.chip-compact),
+  .responsive-view :where(button, a[role="button"]):not(.chip-compact) {
     min-height: 2.75rem;
   }
 }
@@ -1279,12 +1286,21 @@ table tr:hover td {
   padding-top: max(0.75rem, env(safe-area-inset-top));
 }
 
-/* Touch target minimum ergonomics (44x44px rule) on smartphones */
-@media (max-width: 768px) {
-  .touch-target-min {
+/* Touch target minimum ergonomics (44x44px rule) on smartphones and tablets */
+@media (max-width: 1023px) {
+  .touch-target-min,
+  .responsive-view select,
+  .responsive-view input:not([type="checkbox"]):not([type="radio"]):not(.login-decorated-input) {
     min-height: 44px;
-    min-width: 44px;
   }
+  .responsive-view input[type="checkbox"],
+  .responsive-view input[type="radio"] {
+    min-width: 20px;
+    min-height: 20px;
+  }
+}
+
+@media (max-width: 768px) {
 
   /* Form control keyboard adaptations */
   input[type="number"],
@@ -1532,11 +1548,9 @@ button:not(:disabled),
 @keyframes viewFadeIn {
   from {
     opacity: 0;
-    transform: translateY(6px) translateZ(0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) translateZ(0);
   }
 }
 
@@ -1572,9 +1586,8 @@ button:not(:disabled),
 .animate-fade-in,
 .animate-fadeIn,
 .animate-in {
-  animation: viewFadeIn 0.14s var(--ios-spring) forwards !important;
-  will-change: transform, opacity;
-  transform: translateZ(0);
+  animation: viewFadeIn 0.16s var(--ios-spring) forwards !important;
+  will-change: opacity;
   backface-visibility: hidden;
 }
 

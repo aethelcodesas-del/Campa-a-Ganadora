@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import 'leaflet/dist/leaflet.css';
 import { useCampaignData } from '../../contexts/CampaignContext';
 import { useCampaignGeo } from '../../hooks/useCampaignGeo';
@@ -128,7 +129,7 @@ const CustomZoomControls: React.FC = () => {
       <button
         type="button"
         onClick={() => map.zoomIn()}
-        className="w-8 h-8 rounded-lg bg-[#020712]/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-400 text-slate-200 hover:text-cyan-300 font-bold text-lg flex items-center justify-center transition-all duration-150 active:scale-95 cursor-pointer backdrop-blur-md shadow-md"
+        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-[#020712]/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-400 text-slate-200 hover:text-cyan-300 font-bold text-lg flex items-center justify-center transition-all duration-150 active:scale-95 cursor-pointer backdrop-blur-md shadow-md"
         title="Acercar mapa"
         aria-label="Acercar mapa"
       >
@@ -137,7 +138,7 @@ const CustomZoomControls: React.FC = () => {
       <button
         type="button"
         onClick={() => map.zoomOut()}
-        className="w-8 h-8 rounded-lg bg-[#020712]/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-400 text-slate-200 hover:text-cyan-300 font-bold text-lg flex items-center justify-center transition-all duration-150 active:scale-95 cursor-pointer backdrop-blur-md shadow-md"
+        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-[#020712]/90 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-400 text-slate-200 hover:text-cyan-300 font-bold text-lg flex items-center justify-center transition-all duration-150 active:scale-95 cursor-pointer backdrop-blur-md shadow-md"
         title="Alejar mapa"
         aria-label="Alejar mapa"
       >
@@ -1239,7 +1240,7 @@ export const GestionTerritorial: React.FC<GestionTerritorialProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddSectorModal(true)}
-                  className="px-3.5 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                  className="min-h-[44px] px-3.5 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shrink-0"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Nuevo Sector</span>
@@ -1364,15 +1365,16 @@ export const GestionTerritorial: React.FC<GestionTerritorialProps> = ({
       )}
 
       {/* ── MODAL: + REGISTRO EN CAMPO (OFFLINE READY) ───────────────────── */}
+      {typeof document !== 'undefined' && createPortal(
       <AnimatePresence>
         {isFieldModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="fixed inset-0 z-[1200] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ scale: 0.94, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.94, opacity: 0, y: 15 }}
               transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-              className="bg-[#030d1d] border border-cyan-500/40 rounded-3xl p-5 sm:p-6 max-w-lg w-full space-y-4 text-xs shadow-2xl text-white my-auto"
+              className="bg-[#030d1d] border border-cyan-500/40 rounded-3xl p-5 sm:p-6 max-w-lg w-full space-y-4 text-xs shadow-2xl text-white my-auto max-h-[88dvh] overflow-y-auto"
             >
               {/* Header del Modal */}
               <div className="flex justify-between items-center border-b border-slate-800 pb-3">
@@ -1597,18 +1599,21 @@ export const GestionTerritorial: React.FC<GestionTerritorialProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+      )}
 
       {/* ── MODAL: EDITAR SECTOR TERRITORIAL ─────────────────────────────── */}
+      {typeof document !== 'undefined' && createPortal(
       <AnimatePresence>
         {editingSector && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ scale: 0.92, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.92, opacity: 0, y: 15 }}
               transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-              className="bg-[#05162a] border border-teal-500/40 rounded-3xl p-6 max-w-md w-full space-y-5 text-xs shadow-2xl text-white"
+              className="bg-[#05162a] border border-teal-500/40 rounded-3xl p-6 max-w-md w-full space-y-5 text-xs shadow-2xl text-white my-auto max-h-[88dvh] overflow-y-auto"
             >
               <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -1710,18 +1715,21 @@ export const GestionTerritorial: React.FC<GestionTerritorialProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+      )}
 
       {/* ── MODAL: CREAR SECTOR TERRITORIAL ──────────────────────────────── */}
+      {typeof document !== 'undefined' && createPortal(
       <AnimatePresence>
         {showAddSectorModal && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ scale: 0.92, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.92, opacity: 0, y: 15 }}
               transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-              className="bg-[#05162a] border border-teal-500/40 rounded-3xl p-6 max-w-md w-full space-y-5 text-xs shadow-2xl text-white"
+              className="bg-[#05162a] border border-teal-500/40 rounded-3xl p-6 max-w-md w-full space-y-5 text-xs shadow-2xl text-white my-auto max-h-[88dvh] overflow-y-auto"
             >
               <div className="flex justify-between items-center border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2.5">
@@ -1770,14 +1778,14 @@ export const GestionTerritorial: React.FC<GestionTerritorialProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddSectorModal(false)}
-                  className="flex-1 py-2.5 bg-slate-800 text-slate-300 rounded-xl font-bold cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2.5 bg-slate-800 text-slate-300 rounded-xl font-bold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={handleAddSectorSubmit}
-                  className="flex-1 py-2.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-black rounded-xl shadow-lg cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-black rounded-xl shadow-lg cursor-pointer"
                 >
                   Crear Sector
                 </button>
@@ -1785,7 +1793,9 @@ export const GestionTerritorial: React.FC<GestionTerritorialProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+      )}
 
     </div>
   );

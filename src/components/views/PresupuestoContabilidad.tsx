@@ -1045,12 +1045,11 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
           </div>
         </div>
 
-        {/* Sub-Tabs Navigation Bar (Professional Clean Design without crude scrollbar) */}
+        {/* Sub-Tabs Navigation Bar (Wrap cleanly across mobile, tablet, and desktop) */}
         <div className="pt-2.5 border-t border-slate-800/80 flex items-center gap-2 relative">
-          {/* Clean Scroll Container */}
           <div 
             ref={tabsContainerRef}
-            className="flex-1 flex items-center gap-2 overflow-x-auto text-xs font-semibold scroll-smooth py-1 px-1 no-scrollbar rounded-xl"
+            className="flex-1 flex flex-wrap items-center gap-2 text-xs font-semibold py-1 px-0.5 rounded-xl"
           >
             {[
               { id: 'oficial_cne', label: '1. Presupuesto Oficial CNE & Cuentas Claras', icon: <Building2 className="w-4 h-4" /> },
@@ -1060,25 +1059,19 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
               const isActive = activeSubTab === tab.id;
               return (
                 <button
+                  type="button"
                   key={tab.id}
                   ref={el => { subTabRefs.current[tab.id] = el; }}
                   id={`subtab-btn-${tab.id}`}
-                  onClick={(e) => {
-                    setActiveSubTab(tab.id as any);
-                    e.currentTarget.scrollIntoView({
-                      behavior: 'smooth',
-                      inline: 'center',
-                      block: 'nearest'
-                    });
-                  }}
-                  className={`px-4 py-2.5 rounded-xl transition-all duration-200 flex items-center gap-2.5 cursor-pointer shrink-0 select-none active:scale-[0.98] ${
+                  onClick={() => setActiveSubTab(tab.id as any)}
+                  className={`w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl transition-all duration-200 flex items-center justify-center sm:justify-start gap-2 cursor-pointer select-none active:scale-[0.98] ${
                     isActive
                       ? 'bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-600 text-white shadow-[0_0_18px_rgba(99,102,241,0.3)] font-black border border-indigo-400/80 ring-1 ring-white/20'
                       : 'bg-[#020712]/90 text-slate-300 hover:text-white hover:bg-slate-800/50 border border-slate-800 hover:border-slate-700'
                   }`}
                 >
-                  <span className={isActive ? 'text-white' : 'text-slate-400'}>{tab.icon}</span>
-                  <span className="whitespace-nowrap">{tab.label}</span>
+                  <span className={`shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`}>{tab.icon}</span>
+                  <span className="text-left leading-tight">{tab.label}</span>
                 </button>
               );
             })}
@@ -1206,7 +1199,7 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
                   className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs rounded-xl shadow-[0_0_15px_rgba(245,158,11,0.2)] border border-amber-400/30 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-[0_0_25px_rgba(245,158,11,0.35)] active:scale-[0.96] transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer will-change-transform"
                 >
                   <Plus className="w-4 h-4 shrink-0" />
-                  <span>+ Registrar Movimiento / Ítem</span>
+                  <span>Registrar Movimiento / Ítem</span>
                 </button>
               </div>
             </div>
@@ -1601,8 +1594,8 @@ export const PresupuestoContabilidad: React.FC<PresupuestoContabilidadProps> = (
       {/* MODAL: CREAR / EDITAR ÍTEM DE PRESUPUESTO */}
       {/* ---------------------------------------------------------------------- */}
       {showItemModal && (
-        <div className="presupuesto-item-modal-backdrop fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 md:p-6 z-50 animate-fadeIn">
-          <div className="presupuesto-item-modal-box bg-gradient-to-b from-[#061329] to-[#020712] rounded-2xl sm:rounded-3xl w-full max-w-md sm:max-w-lg md:max-w-xl max-h-[92dvh] flex flex-col p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5 shadow-2xl border border-slate-700/70 ring-1 ring-emerald-500/20 overflow-hidden">
+        <div className="presupuesto-item-modal-backdrop fixed inset-0 bg-black/80 backdrop-blur-xl backdrop-saturate-[180%] flex items-center justify-center p-3 sm:p-4 md:p-6 z-50 overflow-y-auto animate-fadeIn">
+          <div className="presupuesto-item-modal-box bg-gradient-to-b from-[#061329]/95 to-[#020712]/95 rounded-2xl sm:rounded-3xl w-full max-w-md sm:max-w-lg md:max-w-xl max-h-[88dvh] my-auto flex flex-col p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5 shadow-2xl border border-white/15 ring-1 ring-emerald-500/20 overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-3 sm:pb-4 shrink-0">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">

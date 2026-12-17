@@ -873,50 +873,50 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
           <button
             type="button"
             onClick={() => setShowE16Modal(true)}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-500 active:scale-[0.97] text-white font-black text-xs rounded-xl shadow-[0_0_18px_rgba(59,130,246,0.3)] hover:shadow-[0_0_24px_rgba(59,130,246,0.45)] hover:-translate-y-0.5 flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer whitespace-nowrap will-change-transform"
+            className="min-h-[44px] w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-500 active:scale-[0.97] text-white font-black text-xs rounded-xl shadow-[0_0_18px_rgba(59,130,246,0.3)] hover:shadow-[0_0_24px_rgba(59,130,246,0.45)] hover:-translate-y-0.5 flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer whitespace-nowrap will-change-transform"
           >
-            <FileCheck className="w-4 h-4 transition-transform group-hover:scale-110" />
+            <FileCheck className="w-4 h-4 transition-transform group-hover:scale-110 shrink-0" />
             <span>Generar Formulario E-16 Oficial</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowImportModal(true)}
-            className={`px-3.5 py-2 active:scale-[0.97] hover:-translate-y-0.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap will-change-transform ${
+            className={`min-h-[44px] flex-auto sm:flex-initial shrink-0 px-3.5 py-2 active:scale-[0.97] hover:-translate-y-0.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap will-change-transform ${
               isWhiteMode 
                 ? 'bg-slate-50 hover:bg-slate-100 text-blue-700 border-slate-200 shadow-sm' 
                 : 'bg-[#041733] hover:bg-[#07244f] hover:border-cyan-400/50 text-cyan-300 border-cyan-500/30'
             }`}
           >
-            <FileSpreadsheet className={`w-4 h-4 ${isWhiteMode ? 'text-blue-600' : 'text-cyan-400'}`} />
+            <FileSpreadsheet className={`w-4 h-4 shrink-0 ${isWhiteMode ? 'text-blue-600' : 'text-cyan-400'}`} />
             <span>Importar Masivo</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportCsv}
-            className={`px-3.5 py-2 active:scale-[0.97] hover:-translate-y-0.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap will-change-transform ${
+            className={`min-h-[44px] flex-auto sm:flex-initial shrink-0 px-3.5 py-2 active:scale-[0.97] hover:-translate-y-0.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap will-change-transform ${
               isWhiteMode 
                 ? 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 shadow-sm' 
                 : 'bg-[#041733] hover:bg-[#07244f] hover:border-cyan-400/50 text-slate-200 border-cyan-500/30'
             }`}
             title="Descargar base de testigos en archivo CSV"
           >
-            <Download className={`w-4 h-4 ${isWhiteMode ? 'text-emerald-600' : 'text-emerald-400'}`} />
+            <Download className={`w-4 h-4 shrink-0 ${isWhiteMode ? 'text-emerald-600' : 'text-emerald-400'}`} />
             <span>CSV</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowAddPuestoModal(true)}
-            className={`px-3.5 py-2 active:scale-[0.97] hover:-translate-y-0.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap will-change-transform ${
+            className={`min-h-[44px] w-full sm:w-auto shrink-0 px-3.5 py-2 active:scale-[0.97] hover:-translate-y-0.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer whitespace-nowrap will-change-transform ${
               isWhiteMode 
                 ? 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 shadow-sm' 
                 : 'bg-[#041733] hover:bg-[#07244f] hover:border-cyan-400/50 text-cyan-300 border-cyan-500/30'
             }`}
           >
-            <PlusCircle className={`w-4 h-4 ${isWhiteMode ? 'text-blue-600' : 'text-cyan-400'}`} />
-            <span>+ Añadir puesto</span>
+            <PlusCircle className={`w-4 h-4 shrink-0 ${isWhiteMode ? 'text-blue-600' : 'text-cyan-400'}`} />
+            <span>Añadir puesto</span>
           </button>
         </div>
 
@@ -1136,7 +1136,7 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
           >
             <div className="flex flex-wrap items-center gap-2 flex-1">
               {/* Search */}
-              <div className="relative w-full sm:w-auto flex-1 min-w-[200px]">
+              <div className="relative basis-full lg:basis-0 lg:flex-1 lg:min-w-[220px]">
                 <Search className={`w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 ${
                   isWhiteMode ? 'text-slate-400' : 'text-cyan-400'
                 }`} />
@@ -1145,7 +1145,7 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
                   value={witnessSearchQuery}
                   onChange={(e) => setWitnessSearchQuery(e.target.value)}
                   placeholder="Buscar por nombre, CC o mesa..."
-                  className={`w-full rounded-xl pl-8 pr-3 py-2 text-xs transition-all duration-150 focus:outline-none ${
+                  className={`w-full min-h-[44px] rounded-xl pl-8 pr-3 py-2 text-xs transition-all duration-150 focus:outline-none ${
                     isWhiteMode 
                       ? 'bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 shadow-sm' 
                       : 'bg-[#020712] border border-slate-700 text-white placeholder-slate-500 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25'
@@ -1154,11 +1154,11 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               </div>
 
               {/* Party Filter */}
-              <div className="w-full sm:w-auto flex-1 sm:flex-initial min-w-[140px]">
+              <div className="w-full sm:w-[calc(50%-0.25rem)] lg:w-auto lg:flex-initial lg:min-w-[140px]">
                 <select
                   value={witnessPartidoFilter}
                   onChange={(e) => setWitnessPartidoFilter(e.target.value)}
-                  className={`w-full rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-150 focus:outline-none ${
+                  className={`w-full min-h-[44px] rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-150 focus:outline-none ${
                     isWhiteMode 
                       ? 'bg-white border border-slate-300 text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 shadow-sm' 
                       : 'bg-[#020712] border border-slate-700 text-slate-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25'
@@ -1172,11 +1172,11 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               </div>
 
               {/* Polling Station Filter (Candidate's territory) */}
-              <div className="w-full sm:w-auto flex-1 sm:flex-initial min-w-[160px]">
+              <div className="w-full sm:w-[calc(50%-0.25rem)] lg:w-auto lg:flex-initial lg:min-w-[160px]">
                 <select
                   value={witnessPuestoFilter}
                   onChange={(e) => setWitnessPuestoFilter(e.target.value)}
-                  className={`w-full rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-150 focus:outline-none ${
+                  className={`w-full min-h-[44px] rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-150 focus:outline-none ${
                     isWhiteMode 
                       ? 'bg-white border border-slate-300 text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 shadow-sm' 
                       : 'bg-[#020712] border border-slate-700 text-slate-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25'
@@ -1190,11 +1190,11 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               </div>
 
               {/* Acreditación Filter */}
-              <div className="w-full sm:w-auto flex-1 sm:flex-initial min-w-[150px]">
+              <div className="w-full sm:w-[calc(50%-0.25rem)] lg:w-auto lg:flex-initial lg:min-w-[150px]">
                 <select
                   value={witnessAcreditacionFilter}
                   onChange={(e) => setWitnessAcreditacionFilter(e.target.value)}
-                  className={`w-full rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-150 focus:outline-none ${
+                  className={`w-full min-h-[44px] rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-150 focus:outline-none ${
                     isWhiteMode 
                       ? 'bg-white border border-slate-300 text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 shadow-sm' 
                       : 'bg-[#020712] border border-slate-700 text-slate-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25'
@@ -1208,11 +1208,11 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               </div>
 
               {/* GPS Status Filter */}
-              <div className="w-full sm:w-auto flex-1 sm:flex-initial min-w-[140px]">
+              <div className="w-full sm:w-[calc(50%-0.25rem)] lg:w-auto lg:flex-initial lg:min-w-[140px]">
                 <select
                   value={witnessGpsFilter}
                   onChange={(e) => setWitnessGpsFilter(e.target.value as any)}
-                  className={`w-full rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-150 focus:outline-none ${
+                  className={`w-full min-h-[44px] rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-150 focus:outline-none ${
                     isWhiteMode 
                       ? 'bg-white border border-slate-300 text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 shadow-sm' 
                       : 'bg-[#020712] border border-slate-700 text-slate-200 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25'
@@ -1237,8 +1237,8 @@ export const GestionTestigos: React.FC<GestionTestigosProps> = ({
               }}
               className="w-full lg:w-auto min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-500 active:scale-[0.97] text-white font-black text-xs rounded-xl shadow-[0_0_18px_rgba(37,99,235,0.3)] hover:shadow-[0_0_24px_rgba(37,99,235,0.45)] hover:-translate-y-0.5 transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer shrink-0 will-change-transform"
             >
-              <Plus className="w-4 h-4" />
-              <span>{showWitnessForm ? 'Cerrar Formulario' : '+ Inscribir Nuevo Testigo'}</span>
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>{showWitnessForm ? 'Cerrar Formulario' : 'Inscribir Nuevo Testigo'}</span>
             </button>
           </div>
 

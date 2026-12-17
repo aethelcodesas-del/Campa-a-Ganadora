@@ -788,98 +788,86 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
         </div>
       </div>
 
-      {/* Navigation Sub-Tabs - Professional Cyber Pill Bar */}
+      {/* Navigation Sub-Tabs - Wrap cleanly across mobile, tablet & desktop */}
       <div 
-        className="animate-encuestas-stagger encuestas-subtabs-nav bg-[#030e21]/90 p-1.5 rounded-2xl border border-slate-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar scrollbar-none scrollbar-hide shadow-lg scroll-smooth whitespace-nowrap"
+        className="animate-encuestas-stagger encuestas-subtabs-nav bg-[#030e21]/90 p-1.5 rounded-2xl border border-slate-800/80 flex flex-wrap items-center gap-1.5 shadow-lg"
         style={{ animationDelay: '0.070s' }}
       >
         <button
-          onClick={(e) => {
-            setActiveSubTab('estudios');
-            e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-          }}
-          className={`shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+          type="button"
+          onClick={() => setActiveSubTab('estudios')}
+          className={`w-full sm:w-auto min-h-[44px] shrink-0 flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
             activeSubTab === 'estudios'
               ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/30 font-extrabold'
               : 'text-slate-300 hover:text-cyan-300 hover:bg-slate-800/50 border border-transparent hover:border-cyan-500/20'
           }`}
         >
-          <BarChart3 className={`w-4 h-4 ${activeSubTab === 'estudios' ? 'text-white' : 'text-cyan-400'}`} />
+          <BarChart3 className={`w-4 h-4 shrink-0 ${activeSubTab === 'estudios' ? 'text-white' : 'text-cyan-400'}`} />
           <span>Panel de Estudios y Sondeos ({studies.length})</span>
         </button>
 
         <button
-          onClick={(e) => {
-            setActiveSubTab('encuestadores');
-            e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-          }}
-          className={`shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+          type="button"
+          onClick={() => setActiveSubTab('encuestadores')}
+          className={`w-full sm:w-auto min-h-[44px] shrink-0 flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
             activeSubTab === 'encuestadores'
               ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/30 font-extrabold'
               : 'text-slate-300 hover:text-cyan-300 hover:bg-slate-800/50 border border-transparent hover:border-cyan-500/20'
           }`}
         >
-          <Users className={`w-4 h-4 ${activeSubTab === 'encuestadores' ? 'text-white' : 'text-emerald-400'}`} />
+          <Users className={`w-4 h-4 shrink-0 ${activeSubTab === 'encuestadores' ? 'text-white' : 'text-emerald-400'}`} />
           <span>Gestión de Encuestadores ({pollsters.length})</span>
         </button>
 
         <button
-          onClick={(e) => {
-            setActiveSubTab('georreferenciacion');
-            e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-          }}
-          className={`shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+          type="button"
+          onClick={() => setActiveSubTab('georreferenciacion')}
+          className={`w-full sm:w-auto min-h-[44px] shrink-0 flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
             activeSubTab === 'georreferenciacion'
               ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/30 font-extrabold'
               : 'text-slate-300 hover:text-cyan-300 hover:bg-slate-800/50 border border-transparent hover:border-cyan-500/20'
           }`}
         >
-          <MapPin className={`w-4 h-4 ${activeSubTab === 'georreferenciacion' ? 'text-white' : 'text-amber-400'}`} />
+          <MapPin className={`w-4 h-4 shrink-0 ${activeSubTab === 'georreferenciacion' ? 'text-white' : 'text-amber-400'}`} />
           <span>Monitoreo GPS y Geocercas en Vivo</span>
         </button>
 
         <button
-          onClick={(e) => {
-            setActiveSubTab('crear');
-            e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-          }}
-          className={`shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+          type="button"
+          onClick={() => setActiveSubTab('crear')}
+          className={`w-full sm:w-auto min-h-[44px] shrink-0 flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
             activeSubTab === 'crear'
               ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/30 font-extrabold'
               : 'text-slate-300 hover:text-cyan-300 hover:bg-slate-800/50 border border-transparent hover:border-cyan-500/20'
           }`}
         >
-          <Plus className={`w-4 h-4 drop-shadow-[0_0_6px_rgba(168,85,247,0.5)] ${activeSubTab === 'crear' ? 'text-white' : 'text-cyan-300'}`} />
+          <Plus className={`w-4 h-4 shrink-0 drop-shadow-[0_0_6px_rgba(168,85,247,0.5)] ${activeSubTab === 'crear' ? 'text-white' : 'text-cyan-300'}`} />
           <span>Diseñador con IA</span>
         </button>
 
         <button
-          onClick={(e) => {
-            setActiveSubTab('calculadora');
-            e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-          }}
-          className={`shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+          type="button"
+          onClick={() => setActiveSubTab('calculadora')}
+          className={`w-full sm:w-auto min-h-[44px] shrink-0 flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
             activeSubTab === 'calculadora'
               ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/30 font-extrabold'
               : 'text-slate-300 hover:text-cyan-300 hover:bg-slate-800/50 border border-transparent hover:border-cyan-500/20'
           }`}
         >
-          <Calculator className={`w-4 h-4 ${activeSubTab === 'calculadora' ? 'text-white' : 'text-cyan-400'}`} />
+          <Calculator className={`w-4 h-4 shrink-0 ${activeSubTab === 'calculadora' ? 'text-white' : 'text-cyan-400'}`} />
           <span>Calculadora Muestral</span>
         </button>
 
         <button
-          onClick={(e) => {
-            setActiveSubTab('resultados');
-            e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-          }}
-          className={`shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+          type="button"
+          onClick={() => setActiveSubTab('resultados')}
+          className={`w-full sm:w-auto min-h-[44px] shrink-0 flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
             activeSubTab === 'resultados'
               ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/30 font-extrabold'
               : 'text-slate-300 hover:text-cyan-300 hover:bg-slate-800/50 border border-transparent hover:border-cyan-500/20'
           }`}
         >
-          <PieChart className={`w-4 h-4 ${activeSubTab === 'resultados' ? 'text-white' : 'text-purple-400'}`} />
+          <PieChart className={`w-4 h-4 shrink-0 ${activeSubTab === 'resultados' ? 'text-white' : 'text-purple-400'}`} />
           <span>Inteligencia & IA</span>
         </button>
       </div>
@@ -890,37 +878,38 @@ export const GestionEncuestasSondeos: React.FC<GestionEncuestasSondeosProps> = (
           
           {/* Filter & Search Bar */}
           <div 
-            className="animate-encuestas-stagger bg-[#05162a] border border-cyan-500/20 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4"
+            className="animate-encuestas-stagger bg-[#05162a] border border-cyan-500/20 rounded-2xl p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3"
             style={{ animationDelay: '0.105s' }}
           >
-            <div className="relative w-full md:w-96">
-              <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" />
+            <div className="relative w-full lg:w-80 xl:w-96">
+              <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Buscar por título, código o municipio..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-[#081d38] border border-cyan-500/30 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25 transition-all duration-150"
+                className="w-full min-h-[44px] bg-[#081d38] border border-cyan-500/30 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/25 transition-all duration-150"
               />
             </div>
 
-            <div className="flex items-center gap-3 w-full md:w-auto justify-end">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto justify-end">
               <button
+                type="button"
                 onClick={handleRunAiAudit}
                 disabled={aiAuditRunning}
-                className="px-3.5 py-2 bg-gradient-to-r from-purple-600/30 to-indigo-600/30 border border-purple-400/40 hover:border-purple-400 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.97] rounded-xl text-xs font-bold text-purple-200 flex items-center gap-2 cursor-pointer shadow-[0_0_12px_rgba(168,85,247,0.2)] hover:shadow-[0_0_18px_rgba(168,85,247,0.35)] transition-all duration-200 will-change-transform"
+                className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 bg-gradient-to-r from-purple-600/30 to-indigo-600/30 border border-purple-400/40 hover:border-purple-400 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.97] rounded-xl text-xs font-bold text-purple-200 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-[0_0_12px_rgba(168,85,247,0.2)] hover:shadow-[0_0_18px_rgba(168,85,247,0.35)] transition-all duration-200 will-change-transform"
               >
-                <Bot className="w-4 h-4 text-purple-300 animate-pulse motion-reduce:animate-none" />
+                <Bot className="w-4 h-4 text-purple-300 animate-pulse motion-reduce:animate-none shrink-0" />
                 <span>{aiAuditRunning ? 'Analizando con IA...' : 'Auditoría de Calidad IA'}</span>
               </button>
 
-              <div className="flex items-center gap-2 bg-[#081d38] border border-cyan-500/30 focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-cyan-500/25 rounded-xl px-3 py-1.5 text-xs text-cyan-200 transition-all duration-150">
-                <Filter className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Estado:</span>
+              <div className="w-full sm:w-auto min-h-[44px] flex items-center gap-2 bg-[#081d38] border border-cyan-500/30 focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-cyan-500/25 rounded-xl px-3 py-2 text-xs text-cyan-200 transition-all duration-150 whitespace-nowrap">
+                <Filter className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span className="whitespace-nowrap shrink-0">Estado:</span>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="bg-transparent font-bold text-white focus:outline-none cursor-pointer"
+                  className="bg-transparent font-bold text-white focus:outline-none cursor-pointer flex-1 sm:flex-initial"
                 >
                   <option value="todos" className="bg-slate-900 text-white">Todos los estados</option>
                   <option value="en_campo" className="bg-slate-900 text-white">En Campo</option>

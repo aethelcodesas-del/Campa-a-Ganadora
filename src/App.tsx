@@ -861,7 +861,7 @@ export default function App() {
         </Suspense>
 
         {/* Main Content Area with Smooth Motion Transitions */}
-        <main ref={mainContainerRef} className="app-main min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#040e21] via-[#020817] to-[#01040a] relative custom-scrollbar pb-28 sm:pb-32 md:pb-6">
+        <main ref={mainContainerRef} className="app-main min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#040e21] via-[#020817] to-[#01040a] relative custom-scrollbar pb-28 sm:pb-32 lg:pb-6 scroll-pt-16 lg:scroll-pt-0">
           {/* Top Mobile Bar for fast drawer access on phones & tablets (Apple Liquid Glass) */}
           <div 
             className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-[#051329]/75 border-b border-white/10 backdrop-blur-2xl backdrop-saturate-[180%] shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_-0.5px_0_rgba(255,255,255,0.08)]"

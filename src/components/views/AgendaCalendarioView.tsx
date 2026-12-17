@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { authenticatedFetch } from '../../lib/authenticatedFetch';
 import { useCampaignGeo } from '../../hooks/useCampaignGeo';
@@ -223,7 +224,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
       if (targetCampId) {
         const { data } = await supabase
           .from('campaigns')
-          .select('id,client_id,fecha_eleccion,fecha_elecciones,descripcion')
+          .select('id,client_id,fecha_eleccion,descripcion')
           .eq('id', targetCampId)
           .maybeSingle();
         if (data) campaign = data;
@@ -257,7 +258,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
         if (!campaign && profile?.campaign_id) {
           const { data } = await supabase
             .from('campaigns')
-            .select('id,client_id,fecha_eleccion,fecha_elecciones,descripcion')
+            .select('id,client_id,fecha_eleccion,descripcion')
             .eq('id', profile.campaign_id)
             .maybeSingle();
           if (data) campaign = data;
@@ -265,7 +266,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
         if (!campaign && profile?.client_id) {
           const { data } = await supabase
             .from('campaigns')
-            .select('id,client_id,fecha_eleccion,fecha_elecciones,descripcion')
+            .select('id,client_id,fecha_eleccion,descripcion')
             .eq('client_id', profile.client_id)
             .order('updated_at', { ascending: false })
             .limit(1)
@@ -275,7 +276,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
         if (!campaign) {
           const { data } = await supabase
             .from('campaigns')
-            .select('id,client_id,fecha_eleccion,fecha_elecciones,descripcion')
+            .select('id,client_id,fecha_eleccion,descripcion')
             .order('updated_at', { ascending: false })
             .limit(1)
             .maybeSingle();
@@ -294,38 +295,12 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
       setClientId(activeClientId);
       localStorage.setItem('active_campaign_id', activeCampId);
 
-      // Sincronizar Fecha Oficial de Elecciones (Día E) desde todas las fuentes reales
-      let officialElectionDate = String(campaign.fecha_eleccion || campaign.fecha_elecciones || '').trim();
+      // Sincronizar Fecha Oficial de Elecciones (Día E) desde fuentes reales del esquema
+      let officialElectionDate = String(campaign.fecha_eleccion || '').trim();
       if (!officialElectionDate && campaign.descripcion) {
         try {
           const desc = JSON.parse(campaign.descripcion);
           officialElectionDate = String(desc.fecha_eleccion || desc.fecha_elecciones || '').trim();
-        } catch {}
-      }
-
-      if (!officialElectionDate && activeCampId) {
-        try {
-          const { data: configData } = await supabase
-            .from('campana_config')
-            .select('fecha_elecciones,fecha_eleccion')
-            .eq('campana_id', activeCampId)
-            .maybeSingle();
-          if (configData) {
-            officialElectionDate = String(configData.fecha_elecciones || configData.fecha_eleccion || '').trim();
-          }
-        } catch {}
-      }
-
-      if (!officialElectionDate && activeCampId) {
-        try {
-          const { data: datosData } = await supabase
-            .from('campana_datos')
-            .select('fecha_elecciones,fecha_eleccion')
-            .eq('campana_id', activeCampId)
-            .maybeSingle();
-          if (datosData) {
-            officialElectionDate = String(datosData.fecha_elecciones || datosData.fecha_eleccion || '').trim();
-          }
         } catch {}
       }
 
@@ -786,16 +761,16 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
             <button
               type="button"
               onClick={handleOpenCreateModal}
-              className="px-4 py-2 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5 cursor-pointer agenda-btn-new-event"
+              className="min-h-[44px] px-4 py-2 text-slate-950 font-black text-xs rounded-xl flex items-center gap-1.5 cursor-pointer agenda-btn-new-event"
             >
-              <Plus className="w-4 h-4" />
-              <span>+ Nuevo Hito / Evento</span>
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Nuevo Hito / Evento</span>
             </button>
 
             <button
               type="button"
               onClick={exportCalendar}
-              className="px-3.5 py-2 bg-[#030e1c] text-slate-200 border border-cyan-500/30 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer agenda-btn-export"
+              className="min-h-[44px] px-3.5 py-2 bg-[#030e1c] text-slate-200 border border-cyan-500/30 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer agenda-btn-export"
             >
               <Share2 className="w-4 h-4 text-cyan-400" />
               <span>Exportar (.ics)</span>
@@ -930,10 +905,10 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenCreateModal}
-                  className="px-5 py-2.5 text-slate-950 font-black text-xs rounded-xl shadow-lg inline-flex items-center gap-2 cursor-pointer transition-all agenda-btn-create-first"
+                  className="min-h-[44px] px-5 py-2.5 text-slate-950 font-black text-xs rounded-xl shadow-lg inline-flex items-center gap-2 cursor-pointer transition-all agenda-btn-create-first"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>+ Crear Primer Hito Electoral</span>
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span>Crear Primer Hito Electoral</span>
                 </button>
               )}
             </div>
@@ -1116,7 +1091,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                     e.preventDefault();
                     setCurrentMonthDate(new Date());
                   }}
-                  className="px-3 py-1 rounded-lg text-xs font-bold border bg-[#030e1c] text-cyan-300 border-cyan-500/30 hover:bg-cyan-950 cursor-pointer transition-all"
+                  className="min-h-[44px] px-3 py-2 rounded-lg text-xs font-bold border bg-[#030e1c] text-cyan-300 border-cyan-500/30 hover:bg-cyan-950 cursor-pointer transition-all"
                 >
                   Mes Actual
                 </button>
@@ -1320,14 +1295,15 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
       )}
 
       {/* MODAL: PROGRAMAR O EDITAR EVENTO DE CAMPAÑA */}
+      {typeof document !== 'undefined' && createPortal(
       <AnimatePresence>
         {showAddModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 agenda-modal-overlay">
+          <div className="fixed inset-0 z-[1200] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto agenda-modal-overlay">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-[#05162a] border border-cyan-500/40 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-5 agenda-modal-dialog max-h-[90vh] overflow-y-auto"
+              className="bg-[#05162a] border border-cyan-500/40 rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-5 agenda-modal-dialog max-h-[88dvh] my-auto overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-cyan-500/20 pb-3 agenda-modal-header">
                 <h3 className="font-extrabold text-white text-base flex items-center gap-2 agenda-modal-title">
@@ -1347,7 +1323,8 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                     setShowAddModal(false);
                     setEditingEventId(null);
                   }}
-                  className="text-slate-400 hover:text-white cursor-pointer agenda-modal-close"
+                  aria-label="Cerrar modal"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer agenda-modal-close"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1364,11 +1341,11 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                     placeholder="Ej: Encuentro con líderes barriales o Entrega de listas de testigos..."
                     value={newEvent.title}
                     onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
-                    className="w-full bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2.5 text-white outline-none focus:border-cyan-400 agenda-modal-input"
+                    className="w-full min-h-[44px] bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2.5 text-white outline-none focus:border-cyan-400 agenda-modal-input"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-slate-300 font-bold mb-1 agenda-modal-label">
                       Fecha (AAAA-MM-DD) *:
@@ -1378,7 +1355,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                       required
                       value={newEvent.date}
                       onChange={(e) => setNewEvent({ ...newEvent, date: e.target.value })}
-                      className="w-full bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
+                      className="w-full min-h-[44px] bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
                     />
                   </div>
 
@@ -1388,12 +1365,12 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                       type="time"
                       value={newEvent.time}
                       onChange={(e) => setNewEvent({ ...newEvent, time: e.target.value })}
-                      className="w-full bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
+                      className="w-full min-h-[44px] bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-slate-300 font-bold mb-1 agenda-modal-label">Categoría:</label>
                     <select
@@ -1405,7 +1382,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                           isOfficialDeadline: e.target.value === 'CNE_Registraduria'
                         })
                       }
-                      className="w-full bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-select"
+                      className="w-full min-h-[44px] bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-select"
                     >
                       <option value="Territorial_Campana">Campaña & Territorio</option>
                       <option value="CNE_Registraduria">Oficial Registraduría / CNE</option>
@@ -1422,7 +1399,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                       onChange={(e) =>
                         setNewEvent({ ...newEvent, priority: e.target.value as ElectoralEvent['priority'] })
                       }
-                      className="w-full bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-select"
+                      className="w-full min-h-[44px] bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-select"
                     >
                       <option value="Critica">Prioridad Crítica</option>
                       <option value="Alta">Prioridad Alta</option>
@@ -1431,7 +1408,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-slate-300 font-bold mb-1 agenda-modal-label">Ubicación / Lugar:</label>
                     <input
@@ -1439,7 +1416,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                       placeholder="Ej: Sede Central / Plaza Principal..."
                       value={newEvent.location}
                       onChange={(e) => setNewEvent({ ...newEvent, location: e.target.value })}
-                      className="w-full bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
+                      className="w-full min-h-[44px] bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
                     />
                   </div>
 
@@ -1453,7 +1430,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                       placeholder={`Ej: ${territorialZones[0] || 'Casco Urbano'}`}
                       value={newEvent.comunaSector}
                       onChange={(e) => setNewEvent({ ...newEvent, comunaSector: e.target.value })}
-                      className="w-full bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
+                      className="w-full min-h-[44px] bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
                     />
                     <datalist id="agenda-zones-datalist">
                       {territorialZones.map(z => (
@@ -1463,7 +1440,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-slate-300 font-bold mb-1 agenda-modal-label">
                       Responsable / Organizador:
@@ -1473,7 +1450,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                       placeholder="Ej: Coordinación Territorial"
                       value={newEvent.organizer}
                       onChange={(e) => setNewEvent({ ...newEvent, organizer: e.target.value })}
-                      className="w-full bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
+                      className="w-full min-h-[44px] bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 agenda-modal-input"
                     />
                   </div>
 
@@ -1487,7 +1464,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                       value={newEvent.attendeesCount || ''}
                       onChange={(e) => setNewEvent({ ...newEvent, attendeesCount: Number(e.target.value || 0) })}
                       placeholder="0"
-                      className="w-full bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 font-mono agenda-modal-input"
+                      className="w-full min-h-[44px] bg-[#030e1c] border border-cyan-500/30 rounded-xl px-3 py-2 text-white outline-none focus:border-cyan-400 font-mono agenda-modal-input"
                     />
                   </div>
                 </div>
@@ -1512,14 +1489,14 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                       setShowAddModal(false);
                       setEditingEventId(null);
                     }}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer agenda-modal-btn-cancel"
+                    className="min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer agenda-modal-btn-cancel"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="px-5 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 text-slate-950 text-xs font-black rounded-xl shadow-lg cursor-pointer agenda-modal-btn-submit"
+                    className="min-h-[44px] px-5 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 text-slate-950 text-xs font-black rounded-xl shadow-lg cursor-pointer agenda-modal-btn-submit"
                   >
                     {isSaving ? 'Guardando...' : editingEventId ? 'Guardar Cambios' : 'Guardar en Agenda'}
                   </button>
@@ -1528,17 +1505,20 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+      )}
 
       {/* MODAL: CONFIRMAR ELIMINACIÓN DE HITO */}
+      {typeof document !== 'undefined' && createPortal(
       <AnimatePresence>
         {eventToDelete && (
-          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1200] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-[#05162a] border border-rose-500/40 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 text-xs"
+              className="bg-[#05162a] border border-rose-500/40 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 text-xs max-h-[88dvh] my-auto overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-rose-500/20 pb-3">
                 <h4 className="font-extrabold text-white text-sm flex items-center gap-2">
@@ -1547,7 +1527,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEventToDelete(null)}
-                  className="text-slate-400 hover:text-white cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1560,14 +1540,14 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEventToDelete(null)}
-                  className="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={confirmDeleteEvent}
-                  className="flex-1 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-black cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl font-black cursor-pointer"
                 >
                   Sí, Eliminar
                 </button>
@@ -1575,17 +1555,20 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+      )}
 
       {/* MODAL: DETALLE DE EVENTO SELECCIONADO EN CALENDARIO */}
+      {typeof document !== 'undefined' && createPortal(
       <AnimatePresence>
         {selectedEventDetail && (
-          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[1200] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-[#05162a] border border-cyan-500/40 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4"
+              className="bg-[#05162a] border border-cyan-500/40 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[88dvh] my-auto overflow-y-auto"
             >
               <div className="flex items-start justify-between gap-3 border-b border-cyan-500/20 pb-3">
                 <div className="space-y-1">
@@ -1703,7 +1686,7 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedEventDetail(null)}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-black rounded-xl cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-black rounded-xl cursor-pointer"
                   >
                     Cerrar
                   </button>
@@ -1712,7 +1695,9 @@ export const AgendaCalendarioView: React.FC<AgendaCalendarioViewProps> = ({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+      )}
     </div>
   );
 };

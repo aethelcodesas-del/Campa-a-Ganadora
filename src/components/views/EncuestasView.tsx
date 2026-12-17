@@ -817,7 +817,7 @@ export const EncuestasView: React.FC<EncuestasViewProps> = ({ onSelectView, auth
                           key={cal}
                           type="button"
                           onClick={() => setCalificacionGobierno(cal)}
-                          className={`flex-1 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all duration-150 will-change-transform ${
+                          className={`flex-1 min-h-[44px] py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all duration-150 will-change-transform ${
                             isSelected 
                               ? activeStyle 
                               : 'border-slate-800 text-slate-400 bg-[#020a17] hover:bg-slate-800/80 hover:border-slate-500 hover:text-white'
@@ -890,7 +890,7 @@ export const EncuestasView: React.FC<EncuestasViewProps> = ({ onSelectView, auth
                 <button
                   type="submit"
                   disabled={loading || saving}
-                  className="px-6 py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black cursor-pointer shadow-lg flex items-center justify-center gap-2 will-change-transform hover:brightness-110 hover:-translate-y-0.5 shadow-[0_0_20px_rgba(6,182,212,0.4)] active:scale-[0.96] transition-all duration-200"
+                  className="min-h-[44px] px-6 py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black cursor-pointer shadow-lg flex items-center justify-center gap-2 will-change-transform hover:brightness-110 hover:-translate-y-0.5 shadow-[0_0_20px_rgba(6,182,212,0.4)] active:scale-[0.96] transition-all duration-200"
                 >
                   <Check className="w-4 h-4" />
                   <span>{saving ? 'Guardando en Servidor…' : 'Guardar Encuesta'}</span>

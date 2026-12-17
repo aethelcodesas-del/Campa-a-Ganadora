@@ -219,31 +219,6 @@ export const ComunicacionRedesView: React.FC<ComunicacionRedesViewProps> = ({ ca
           if (!mounted) return;
           setPosts(hydratedPosts);
         } else {
-          try {
-            const { data: dbRows } = await supabase.from('campana_publicaciones_redes').select('*').eq('campaign_id', activeCampId).order('fecha_programada', { ascending: false });
-            if (Array.isArray(dbRows) && dbRows.length > 0) {
-              const mapped: PostContent[] = dbRows.map((r: any) => ({
-                id: String(r.id),
-                title: String(r.titulo || r.title || 'Publicación'),
-                platform: (r.red_social || r.platform || 'Instagram') as PostContent['platform'],
-                format: (r.formato || r.format || 'Reel / Video') as PostContent['format'],
-                scheduledDate: String(r.fecha_programada || r.scheduled_date || new Date().toISOString().split('T')[0]),
-                scheduledTime: String(r.hora_programada || r.scheduled_time || '12:00'),
-                status: (r.estado === 'Publicado' || r.estado === 'publicada' ? 'Publicado' : r.estado === 'En Revisión' ? 'En Revisión' : r.estado === 'Borrador' ? 'Borrador' : 'Programado') as PostContent['status'],
-                pilarEstrategico: String(r.pilar || r.pilar_estrategico || ''),
-                caption: String(r.copy || r.caption || ''),
-                hashtags: Array.isArray(r.hashtags) ? r.hashtags : [],
-                estimatedReach: String(r.alcance_estimado || r.estimated_reach || ''),
-                engagement: String(r.engagement || ''),
-                author: String(r.autor || r.author || candidateName || 'Equipo Estratégico'),
-                attachments: Array.isArray(r.attachments) ? r.attachments : []
-              }));
-              if (mounted) {
-                setPosts(mapped);
-                return;
-              }
-            }
-          } catch {}
           if (!mounted) return;
           setPosts([]);
         }
@@ -443,28 +418,6 @@ export const ComunicacionRedesView: React.FC<ComunicacionRedesViewProps> = ({ ca
       updated_at: new Date().toISOString(),
     }).eq('id', campaignId);
     if (error) throw error;
-
-    try {
-      const dbPayloads = nextPosts.map(p => ({
-        id: p.id,
-        campaign_id: campaignId,
-        titulo: p.title,
-        red_social: p.platform,
-        formato: p.format,
-        fecha_programada: p.scheduledDate,
-        hora_programada: p.scheduledTime,
-        estado: p.status,
-        pilar: p.pilarEstrategico,
-        copy: p.caption,
-        hashtags: p.hashtags,
-        alcance_estimado: p.estimatedReach,
-        engagement: p.engagement,
-        autor: p.author,
-        attachments: p.attachments,
-        updated_at: new Date().toISOString()
-      }));
-      await supabase.from('campana_publicaciones_redes').upsert(dbPayloads, { onConflict: 'id' });
-    } catch {}
   };
 
   const handleOpenCreateModal = () => {
@@ -544,9 +497,6 @@ export const ComunicacionRedesView: React.FC<ComunicacionRedesViewProps> = ({ ca
     const next = posts.filter(p => p.id !== id);
     try {
       await saveCommunicationPosts(next);
-      try {
-        await supabase.from('campana_publicaciones_redes').delete().eq('id', id);
-      } catch {}
       setPosts(next);
       setPostToDelete(null);
       setCommunicationMessage('Publicación eliminada del calendario.');
@@ -789,9 +739,9 @@ export const ComunicacionRedesView: React.FC<ComunicacionRedesViewProps> = ({ ca
         <div className="space-y-4 comms-tab-calendario">
           
           {/* SEARCH & FILTERS BAR */}
-          <div className="bg-[#05162a] border border-purple-500/20 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs comms-filter-bar animate-comms-stagger-4">
+          <div className="bg-[#05162a] border border-purple-500/20 p-4 rounded-2xl flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-3 text-xs comms-filter-bar animate-comms-stagger-4">
             
-            <div className="relative flex items-center w-full md:flex-1 md:min-w-[280px] bg-[#0b1329]/80 border border-purple-500/40 rounded-xl px-4 py-2.5 transition-all duration-200 focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-500/20 comms-search-box">
+            <div className="relative flex items-center w-full lg:flex-1 lg:min-w-[280px] bg-[#0b1329]/80 border border-purple-500/40 rounded-xl px-4 py-0.5 transition-all duration-200 focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-500/20 comms-search-box">
               {/* Icono de Lupa alineado y sin colisión */}
               <Search className="w-4 h-4 text-purple-400/80 mr-3 shrink-0 select-none" />
               
@@ -801,7 +751,7 @@ export const ComunicacionRedesView: React.FC<ComunicacionRedesViewProps> = ({ ca
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar publicación por título, pilar o palabra clave..."
-                className="search-clean-input w-full bg-transparent border-none p-0 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0"
+                className="search-clean-input w-full min-h-[44px] bg-transparent border-none p-0 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-0"
               />
 
               {/* Botón de limpiar si hay texto */}
@@ -809,7 +759,7 @@ export const ComunicacionRedesView: React.FC<ComunicacionRedesViewProps> = ({ ca
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="ml-2 text-slate-400 hover:text-slate-200 focus:outline-none cursor-pointer p-0.5 shrink-0"
+                  className="ml-2 text-slate-400 hover:text-slate-200 focus:outline-none cursor-pointer p-1 min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0"
                   title="Limpiar búsqueda"
                   aria-label="Limpiar búsqueda"
                 >
@@ -818,14 +768,14 @@ export const ComunicacionRedesView: React.FC<ComunicacionRedesViewProps> = ({ ca
               )}
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5 bg-[#0b1329]/80 px-3.5 py-2 rounded-xl border border-purple-500/40 transition-all duration-200 focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-500/20 comms-filter-box">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto flex-wrap">
+              <div className="flex items-center gap-1.5 w-full sm:w-auto sm:flex-1 lg:flex-initial bg-[#0b1329]/80 px-3.5 py-0.5 rounded-xl border border-purple-500/40 transition-all duration-200 focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-500/20 comms-filter-box">
                 <Filter className="w-3.5 h-3.5 text-purple-400 shrink-0 select-none" />
                 <span className="text-slate-400 font-bold shrink-0">Red:</span>
                 <select
                   value={selectedPlatformFilter}
                   onChange={(e) => setSelectedPlatformFilter(e.target.value)}
-                  className="bg-transparent border-none p-0 text-white font-bold outline-none cursor-pointer comms-filter-select text-xs focus:ring-0"
+                  className="w-full sm:w-auto flex-1 min-h-[44px] bg-transparent border-none p-0 text-white font-bold outline-none cursor-pointer comms-filter-select text-xs focus:ring-0"
                 >
                   <option value="Todas" className="bg-slate-900">Todas las redes</option>
                   <option value="Instagram" className="bg-slate-900">Instagram</option>
@@ -837,12 +787,12 @@ export const ComunicacionRedesView: React.FC<ComunicacionRedesViewProps> = ({ ca
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-[#0b1329]/80 px-3.5 py-2 rounded-xl border border-purple-500/40 transition-all duration-200 focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-500/20 comms-filter-box">
+              <div className="flex items-center gap-1.5 w-full sm:w-auto sm:flex-1 lg:flex-initial bg-[#0b1329]/80 px-3.5 py-0.5 rounded-xl border border-purple-500/40 transition-all duration-200 focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-500/20 comms-filter-box">
                 <span className="text-slate-400 font-bold shrink-0">Estado:</span>
                 <select
                   value={selectedStatusFilter}
                   onChange={(e) => setSelectedStatusFilter(e.target.value)}
-                  className="bg-transparent border-none p-0 text-white font-bold outline-none cursor-pointer comms-filter-select text-xs focus:ring-0"
+                  className="w-full sm:w-auto flex-1 min-h-[44px] bg-transparent border-none p-0 text-white font-bold outline-none cursor-pointer comms-filter-select text-xs focus:ring-0"
                 >
                   <option value="Todos" className="bg-slate-900">Todos los estados</option>
                   <option value="Programado" className="bg-slate-900">Programado</option>

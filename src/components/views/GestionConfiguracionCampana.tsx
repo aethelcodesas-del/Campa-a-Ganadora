@@ -866,24 +866,24 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
           </div>
 
           {/* Top Quick Actions */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => setShowChecklistModal(true)}
-              className="px-3 py-2 bg-[#051833] hover:bg-slate-800/60 hover:-translate-y-0.5 text-emerald-400 hover:text-emerald-300 text-xs font-bold rounded-xl border border-emerald-500/40 hover:border-cyan-500/40 active:scale-[0.97] flex items-center gap-1.5 transition-all duration-150 cursor-pointer shadow-sm"
+              className="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2 bg-[#051833] hover:bg-slate-800/60 hover:-translate-y-0.5 text-emerald-400 hover:text-emerald-300 text-xs font-bold rounded-xl border border-emerald-500/40 hover:border-cyan-500/40 active:scale-[0.97] flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer shadow-sm whitespace-nowrap"
               title="Auditoría de requisitos legales CNE"
             >
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>Auditoría CNE</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowPrintModal(true)}
-              className="px-3 py-2 bg-[#051833] hover:bg-slate-800/60 hover:-translate-y-0.5 text-cyan-300 hover:text-cyan-200 text-xs font-bold rounded-xl border border-cyan-500/40 hover:border-cyan-400/60 active:scale-[0.97] flex items-center gap-1.5 transition-all duration-150 cursor-pointer shadow-sm"
+              className="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2 bg-[#051833] hover:bg-slate-800/60 hover:-translate-y-0.5 text-cyan-300 hover:text-cyan-200 text-xs font-bold rounded-xl border border-cyan-500/40 hover:border-cyan-400/60 active:scale-[0.97] flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer shadow-sm whitespace-nowrap"
               title="Generar informe ejecutivo del expediente oficial en PDF"
             >
-              <Printer className="w-4 h-4 text-emerald-400" />
+              <Printer className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>Expediente PDF</span>
             </button>
 
@@ -891,9 +891,9 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
               type="button"
               onClick={() => void handleSaveFullDossier()}
               disabled={campaignLoading || campaignSaving || !activeCampaignId}
-              className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.96] text-slate-950 font-black text-xs rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.25)] hover:shadow-[0_0_22px_rgba(16,185,129,0.45)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shrink-0 will-change-transform"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-emerald-500 hover:bg-emerald-400 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.96] text-slate-950 font-black text-xs rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.25)] hover:shadow-[0_0_22px_rgba(16,185,129,0.45)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shrink-0 will-change-transform whitespace-nowrap"
             >
-              <Save className="w-4 h-4" />
+              <Save className="w-4 h-4 shrink-0" />
               <span>{campaignSaving ? 'Sincronizando...' : 'Guardar Expediente'}</span>
             </button>
           </div>
@@ -946,7 +946,7 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
 
         {/* Section Navigation Tabs */}
         <div 
-          className="animate-campaign-stagger flex items-center gap-1.5 overflow-x-auto pb-1 border-t border-cyan-500/15 pt-3 text-xs no-scrollbar scrollbar-none scroll-smooth"
+          className="animate-campaign-stagger flex flex-wrap items-center gap-2 pb-1 border-t border-cyan-500/15 pt-3 text-xs"
           style={{ animationDelay: '0.070s' }}
         >
           {[
@@ -963,21 +963,14 @@ export const GestionConfiguracionCampana: React.FC<GestionConfiguracionCampanaPr
               <button
                 key={tab.id}
                 type="button"
-                onClick={(e) => {
-                  setActiveTab(tab.id as TabType);
-                  e.currentTarget.scrollIntoView({
-                    behavior: 'smooth',
-                    inline: 'center',
-                    block: 'nearest'
-                  });
-                }}
-                className={`group px-3 py-2 rounded-xl font-bold whitespace-nowrap transition-all duration-200 flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-[0.98] ${
+                onClick={() => setActiveTab(tab.id as TabType)}
+                className={`group w-full sm:w-auto min-h-[44px] shrink-0 px-3.5 py-2 rounded-xl font-bold whitespace-nowrap transition-all duration-200 flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer active:scale-[0.98] ${
                   isCurrent
                     ? 'bg-[#092244] text-emerald-300 border border-emerald-400 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
                     : 'bg-[#030d1f] text-slate-400 hover:text-white hover:bg-slate-800/50 border border-cyan-500/20'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 transition-colors duration-200 ${isCurrent ? 'text-emerald-400' : 'text-slate-400 group-hover:text-emerald-300'}`} />
+                <Icon className={`w-3.5 h-3.5 shrink-0 transition-colors duration-200 ${isCurrent ? 'text-emerald-400' : 'text-slate-400 group-hover:text-emerald-300'}`} />
                 <span>{tab.label}</span>
               </button>
             );

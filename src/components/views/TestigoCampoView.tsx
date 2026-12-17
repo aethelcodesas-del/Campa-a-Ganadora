@@ -913,16 +913,16 @@ export const TestigoCampoView: React.FC<TestigoCampoViewProps> = ({ onSelectView
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            <div className="flex items-center gap-1.5 min-w-[200px] flex-1 md:flex-initial">
-              <span className="text-slate-400 text-[11px] font-semibold">Puesto:</span>
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full md:w-auto">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto min-w-0 flex-1 md:flex-initial">
+              <span className="text-slate-400 text-[11px] font-semibold shrink-0">Puesto:</span>
               <select
                 value={adminPuestoId}
                 onChange={(e) => {
                   setAdminPuestoId(e.target.value);
                   setAdminMesaNum(1);
                 }}
-                className="bg-[#020a17] border border-cyan-500/40 text-slate-100 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-cyan-400 cursor-pointer flex-1"
+                className="w-full sm:w-auto min-w-0 min-h-[44px] bg-[#020a17] border border-cyan-500/40 text-slate-100 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-cyan-400 cursor-pointer flex-1"
               >
                 {officialPuestos.map(p => (
                   <option key={p.id} value={p.id}>{p.nombre} ({p.mesas} mesas)</option>
@@ -930,12 +930,12 @@ export const TestigoCampoView: React.FC<TestigoCampoViewProps> = ({ onSelectView
               </select>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-400 text-[11px] font-semibold">Mesa:</span>
+            <div className="flex items-center gap-1.5 w-full sm:w-auto">
+              <span className="text-slate-400 text-[11px] font-semibold shrink-0">Mesa:</span>
               <select
                 value={adminMesaNum}
                 onChange={(e) => setAdminMesaNum(Number(e.target.value))}
-                className="bg-[#020a17] border border-cyan-500/40 text-slate-100 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-cyan-400 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] bg-[#020a17] border border-cyan-500/40 text-slate-100 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-cyan-400 cursor-pointer"
               >
                 {Array.from({ length: selectedPuesto?.mesas || 18 }, (_, i) => i + 1).map(num => (
                   <option key={num} value={num}>Mesa {String(num).padStart(2, '0')}</option>
@@ -1049,7 +1049,7 @@ export const TestigoCampoView: React.FC<TestigoCampoViewProps> = ({ onSelectView
               type="button"
               onClick={handleConfirmGpsArrival}
               disabled={isLocatingGps || !consentGps || (!hasPersonalWitness && !isAdmin)}
-              className="testigo-gps-btn px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black cursor-pointer shadow-md flex items-center gap-2 will-change-transform"
+              className="testigo-gps-btn min-h-[44px] px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black cursor-pointer shadow-md flex items-center gap-2 will-change-transform shrink-0"
             >
               <Locate className={`w-3.5 h-3.5 ${isLocatingGps ? 'animate-spin' : ''}`} />
               <span>{isLocatingGps ? 'Capturando GPS…' : 'Confirmar llegada'}</span>
@@ -1059,12 +1059,12 @@ export const TestigoCampoView: React.FC<TestigoCampoViewProps> = ({ onSelectView
 
         {/* Checkbox de Autorización Legal */}
         <div className="space-y-2">
-          <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-300 group">
+          <label className="flex items-start gap-2.5 min-h-[44px] py-1 cursor-pointer text-xs text-slate-300 group">
             <input
               type="checkbox"
               checked={consentGps}
               onChange={(e) => setConsentGps(e.target.checked)}
-              className="mt-0.5 rounded border-slate-700 text-cyan-500 focus:ring-cyan-500 cursor-pointer"
+              className="mt-0.5 w-5 h-5 shrink-0 rounded border-slate-700 text-cyan-500 focus:ring-cyan-500 cursor-pointer"
             />
             <span className="group-hover:text-white transition-colors">
               Autorizo registrar mi ubicación únicamente para verificar mi presencia en el puesto y mesa asignados durante la jornada electoral.
@@ -1096,7 +1096,7 @@ export const TestigoCampoView: React.FC<TestigoCampoViewProps> = ({ onSelectView
       <motion.div 
         variants={staggerItemVariants}
         ref={tabsContainerRef}
-        className="testigo-tabs-nav bg-[#041126]/90 p-1.5 rounded-2xl border border-slate-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar scrollbar-none shadow-lg scroll-smooth"
+        className="testigo-tabs-nav bg-[#041126]/90 p-2 rounded-2xl border border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-stretch gap-2 shadow-lg"
       >
         {[
           { id: 'apertura', step: '1', label: 'Apertura de Mesa', icon: <Clock className="w-4 h-4" />, isCompleted: aperturaReportada },
@@ -1114,7 +1114,7 @@ export const TestigoCampoView: React.FC<TestigoCampoViewProps> = ({ onSelectView
                 tabRefs.current[tab.id] = el;
               }}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`testigo-tab-btn px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2.5 cursor-pointer transition-all shrink-0 whitespace-nowrap will-change-transform ${
+              className={`testigo-tab-btn w-full lg:w-auto min-h-[44px] px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2.5 cursor-pointer transition-all shrink-0 whitespace-nowrap will-change-transform ${
                 isActive
                   ? 'testigo-tab-active testigo-tab-active-glow bg-gradient-to-r from-emerald-500/25 to-teal-500/25 text-emerald-300 border border-emerald-500/60 shadow-lg'
                   : 'testigo-tab-inactive text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 hover:-translate-y-0.5 border border-transparent'
@@ -1220,32 +1220,32 @@ export const TestigoCampoView: React.FC<TestigoCampoViewProps> = ({ onSelectView
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-300">Presencia de Testigos de Otras Campañas</label>
                       <div className="flex flex-wrap gap-3">
-                        <label className="flex items-center gap-2 bg-[#020a17] border border-slate-700/60 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer hover:bg-slate-900/60 active:scale-95 transition-transform duration-100">
+                        <label className="flex items-center gap-2.5 min-h-[44px] bg-[#020a17] border border-slate-700/60 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer hover:bg-slate-900/60 active:scale-95 transition-transform duration-100">
                           <input
                             type="checkbox"
                             checked={testigosOtrosPartidos.rival1}
                             onChange={(e) => setTestigosOtrosPartidos({ ...testigosOtrosPartidos, rival1: e.target.checked })}
-                            className="rounded border-slate-700 text-emerald-500 focus:ring-emerald-500 cursor-pointer"
+                            className="w-5 h-5 shrink-0 rounded border-slate-700 text-emerald-500 focus:ring-emerald-500 cursor-pointer"
                           />
                           <span>Coalición Transformación Ciudadana (Guillermo Llorente)</span>
                         </label>
 
-                        <label className="flex items-center gap-2 bg-[#020a17] border border-slate-700/60 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer hover:bg-slate-900/60 active:scale-95 transition-transform duration-100">
+                        <label className="flex items-center gap-2.5 min-h-[44px] bg-[#020a17] border border-slate-700/60 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer hover:bg-slate-900/60 active:scale-95 transition-transform duration-100">
                           <input
                             type="checkbox"
                             checked={testigosOtrosPartidos.rival2}
                             onChange={(e) => setTestigosOtrosPartidos({ ...testigosOtrosPartidos, rival2: e.target.checked })}
-                            className="rounded border-slate-700 text-emerald-500 focus:ring-emerald-500 cursor-pointer"
+                            className="w-5 h-5 shrink-0 rounded border-slate-700 text-emerald-500 focus:ring-emerald-500 cursor-pointer"
                           />
                           <span>Movimiento Cívico Cotorra Renace (María Paula Vega)</span>
                         </label>
 
-                        <label className="flex items-center gap-2 bg-[#020a17] border border-slate-700/60 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer hover:bg-slate-900/60 active:scale-95 transition-transform duration-100">
+                        <label className="flex items-center gap-2.5 min-h-[44px] bg-[#020a17] border border-slate-700/60 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer hover:bg-slate-900/60 active:scale-95 transition-transform duration-100">
                           <input
                             type="checkbox"
                             checked={testigosOtrosPartidos.rival3}
                             onChange={(e) => setTestigosOtrosPartidos({ ...testigosOtrosPartidos, rival3: e.target.checked })}
-                            className="rounded border-slate-700 text-emerald-500 focus:ring-emerald-500 cursor-pointer"
+                            className="w-5 h-5 shrink-0 rounded border-slate-700 text-emerald-500 focus:ring-emerald-500 cursor-pointer"
                           />
                           <span>Partido Alianza Democrática (Carlos Andrés Martínez)</span>
                         </label>
@@ -1255,7 +1255,7 @@ export const TestigoCampoView: React.FC<TestigoCampoViewProps> = ({ onSelectView
                     {/* Botón Primario "Reportar Apertura de Mesa" */}
                     <button
                       type="submit"
-                      className="testigo-apertura-btn px-6 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-black cursor-pointer shadow-md flex items-center justify-center gap-2"
+                      className="testigo-apertura-btn min-h-[44px] px-6 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-black cursor-pointer shadow-md flex items-center justify-center gap-2"
                     >
                       <Check className="w-4 h-4 stroke-[3]" />
                       <span>Reportar Apertura de Mesa</span>

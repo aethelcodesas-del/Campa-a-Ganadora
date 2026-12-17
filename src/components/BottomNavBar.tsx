@@ -52,7 +52,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   return (
     <nav 
       aria-label="Navegación móvil"
-      className="ios-bottom-dock md:hidden fixed left-3 right-3 z-40 rounded-[26px] bg-[#0B1020]/82 border border-white/15 backdrop-blur-2xl backdrop-saturate-[185%] shadow-[0_16px_42px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-300 px-1.5 py-1.5"
+      className="ios-bottom-dock lg:hidden fixed left-3 right-3 z-40 rounded-[26px] bg-[#0B1020]/82 border border-white/15 backdrop-blur-2xl backdrop-saturate-[185%] shadow-[0_16px_42px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-300 px-1.5 py-1.5"
       style={{ bottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
     >
       <div className="grid grid-cols-4 items-center justify-around gap-1 max-w-lg mx-auto">
