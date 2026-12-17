@@ -29,8 +29,11 @@ export function resolveSupabasePublicConfig(env = {}) {
 
   const publicKey = cleanEnvValue(
     env?.VITE_SUPABASE_ANON_KEY ||
+    env?.VITE_SUPABASE_PUBLISHABLE_KEY ||
     env?.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    env?.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
     env?.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    env?.SUPABASE_PUBLISHABLE_KEY ||
     env?.SUPABASE_ANON_KEY ||
     DEFAULT_SUPABASE_PUBLISHABLE_KEY
   );

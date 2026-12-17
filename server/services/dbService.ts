@@ -1,21 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import crypto from "node:crypto";
+import { resolveSupabaseServerConfig } from '../../shared/supabaseConfig.mjs';
 
-const normalizeSupabaseUrl = (url: string | undefined): string => {
-  if (!url) return '';
-  try {
-    const parsed = new URL(url);
-    return parsed.origin;
-  } catch (e) {
-    return url.split('/rest/v1')[0].split('/auth/v1')[0].replace(/\/$/, '');
-  }
-};
-
-const normalizeSecret = (value: string | undefined): string =>
-  String(value || '').trim().replace(/^['"]|['"]$/g, '');
-
-const supabaseUrl = normalizeSupabaseUrl(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL);
-const supabaseServerKey = normalizeSecret(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
+const { url: supabaseUrl, serverKey: supabaseServerKey } = resolveSupabaseServerConfig(process.env);
 export const supabaseAdmin = supabaseUrl && supabaseServerKey
   ? createClient(supabaseUrl, supabaseServerKey)
   : null;

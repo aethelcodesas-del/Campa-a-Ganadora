@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import globalAdminRouter from './server/routes/globalAdmin.ts';
 import { supabaseAdmin } from './server/services/dbService.ts';
+import { resolveSupabaseServerConfig } from './shared/supabaseConfig.mjs';
 import { createClient } from '@supabase/supabase-js';
 import {
   STRATEGIC_AI_MODEL,
@@ -228,13 +229,8 @@ function saveDb(data: DatabaseSchema): void {
 
 const app = express();
 app.set('trust proxy', true);
-const verifierUrl = (process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/rest\/v1\/?$/, '');
-const verifierKey = String(
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  ''
-).trim().replace(/^['"]|['"]$/g, '');
+const getServerSupabaseConfig = () => resolveSupabaseServerConfig(process.env);
+const { url: verifierUrl, publicKey: verifierKey } = getServerSupabaseConfig();
 const supabaseVerifier = verifierUrl && verifierKey
   ? createClient(verifierUrl, verifierKey, { auth: { persistSession: false, autoRefreshToken: false } })
   : null;
@@ -296,12 +292,7 @@ async function startAppServer(shouldListen = true) {
     const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
     if (!accessToken) return res.status(401).json({ error: 'Sesión Supabase requerida.' });
 
-    const supabaseUrl = String(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-    const publicKey = String(
-      process.env.VITE_SUPABASE_ANON_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || ''
-    ).trim().replace(/^['"]|['"]$/g, '');
+    const { url: supabaseUrl, publicKey } = getServerSupabaseConfig();
     if (!supabaseUrl || !publicKey) return res.status(503).json({ error: 'Supabase Auth no está configurado.' });
 
     try {
@@ -362,9 +353,7 @@ async function startAppServer(shouldListen = true) {
 
   // Supabase Configuration & Status API with SSL/TLS security
   app.get('/api/supabase-config', (req, res) => {
-    const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-    const cleanUrl = supabaseUrl.replace(/\/rest\/v1\/?$/, '');
-    const publicKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    const { url: cleanUrl, publicKey } = getServerSupabaseConfig();
     const configured = Boolean(cleanUrl && publicKey);
     res.json({
       supabaseUrl: cleanUrl,
@@ -458,12 +447,7 @@ async function startAppServer(shouldListen = true) {
       const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!accessToken) return res.status(401).json({ error: 'Sesión administrativa requerida.' });
 
-      const publicKey = String(
-        process.env.VITE_SUPABASE_ANON_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || ''
-      ).trim().replace(/^['"]|['"]$/g, '');
-      const supabaseUrl = String(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+      const { url: supabaseUrl, publicKey } = getServerSupabaseConfig();
       if (!supabaseUrl || !publicKey) return res.status(503).json({ error: 'Supabase Auth público no está configurado.' });
 
       const globalOwner = await verifyGlobalOwner(accessToken);
@@ -646,8 +630,7 @@ async function startAppServer(shouldListen = true) {
       const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!accessToken) return res.status(401).json({ error: 'Sesión administrativa requerida.' });
 
-      const publicKey = String(process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
-      const supabaseUrl = String(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+      const { url: supabaseUrl, publicKey } = getServerSupabaseConfig();
       const authVerifier = createClient(supabaseUrl, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
       const { data: requesterData } = await authVerifier.auth.getUser(accessToken);
       const requesterUser = requesterData.user;
@@ -764,8 +747,7 @@ async function startAppServer(shouldListen = true) {
       const bearer = req.headers.authorization || '';
       const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (accessToken) {
-        const publicKey = String(process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
-        const supabaseUrl = String(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+        const { url: supabaseUrl, publicKey } = getServerSupabaseConfig();
         const authVerifier = createClient(supabaseUrl, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
         const { data: requesterData } = await authVerifier.auth.getUser(accessToken);
         const requesterUser = requesterData?.user;
@@ -834,8 +816,7 @@ async function startAppServer(shouldListen = true) {
       const bearer = req.headers.authorization || '';
       const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (accessToken) {
-        const publicKey = String(process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
-        const supabaseUrl = String(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+        const { url: supabaseUrl, publicKey } = getServerSupabaseConfig();
         const authVerifier = createClient(supabaseUrl, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
         const { data: requesterData } = await authVerifier.auth.getUser(accessToken);
         const requesterUser = requesterData?.user;
@@ -867,8 +848,7 @@ async function startAppServer(shouldListen = true) {
       const accessToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!accessToken) return res.status(401).json({ error: 'Sesión requerida.' });
 
-      const publicKey = String(process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
-      const supabaseUrl = String(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+      const { url: supabaseUrl, publicKey } = getServerSupabaseConfig();
       const authVerifier = createClient(supabaseUrl, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
       const { data: requesterData } = await authVerifier.auth.getUser(accessToken);
       const requesterUser = requesterData.user;
@@ -964,8 +944,7 @@ async function startAppServer(shouldListen = true) {
       res.status(401).json({ error: 'Sesión requerida.' });
       return null;
     }
-    const publicKey = String(process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
-    const supabaseUrl = String(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+    const { url: supabaseUrl, publicKey } = getServerSupabaseConfig();
     const authVerifier = createClient(supabaseUrl, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: requesterData, error: authErr } = await authVerifier.auth.getUser(accessToken);
     const requesterUser = requesterData?.user;

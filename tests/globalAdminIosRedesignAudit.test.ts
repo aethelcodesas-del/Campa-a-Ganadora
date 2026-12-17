@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { resolveSupabaseServerConfig } from '../shared/supabaseConfig.mjs';
 
 const ROOT = process.cwd();
 
@@ -194,4 +195,38 @@ test('Global Admin retains only genuine electoral-governance modules without hol
   for (const deadMethod of ['getApis(', 'getSecurityEvents(', 'blockIp(', 'getSystemHealth(', 'toggleModule(', 'updateConfig(']) {
     assert.equal(svc.includes(deadMethod), false, `globalAdminService must remove stub/no-op method ${deadMethod}`);
   }
+});
+
+test('Serverless and Express auth routes resolve Supabase Auth URL & public key reliably without failing when env vars omit VITE_ prefixes', () => {
+  const emptyEnvResolved = resolveSupabaseServerConfig({});
+  assert.ok(emptyEnvResolved.url.startsWith('https://'), 'resolveSupabaseServerConfig must resolve default HTTPS Supabase URL');
+  assert.ok(emptyEnvResolved.publicKey.length > 10, 'resolveSupabaseServerConfig must resolve default publishable/anon key');
+
+  const vitePublishableResolved = resolveSupabaseServerConfig({
+    SUPABASE_URL: 'https://example.supabase.co/',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test_key',
+  });
+  assert.equal(vitePublishableResolved.url, 'https://example.supabase.co');
+  assert.equal(vitePublishableResolved.publicKey, 'sb_publishable_test_key');
+
+  const serverRoutes = read('server/routes/globalAdmin.ts');
+  assert.ok(
+    serverRoutes.includes('resolveSupabaseServerConfig(process.env)'),
+    'server/routes/globalAdmin.ts must resolve Supabase config via shared/supabaseConfig.mjs'
+  );
+
+  const serverEntry = read('server.ts');
+  assert.ok(
+    serverEntry.includes('resolveSupabaseServerConfig(process.env)'),
+    'server.ts must resolve Supabase config via shared/supabaseConfig.mjs'
+  );
+
+  const dbService = read('server/services/dbService.ts');
+  assert.ok(
+    dbService.includes('resolveSupabaseServerConfig(process.env)'),
+    'server/services/dbService.ts must resolve Supabase config via shared/supabaseConfig.mjs'
+  );
+
+  const vercelJson = read('vercel.json');
+  assert.ok(vercelJson.includes('shared/**'), 'vercel.json includeFiles must bundle shared/** alongside server/**');
 });

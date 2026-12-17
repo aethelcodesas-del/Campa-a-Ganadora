@@ -7,20 +7,14 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import type { GlobalAdminAuditLog } from '../../src/types/globalAdmin.ts';
 import { supabaseAdmin } from '../services/dbService.ts';
+import { resolveSupabaseServerConfig } from '../../shared/supabaseConfig.mjs';
 
 const router = Router();
 const GLOBAL_ADMIN_DATA_DIR = process.env.VERCEL === '1' ? tmpdir() : process.cwd();
 const GLOBAL_ADMIN_DB_FILE = path.join(GLOBAL_ADMIN_DATA_DIR, 'global_admin_db.json');
-const normalizeEnvironmentValue = (value: string | undefined) =>
-  String(value || '').trim().replace(/^['"]|['"]$/g, '');
-const getSupabaseServerKey = () => normalizeEnvironmentValue(
-  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
-);
-const getSupabasePublicKey = () => normalizeEnvironmentValue(
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-);
+const getSupabaseConfig = () => resolveSupabaseServerConfig(process.env);
+const getSupabaseServerKey = () => getSupabaseConfig().serverKey;
+const getSupabasePublicKey = () => getSupabaseConfig().publicKey;
 const classifySupabaseAuthError = (message: string) => {
   const value = String(message || '').toLowerCase();
   if (value.includes('invalid login credentials')) return 'AUTH_INVALID_CREDENTIALS';
@@ -479,15 +473,15 @@ const INITIAL_GLOBAL_ADMIN_STORE: GlobalAdminStore = {
       id: 'API-002',
       name: 'Supabase PostgreSQL Cloud',
       provider: 'Supabase PostgreSQL',
-      endpoint: (process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)
-        ? `${(process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!.replace(/\/$/, '')}/rest/v1/`
+      endpoint: getSupabaseConfig().url
+        ? `${getSupabaseConfig().url}/rest/v1/`
         : 'No configurado',
-      status: (process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) ? 'ONLINE' : 'OFFLINE',
+      status: getSupabaseConfig().url ? 'ONLINE' : 'OFFLINE',
       responseTimeMs: 38,
       requests24h: 18950,
       rateLimitPerMin: 5000,
       errorCount24h: 0,
-      maskedApiKey: (process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) ? 'sb_pub...configurada' : 'No configurada',
+      maskedApiKey: getSupabasePublicKey() ? 'sb_pub...configurada' : 'No configurada',
       lastPingAt: new Date().toISOString(),
       sslValid: true,
       quotaUsedPct: 18
@@ -742,8 +736,7 @@ export async function requireGlobalAdminAuth(req: Request, res: Response, next: 
   // Stateless validation allows real Supabase sessions to work across local
   // restarts and Vercel serverless instances.
   if (!session) {
-    const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = getSupabasePublicKey();
+    const { url: supabaseUrl, publicKey: supabaseKey, serverKey } = getSupabaseConfig();
     if (supabaseUrl && supabaseKey) {
       try {
         const authClient = createClient(supabaseUrl, supabaseKey, {
@@ -755,7 +748,6 @@ export async function requireGlobalAdminAuth(req: Request, res: Response, next: 
           // The service-role key is used only by the server for the authorization
           // lookup. This prevents a restrictive profiles RLS policy from turning
           // a valid Supabase JWT into a false "expired session" response.
-          const serverKey = getSupabaseServerKey();
           const profileLookupKey = serverKey || supabaseKey;
           const profileAuthorization = serverKey
             ? `Bearer ${serverKey}`
@@ -866,8 +858,7 @@ router.post('/auth/request-password-reset', async (req, res) => {
   if (!email || !email.includes('@')) {
     return res.status(400).json({ success: false, error: 'Ingresa un correo electrónico válido.' });
   }
-  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const publicKey = getSupabasePublicKey();
+  const { url: supabaseUrl, publicKey } = getSupabaseConfig();
   if (!supabaseUrl || !publicKey) {
     return res.status(503).json({ success: false, error: 'El servicio seguro de recuperación no está configurado.' });
   }
@@ -901,8 +892,7 @@ router.post('/auth/exchange-session', async (req, res) => {
     return res.status(401).json({ success: false, error: 'Token de Supabase requerido.' });
   }
 
-  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const publicKey = getSupabasePublicKey();
+  const { url: supabaseUrl, publicKey, serverKey } = getSupabaseConfig();
   if (!supabaseUrl || !publicKey) {
     return res.status(503).json({ success: false, error: 'Supabase Auth no está configurado en el servidor.' });
   }
@@ -916,7 +906,6 @@ router.post('/auth/exchange-session', async (req, res) => {
       return res.status(401).json({ success: false, error: 'La sesión de Supabase no es válida.' });
     }
 
-    const serverKey = getSupabaseServerKey();
     const profileKey = serverKey || publicKey;
     const profileClient = createClient(supabaseUrl, profileKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -1003,8 +992,7 @@ router.post('/auth/login', async (req, res) => {
     });
   }
 
-  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const publicKey = getSupabasePublicKey();
+  const { url: supabaseUrl, publicKey, serverKey } = getSupabaseConfig();
   if (!supabaseUrl || !publicKey) {
     return res.status(503).json({ success: false, error: 'Supabase Auth no está configurado en el servidor.' });
   }
@@ -1035,7 +1023,6 @@ router.post('/auth/login', async (req, res) => {
       return res.status(403).json({ success: false, error: publicMessage });
     }
 
-    const serverKey = getSupabaseServerKey();
     const userClient = createClient(supabaseUrl, serverKey || publicKey, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: serverKey ? undefined : { headers: { Authorization: `Bearer ${authData.session.access_token}` } }

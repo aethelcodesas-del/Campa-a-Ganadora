@@ -1,21 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../types/database.types';
-import {
-  DEFAULT_SUPABASE_URL,
-  DEFAULT_SUPABASE_PUBLISHABLE_KEY,
-} from '../../shared/supabaseConfig.mjs';
-
-const DEFAULT_SUPABASE_ANON_KEY = DEFAULT_SUPABASE_PUBLISHABLE_KEY;
+import { resolveSupabasePublicConfig } from '../../shared/supabaseConfig.mjs';
 
 // Supabase is configured through environment variables with production fallback
 const env = (typeof import.meta !== 'undefined' && (import.meta as any).env) ? (import.meta as any).env : (typeof process !== 'undefined' && process.env ? process.env : {});
-export const IS_SUPABASE_CONFIGURED = Boolean(
-  (env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL) &&
-  (env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || DEFAULT_SUPABASE_ANON_KEY)
-);
-const rawUrl = env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL;
-export const SUPABASE_URL = rawUrl.replace(/\/rest\/v1\/?$/, '');
-export const SUPABASE_ANON_KEY = env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || DEFAULT_SUPABASE_ANON_KEY;
+const { url: resolvedSupabaseUrl, publicKey: resolvedSupabaseKey } = resolveSupabasePublicConfig(env);
+export const IS_SUPABASE_CONFIGURED = Boolean(resolvedSupabaseUrl && resolvedSupabaseKey);
+export const SUPABASE_URL = resolvedSupabaseUrl;
+export const SUPABASE_ANON_KEY = resolvedSupabaseKey;
 
 // URL del Software Electoral al que se redirige tras el registro/login
 export const PANEL_ADMIN_URL = env.VITE_PANEL_ADMIN_URL || 'https://softwareelectoral.netlify.app/';
