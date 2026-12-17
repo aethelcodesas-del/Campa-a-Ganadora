@@ -382,7 +382,7 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
           {/* Brand Logo - Apple Squircle Badge */}
           <div
-            className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 shrink"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           >
             <div
@@ -393,39 +393,39 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                 <BallotBrainIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-sm sm:text-xl font-black tracking-tight text-white truncate">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-sm sm:text-lg xl:text-xl font-black tracking-tight text-white whitespace-nowrap">
                 Campaña <span className="text-apple-gradient font-black">Ganadora</span>
               </span>
-              <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 bg-[#0A84FF]/15 text-[#64D2FF] border-[#0A84FF]/35">
+              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 bg-[#0A84FF]/15 text-[#64D2FF] border-[#0A84FF]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
                 AI
               </span>
             </div>
           </div>
 
           {/* Desktop & Wide Screen Navigation Links (iOS Segmented Pill) */}
-          <nav className="hidden lg:flex items-center gap-1 p-1 rounded-full ios-segmented-control text-xs font-semibold text-zinc-300">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 p-1 rounded-full ios-segmented-control text-xs font-semibold text-zinc-300 shrink-0">
             <a
               href="#producto"
-              className="px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
+              className="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
             >
               Módulos Electorales
             </a>
             <a
               href="#demo"
-              className="px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
+              className="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
             >
               Demo Interactiva
             </a>
             <a
               href="#precios"
-              className="px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
+              className="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
             >
               Planes
             </a>
             <a
               href="#faq"
-              className="px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
+              className="px-2.5 xl:px-3.5 py-1.5 rounded-full hover:text-white hover:bg-white/10 transition-all whitespace-nowrap"
             >
               FAQ
             </a>
@@ -478,7 +478,12 @@ export const RedSunBeeCampaignLanding: React.FC<RedSunBeeCampaignLandingProps> =
                   <BallotBrainIcon className="w-5 h-5 text-[#64D2FF]" />
                 </div>
               </div>
-              <span className="text-base font-extrabold text-white">Campaña Ganadora AI</span>
+              <div className="flex items-center gap-2">
+                <span className="text-base font-extrabold text-white whitespace-nowrap">Campaña Ganadora</span>
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border bg-[#0A84FF]/15 text-[#64D2FF] border-[#0A84FF]/35">
+                  AI
+                </span>
+              </div>
             </div>
             <button
               type="button"

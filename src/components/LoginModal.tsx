@@ -65,16 +65,16 @@ export const ACCESS_ENVIRONMENTS: AccessEnvironment[] = [
     targetView: 'modulo_admin',
     icon: Layers,
     colorScheme: {
-      border: 'border-blue-500/30',
-      hoverBorder: 'hover:border-blue-400/80',
-      bg: 'from-blue-950/40 via-slate-900/90 to-slate-950/90',
-      iconBg: 'bg-blue-950/80 border-blue-500/40',
-      iconText: 'text-blue-400',
-      badgeBg: 'bg-blue-500/15',
-      badgeText: 'text-blue-300',
-      badgeBorder: 'border-blue-500/30',
-      glow: 'shadow-blue-950/50 hover:shadow-blue-900/30',
-      accentGradient: 'from-blue-600 via-indigo-600 to-cyan-600'
+      border: 'border-[#0A84FF]/28',
+      hoverBorder: 'hover:border-[#64D2FF]/65',
+      bg: 'from-[#0D1E3C]/85 via-[#091428]/92 to-[#060D1C]/96',
+      iconBg: 'bg-[#0A84FF]/14 border-[#0A84FF]/35',
+      iconText: 'text-[#64D2FF]',
+      badgeBg: 'bg-[#0A84FF]/14',
+      badgeText: 'text-[#64D2FF]',
+      badgeBorder: 'border-[#0A84FF]/30',
+      glow: 'shadow-[0_14px_34px_-14px_rgba(0,0,0,0.65)] hover:shadow-[0_20px_44px_-14px_rgba(10,132,255,0.42)]',
+      accentGradient: 'from-[#0A84FF] via-[#32ADE6] to-[#64D2FF]'
     },
     allowedRoles: [
       'administrador', 'ADMINISTRADOR', 'ADMIN_CLIENTE', 'admin', 
@@ -93,16 +93,16 @@ export const ACCESS_ENVIRONMENTS: AccessEnvironment[] = [
     targetView: 'gestion_estrategica',
     icon: Target,
     colorScheme: {
-      border: 'border-violet-500/30',
-      hoverBorder: 'hover:border-violet-400/80',
-      bg: 'from-violet-950/40 via-slate-900/90 to-slate-950/90',
-      iconBg: 'bg-violet-950/80 border-violet-500/40',
-      iconText: 'text-violet-400',
-      badgeBg: 'bg-violet-500/15',
-      badgeText: 'text-violet-300',
-      badgeBorder: 'border-violet-500/30',
-      glow: 'shadow-violet-950/50 hover:shadow-violet-900/30',
-      accentGradient: 'from-violet-600 via-indigo-600 to-blue-600'
+      border: 'border-[#5E5CE6]/32',
+      hoverBorder: 'hover:border-[#64D2FF]/65',
+      bg: 'from-[#101B3B]/85 via-[#091327]/92 to-[#060D1C]/96',
+      iconBg: 'bg-[#0A84FF]/14 border-[#0A84FF]/35',
+      iconText: 'text-[#64D2FF]',
+      badgeBg: 'bg-[#0A84FF]/14',
+      badgeText: 'text-[#64D2FF]',
+      badgeBorder: 'border-[#0A84FF]/30',
+      glow: 'shadow-[0_14px_34px_-14px_rgba(0,0,0,0.65)] hover:shadow-[0_20px_44px_-14px_rgba(94,92,230,0.42)]',
+      accentGradient: 'from-[#5E5CE6] via-[#0A84FF] to-[#64D2FF]'
     },
     allowedRoles: [
       'candidato', 'administrador', 'superadmin', 'GLOBAL_ADMIN', 
@@ -121,16 +121,16 @@ export const ACCESS_ENVIRONMENTS: AccessEnvironment[] = [
     targetView: 'gestion_territorial',
     icon: MapPin,
     colorScheme: {
-      border: 'border-emerald-500/30',
-      hoverBorder: 'hover:border-emerald-400/80',
-      bg: 'from-emerald-950/40 via-slate-900/90 to-slate-950/90',
-      iconBg: 'bg-emerald-950/80 border-emerald-500/40',
-      iconText: 'text-emerald-400',
-      badgeBg: 'bg-emerald-500/15',
-      badgeText: 'text-emerald-300',
-      badgeBorder: 'border-emerald-500/30',
-      glow: 'shadow-emerald-950/50 hover:shadow-emerald-900/30',
-      accentGradient: 'from-emerald-600 via-teal-600 to-cyan-600'
+      border: 'border-[#32ADE6]/28',
+      hoverBorder: 'hover:border-[#64D2FF]/65',
+      bg: 'from-[#0A1F38]/85 via-[#081326]/92 to-[#060D1C]/96',
+      iconBg: 'bg-[#0A84FF]/14 border-[#0A84FF]/35',
+      iconText: 'text-[#64D2FF]',
+      badgeBg: 'bg-[#0A84FF]/14',
+      badgeText: 'text-[#64D2FF]',
+      badgeBorder: 'border-[#0A84FF]/30',
+      glow: 'shadow-[0_14px_34px_-14px_rgba(0,0,0,0.65)] hover:shadow-[0_20px_44px_-14px_rgba(50,173,230,0.42)]',
+      accentGradient: 'from-[#32ADE6] via-[#0A84FF] to-[#5E5CE6]'
     },
     allowedRoles: [
       'coordinador_general_zona', 'territorial', 'lider', 'COORDINADOR', 
@@ -174,7 +174,7 @@ export const PRESET_PERSONAS: Array<{
     role: 'superadmin',
     roleName: 'Superadministradora / Candidata',
     moduleName: 'Gestión Administrativa',
-    badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+    badgeColor: 'bg-[#0A84FF]/20 text-[#64D2FF] border-[#0A84FF]/35',
     icon: ShieldCheck,
     defaultView: 'modulo_admin'
   },
@@ -186,7 +186,7 @@ export const PRESET_PERSONAS: Array<{
     role: 'candidato',
     roleName: 'Director Político & Estratégico',
     moduleName: 'Gestión Estratégica',
-    badgeColor: 'bg-violet-500/20 text-violet-300 border-violet-500/30',
+    badgeColor: 'bg-[#5E5CE6]/20 text-[#93C5FD] border-[#5E5CE6]/35',
     icon: Brain,
     defaultView: 'gestion_estrategica'
   },
@@ -198,7 +198,7 @@ export const PRESET_PERSONAS: Array<{
     role: 'coordinador_general_zona',
     roleName: 'Coordinador Territorial & E-14',
     moduleName: 'Gestión Territorial',
-    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    badgeColor: 'bg-[#32ADE6]/20 text-[#64D2FF] border-[#32ADE6]/35',
     icon: MapPin,
     defaultView: 'gestion_territorial'
   },
@@ -210,7 +210,7 @@ export const PRESET_PERSONAS: Array<{
     role: 'administrador',
     roleName: 'Tesorera & Auditora CNE',
     moduleName: 'Gestión Administrativa',
-    badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+    badgeColor: 'bg-[#0A84FF]/20 text-[#64D2FF] border-[#0A84FF]/35',
     icon: DollarSign,
     defaultView: 'modulo_admin'
   },
@@ -274,110 +274,51 @@ export interface ModuleLoginTheme {
   ambientGlow: string;
 }
 
+const createSapphireLoginTheme = (
+  id: string,
+  overrides: Partial<ModuleLoginTheme> = {}
+): ModuleLoginTheme => ({
+  id,
+  leftBg: 'bg-gradient-to-b from-[#0B1830] via-[#081122] to-[#050B18]',
+  glowColor: 'rgba(10, 132, 255, 0.28)',
+  glowColorHex: '#0A84FF',
+  shieldGradient: 'from-[#64D2FF] via-[#0A84FF] to-[#5E5CE6]',
+  shieldInnerBg: 'bg-[#071226]',
+  shieldGlow: 'shadow-[0_10px_30px_rgba(10,132,255,0.45)]',
+  brandAccentText: 'text-[#64D2FF]',
+  backBtn: 'text-[#64D2FF] border-[#0A84FF]/35 hover:bg-[#0A84FF]/15 hover:border-[#64D2FF]/60',
+  securityIconText: 'text-[#64D2FF]',
+  recoveryLink: 'text-[#64D2FF] hover:text-white',
+  inputFocus: 'focus-within:border-[#0A84FF] focus-within:ring-2 focus-within:ring-[#0A84FF]/25',
+  checkboxAccent: 'accent-[#0A84FF] text-[#0A84FF] focus:ring-[#0A84FF]/30',
+  submitButton: 'bg-gradient-to-r from-[#0A84FF] via-[#007AFF] to-[#5E5CE6] shadow-[0_10px_28px_rgba(10,132,255,0.42)]',
+  ambientGlow: 'bg-[#0A84FF]/16',
+  ...overrides,
+});
+
 export const MODULE_LOGIN_THEMES: Record<string, ModuleLoginTheme> = {
-  administrativa: {
-    id: 'administrativa',
-    leftBg: 'bg-gradient-to-b from-[#0a152e] via-[#081022] to-[#050b18]',
-    glowColor: 'rgba(37, 99, 235, 0.25)',
-    glowColorHex: '#2563eb',
-    shieldGradient: 'from-blue-500 via-indigo-500 to-cyan-400',
-    shieldInnerBg: 'bg-[#091a38]',
-    shieldGlow: 'shadow-[0_0_30px_rgba(37,99,235,0.45)]',
-    brandAccentText: 'text-blue-400',
-    backBtn: 'text-blue-300 border-blue-500/30 hover:bg-blue-950/40 hover:border-blue-400/60',
-    securityIconText: 'text-blue-400/80',
-    recoveryLink: 'text-blue-400 hover:text-blue-300',
-    inputFocus: 'focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20',
-    checkboxAccent: 'accent-blue-500 text-blue-500 focus:ring-blue-500/30',
-    submitButton: 'bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 shadow-[0_4px_24px_rgba(37,99,235,0.45)]',
-    ambientGlow: 'bg-blue-500/15'
-  },
-  estrategica: {
-    id: 'estrategica',
-    leftBg: 'bg-gradient-to-b from-[#0e1628] via-[#090e1a] to-[#060913]',
-    glowColor: 'rgba(147, 51, 234, 0.25)',
-    glowColorHex: '#9333ea',
-    shieldGradient: 'from-purple-500 via-indigo-500 to-violet-400',
-    shieldInnerBg: 'bg-[#160b2e]',
-    shieldGlow: 'shadow-[0_0_30px_rgba(168,85,247,0.45)]',
-    brandAccentText: 'text-purple-400',
-    backBtn: 'text-purple-300 border-purple-500/30 hover:bg-purple-950/40 hover:border-purple-400/60',
-    securityIconText: 'text-purple-400/80',
-    recoveryLink: 'text-purple-400 hover:text-purple-300',
-    inputFocus: 'focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20',
-    checkboxAccent: 'accent-purple-500 text-purple-500 focus:ring-purple-500/30',
-    submitButton: 'bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-500 shadow-[0_4px_24px_rgba(147,51,234,0.45)]',
-    ambientGlow: 'bg-purple-500/15'
-  },
-  territorial: {
-    id: 'territorial',
-    leftBg: 'bg-gradient-to-b from-[#0a1f1d] via-[#061514] to-[#040e0d]',
-    glowColor: 'rgba(16, 185, 129, 0.25)',
-    glowColorHex: '#10b981',
-    shieldGradient: 'from-emerald-500 via-teal-500 to-cyan-400',
-    shieldInnerBg: 'bg-[#06241e]',
-    shieldGlow: 'shadow-[0_0_30px_rgba(16,185,129,0.45)]',
-    brandAccentText: 'text-emerald-400',
-    backBtn: 'text-emerald-300 border-emerald-500/30 hover:bg-emerald-950/40 hover:border-emerald-400/60',
-    securityIconText: 'text-emerald-400/80',
-    recoveryLink: 'text-emerald-400 hover:text-emerald-300',
-    inputFocus: 'focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20',
-    checkboxAccent: 'accent-emerald-500 text-emerald-500 focus:ring-emerald-500/30',
-    submitButton: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-500 shadow-[0_4px_24px_rgba(16,185,129,0.45)]',
-    ambientGlow: 'bg-emerald-500/15'
-  },
+  administrativa: createSapphireLoginTheme('administrativa'),
+  estrategica: createSapphireLoginTheme('estrategica', {
+    glowColor: 'rgba(94, 92, 230, 0.28)',
+    glowColorHex: '#5E5CE6',
+  }),
+  territorial: createSapphireLoginTheme('territorial', {
+    glowColor: 'rgba(50, 173, 230, 0.28)',
+    glowColorHex: '#32ADE6',
+  }),
   // Backward compatibility aliases
-  estrategia: {
-    id: 'estrategia',
-    leftBg: 'bg-gradient-to-b from-[#0e1628] via-[#090e1a] to-[#060913]',
-    glowColor: 'rgba(147, 51, 234, 0.25)',
-    glowColorHex: '#9333ea',
-    shieldGradient: 'from-purple-500 via-indigo-500 to-violet-400',
-    shieldInnerBg: 'bg-[#160b2e]',
-    shieldGlow: 'shadow-[0_0_30px_rgba(168,85,247,0.45)]',
-    brandAccentText: 'text-purple-400',
-    backBtn: 'text-purple-300 border-purple-500/30 hover:bg-purple-950/40 hover:border-purple-400/60',
-    securityIconText: 'text-purple-400/80',
-    recoveryLink: 'text-purple-400 hover:text-purple-300',
-    inputFocus: 'focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20',
-    checkboxAccent: 'accent-purple-500 text-purple-500 focus:ring-purple-500/30',
-    submitButton: 'bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-500 shadow-[0_4px_24px_rgba(147,51,234,0.45)]',
-    ambientGlow: 'bg-purple-500/15'
-  },
-  territorio: {
-    id: 'territorio',
-    leftBg: 'bg-gradient-to-b from-[#0a1f1d] via-[#061514] to-[#040e0d]',
-    glowColor: 'rgba(16, 185, 129, 0.25)',
-    glowColorHex: '#10b981',
-    shieldGradient: 'from-emerald-500 via-teal-500 to-cyan-400',
-    shieldInnerBg: 'bg-[#06241e]',
-    shieldGlow: 'shadow-[0_0_30px_rgba(16,185,129,0.45)]',
-    brandAccentText: 'text-emerald-400',
-    backBtn: 'text-emerald-300 border-emerald-500/30 hover:bg-emerald-950/40 hover:border-emerald-400/60',
-    securityIconText: 'text-emerald-400/80',
-    recoveryLink: 'text-emerald-400 hover:text-emerald-300',
-    inputFocus: 'focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20',
-    checkboxAccent: 'accent-emerald-500 text-emerald-500 focus:ring-emerald-500/30',
-    submitButton: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-500 shadow-[0_4px_24px_rgba(16,185,129,0.45)]',
-    ambientGlow: 'bg-emerald-500/15'
-  },
-  dia_e: {
-    id: 'dia_e',
-    leftBg: 'bg-gradient-to-b from-[#0a1f1d] via-[#061514] to-[#040e0d]',
-    glowColor: 'rgba(16, 185, 129, 0.25)',
-    glowColorHex: '#10b981',
-    shieldGradient: 'from-emerald-500 via-teal-500 to-cyan-400',
-    shieldInnerBg: 'bg-[#06241e]',
-    shieldGlow: 'shadow-[0_0_30px_rgba(16,185,129,0.45)]',
-    brandAccentText: 'text-emerald-400',
-    backBtn: 'text-emerald-300 border-emerald-500/30 hover:bg-emerald-950/40 hover:border-emerald-400/60',
-    securityIconText: 'text-emerald-400/80',
-    recoveryLink: 'text-emerald-400 hover:text-emerald-300',
-    inputFocus: 'focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20',
-    checkboxAccent: 'accent-emerald-500 text-emerald-500 focus:ring-emerald-500/30',
-    submitButton: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-500 shadow-[0_4px_24px_rgba(16,185,129,0.45)]',
-    ambientGlow: 'bg-emerald-500/15'
-  }
+  estrategia: createSapphireLoginTheme('estrategia', {
+    glowColor: 'rgba(94, 92, 230, 0.28)',
+    glowColorHex: '#5E5CE6',
+  }),
+  territorio: createSapphireLoginTheme('territorio', {
+    glowColor: 'rgba(50, 173, 230, 0.28)',
+    glowColorHex: '#32ADE6',
+  }),
+  dia_e: createSapphireLoginTheme('dia_e', {
+    glowColor: 'rgba(50, 173, 230, 0.28)',
+    glowColorHex: '#32ADE6',
+  }),
 };
 
 interface LoginModalProps {
@@ -672,7 +613,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative w-full mx-auto my-auto ios-sheet-modal backdrop-blur-2xl backdrop-saturate-[180%] z-10 text-slate-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92dvh] overflow-y-auto overscroll-contain box-border font-sans will-change-[transform,opacity] transform-gpu ${
+          className={`relative w-full mx-auto my-auto ios-sheet-modal backdrop-blur-2xl backdrop-saturate-[180%] z-10 text-slate-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92dvh] overflow-y-auto overflow-x-hidden overscroll-contain box-border font-sans will-change-[transform,opacity] transform-gpu ${
             step === 'select_environment' ? 'max-w-5xl p-5 sm:p-7' : 'max-w-4xl p-0'
           }`}
         >
@@ -705,12 +646,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               className="relative z-10 will-change-[transform,opacity] transform-gpu"
             >
               {/* Header */}
-              <div className="mb-6 pr-8">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              <div className="mb-6 pr-12">
+                <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
+                  <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#64D2FF] border border-[#0A84FF]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
                     Control de Acceso • Paso 1 de 2
                   </span>
-                  <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
+                  <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     TLS 1.3
                   </span>
@@ -718,7 +659,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight font-display">
                   ¿A qué módulo o entorno deseas ingresar?
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-300/80 mt-1.5 leading-relaxed">
                   Selecciona tu área de operación para desplegar el formulario de autenticación contextual correspondiente.
                 </p>
               </div>
@@ -728,7 +669,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 {ACCESS_ENVIRONMENTS.map((env, index) => {
                   const Icon = env.icon;
                   return (
-                    <motion.div
+                    <motion.button
+                      type="button"
                       key={env.id}
                       initial={{ opacity: 0, y: 14, scale: 0.98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -738,50 +680,56 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                         ease: [0.16, 1, 0.3, 1]
                       }}
                       onClick={() => handleSelectEnvironment(env)}
-                      className={`group relative flex flex-col justify-between p-4.5 sm:p-5 rounded-2xl bg-gradient-to-b ${env.colorScheme.bg} border ${env.colorScheme.border} ${env.colorScheme.hoverBorder} shadow-lg ${env.colorScheme.glow} hover:-translate-y-1 active:scale-[0.98] transition-[transform,box-shadow,opacity] duration-[160ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer overflow-hidden will-change-[transform,box-shadow] transform-gpu`}
+                      className={`group relative w-full text-left flex flex-col justify-between p-5 rounded-[22px] bg-gradient-to-b ${env.colorScheme.bg} border ${env.colorScheme.border} ${env.colorScheme.hoverBorder} ${env.colorScheme.glow} shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] hover:-translate-y-1 active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64D2FF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070E1D] transition-[transform,box-shadow,border-color,opacity] duration-[180ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer overflow-hidden will-change-[transform,box-shadow] transform-gpu`}
                     >
-                      <div>
+                      {/* Top Specular Liquid Glass Hairline */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#64D2FF]/50 to-transparent opacity-70 group-hover:opacity-100 transition-opacity"
+                      />
+
+                      <div className="w-full">
                         {/* Top Icon & Badge */}
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="ios-app-icon w-11 h-11 group-hover:scale-105 transition-transform duration-[160ms] shrink-0">
+                        <div className="flex items-center justify-between gap-2 mb-4">
+                          <div className="ios-app-icon w-11 h-11 group-hover:scale-105 transition-transform duration-[180ms] shrink-0">
                             <Icon className="w-5 h-5 text-white" />
                           </div>
-                          <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#64D2FF] border border-[#0A84FF]/30">
+                          <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full ${env.colorScheme.badgeBg} ${env.colorScheme.badgeText} border ${env.colorScheme.badgeBorder} whitespace-nowrap`}>
                             {env.badge}
                           </span>
                         </div>
 
                         {/* Title & Category */}
-                        <h3 className="text-sm font-bold text-white group-hover:text-white transition-colors duration-[160ms] font-display tracking-tight">
+                        <h3 className="text-[15px] font-bold text-white group-hover:text-white transition-colors duration-[160ms] font-display tracking-tight">
                           {env.title}
                         </h3>
-                        <p className="text-[11px] font-medium text-slate-400 mt-0.5 font-sans">
+                        <p className="text-[11px] font-medium text-[#64D2FF]/75 mt-0.5 font-sans">
                           {env.category}
                         </p>
 
                         {/* Description */}
-                        <p className="text-xs text-slate-300/90 mt-2 leading-relaxed">
+                        <p className="text-xs text-slate-300/85 mt-2.5 leading-relaxed">
                           {env.description}
                         </p>
                       </div>
 
                       {/* Footer Action */}
-                      <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-slate-400 group-hover:text-white transition-colors duration-[160ms]">
+                      <div className="w-full mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-300 group-hover:text-white transition-colors duration-[160ms]">
                           Ingresar aquí
                         </span>
-                        <div className={`w-7 h-7 rounded-lg ${env.colorScheme.iconBg} border flex items-center justify-center ${env.colorScheme.iconText} group-hover:translate-x-1 transition-transform duration-[160ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] will-change-transform transform-gpu`}>
+                        <div className={`w-8 h-8 rounded-xl ${env.colorScheme.iconBg} border flex items-center justify-center ${env.colorScheme.iconText} group-hover:bg-[#0A84FF] group-hover:border-[#64D2FF]/70 group-hover:text-white group-hover:translate-x-0.5 transition-all duration-[180ms] [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] will-change-transform transform-gpu`}>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </div>
                       </div>
-                    </motion.div>
+                    </motion.button>
                   );
                 })}
               </div>
 
               {/* Security Policy Badge */}
-              <div className="mt-5 p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-400 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+              <div className="mt-5 px-3.5 py-3 rounded-2xl bg-[#060E1F]/80 border border-[#0A84FF]/20 text-[11px] text-slate-300/85 flex items-center gap-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                <ShieldCheck className="w-4 h-4 text-[#64D2FF] shrink-0" />
                 <span>
                   Autenticación con protección Zero-Knowledge y validación estricta de privilegios RBAC por campaña.
                 </span>
@@ -805,7 +753,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="absolute top-4 right-4 p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition-all cursor-pointer z-30 shadow-md"
+                className="absolute top-4 right-4 min-h-[44px] min-w-[44px] p-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white transition-all cursor-pointer z-30 flex items-center justify-center shadow-md"
                 aria-label="Cerrar modal"
               >
                 <X className="w-4 h-4" />
@@ -814,7 +762,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               {/* ---------------------------------------------------- */}
               {/* COLUMNA IZQUIERDA: BRANDING & CONTEXTO DEL MÓDULO    */}
               {/* ---------------------------------------------------- */}
-              <div className="relative p-6 sm:p-8 md:p-10 flex flex-col justify-between items-center text-center overflow-hidden border-b md:border-b-0 md:border-r border-slate-800/80 bg-gradient-to-b from-[#0e1628] via-[#090e1a] to-[#060913]">
+              <div className={`relative p-6 sm:p-8 md:p-10 flex flex-col justify-between items-center text-center overflow-hidden border-b md:border-b-0 md:border-r border-white/10 ${currentTheme.leftBg}`}>
                 {/* Resplandor radial suave y difuso centrado detrás del imagotipo (sin líneas) */}
                 <div
                   className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full blur-[85px] opacity-25 pointer-events-none transition-all duration-300"
@@ -826,20 +774,20 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
                 {/* Brand & Isotipo Container */}
                 <div className="relative z-10 flex flex-col items-center justify-center my-auto py-4 sm:py-6 w-full max-w-xs">
-                  {/* Isotipo: Escudo con gradiente y resplandor dinámico */}
+                  {/* Isotipo: Apple Squircle con resplandor dinámico */}
                   <div className="flex items-center gap-3.5 mb-6">
-                    <div className={`relative w-12 h-12 rounded-2xl bg-gradient-to-br ${currentTheme.shieldGradient} p-[2px] ${currentTheme.shieldGlow} shrink-0 flex items-center justify-center transition-all duration-300 ease-out`}>
-                      <div className={`w-full h-full ${currentTheme.shieldInnerBg} rounded-[14px] flex items-center justify-center transition-colors duration-300`}>
+                    <div className={`ios-app-icon relative w-12 h-12 p-[2px] ${currentTheme.shieldGlow} shrink-0 flex items-center justify-center transition-all duration-300 ease-out`}>
+                      <div className={`w-full h-full ${currentTheme.shieldInnerBg} rounded-[25%] flex items-center justify-center transition-colors duration-300`}>
                         <Shield className="w-6 h-6 text-white stroke-[2.2]" />
                       </div>
                     </div>
                     <div className="text-left">
-                      <span className="block text-[9px] font-mono font-bold tracking-[0.24em] text-slate-400 uppercase">
+                      <span className="block text-[9px] font-mono font-bold tracking-[0.24em] text-[#64D2FF]/80 uppercase">
                         PLATAFORMA OFICIAL
                       </span>
-                      <span className="text-2xl font-black tracking-tight font-display">
-                        <span className="text-white">Control</span>
-                        <span className={`transition-colors duration-300 ${currentTheme.brandAccentText}`}>Electoral</span>
+                      <span className="text-xl font-black tracking-tight font-display whitespace-nowrap">
+                        <span className="text-white">Campaña </span>
+                        <span className={`transition-colors duration-300 ${currentTheme.brandAccentText}`}>Ganadora</span>
                       </span>
                     </div>
                   </div>
@@ -849,7 +797,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                     <div className="absolute inset-0 flex items-center">
                       <div className="w-full border-t border-slate-800/90" />
                     </div>
-                    <span className="relative px-3.5 bg-[#090e1a] text-[9.5px] uppercase font-mono font-semibold tracking-[0.22em] text-slate-500">
+                    <span className="relative px-3.5 bg-[#081122] text-[9.5px] uppercase font-mono font-semibold tracking-[0.22em] text-slate-400">
                       ACCESO AL SISTEMA
                     </span>
                   </div>
@@ -865,7 +813,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   <button
                     type="button"
                     onClick={handleBackToSelector}
-                    className={`inline-flex items-center gap-1.5 mt-5 px-3.5 py-1.5 rounded-full bg-slate-900/80 border text-xs font-medium transition-all duration-300 cursor-pointer group shadow-sm ${currentTheme.backBtn}`}
+                    className={`inline-flex items-center gap-1.5 mt-5 px-3.5 py-2 min-h-[40px] rounded-full bg-[#0B1730]/80 border text-xs font-medium transition-all duration-300 cursor-pointer group shadow-sm ${currentTheme.backBtn}`}
                   >
                     <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
                     <span>Cambiar de módulo</span>
