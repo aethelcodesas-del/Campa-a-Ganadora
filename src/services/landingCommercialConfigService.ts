@@ -1,5 +1,4 @@
 import { supabase } from '../lib/supabase';
-import { GlobalAdminService } from './globalAdminService';
 
 export interface LandingPlan {
   id: string;

@@ -104,3 +104,47 @@ test('LandingParticleNetwork avoids per-frame Math.sqrt in inner O(N^2) loop', (
     'LandingParticleNetwork inner particle loop should compute opacity from squared distance without Math.sqrt'
   );
 });
+
+test('Initial load renders landing Hero and all sections immediately without opacity:0 delays or bloated eager imports', () => {
+  const landing = read('src/components/RedSunBeeCampaignLanding.tsx');
+  assert.equal(
+    landing.includes('whileInView='),
+    false,
+    'RedSunBeeCampaignLanding must not hide sections behind whileInView opacity:0 intersection delays'
+  );
+  assert.equal(
+    landing.includes('showCinematicIntro'),
+    false,
+    'RedSunBeeCampaignLanding must remove dead cinematic intro overlay state'
+  );
+  assert.ok(
+    landing.includes("lazy(() => import('./common/CampanaGanadoraDetailModal')"),
+    'RedSunBeeCampaignLanding must lazy-load CampanaGanadoraDetailModal on demand'
+  );
+
+  const commercialConfigSvc = read('src/services/landingCommercialConfigService.ts');
+  assert.equal(
+    commercialConfigSvc.includes('globalAdminService'),
+    false,
+    'LandingCommercialConfigService must not pull GlobalAdminService into the public landing bundle'
+  );
+
+  const appTsx = read('src/App.tsx');
+  assert.match(
+    appTsx,
+    /lazy\(\s*\(\)\s*=>\s*import\(['"]\.\/components\/LoginModal['"]\)/,
+    'App.tsx must lazy-load LoginModal so initial landing paint stays lightweight'
+  );
+  assert.match(
+    appTsx,
+    /lazy\(\s*\(\)\s*=>\s*import\(['"]\.\/components\/ModuleSelectPage['"]\)/,
+    'App.tsx must lazy-load ModuleSelectPage so / landing does not preload selector views'
+  );
+
+  const css = read('src/index.css');
+  assert.equal(
+    css.includes('0.24s forwards'),
+    false,
+    'src/index.css stagger classes must not block module cards with 0.24s opacity:0 delays'
+  );
+});

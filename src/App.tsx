@@ -19,9 +19,10 @@ import { useModuleColorMode, ModuleThemeId } from './utils/themeColorMode';
 
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { showToast } from './components/common/ConfirmModal';
-import { LoginModal } from './components/LoginModal';
 import { RedSunBeeCampaignLanding } from './components/RedSunBeeCampaignLanding';
-import { ModuleSelectPage } from './components/ModuleSelectPage';
+
+const LoginModal = lazy(() => import('./components/LoginModal').then(module => ({ default: module.LoginModal })));
+const ModuleSelectPage = lazy(() => import('./components/ModuleSelectPage').then(module => ({ default: module.ModuleSelectPage })));
 
 const GlobalAdminAccessModeModal = lazy(() =>
   import('./components/global-admin/GlobalAdminAccessModeModal').then(module => ({ default: module.GlobalAdminAccessModeModal }))
@@ -658,14 +659,18 @@ export default function App() {
           }}
         />
 
-        {/* Global Login Modal */}
-        <LoginModal 
-          isOpen={isLoginModalOpen}
-          onClose={() => setIsLoginModalOpen(false)}
-          onLoginSuccess={handleLoginSuccess}
-          targetModule={loginTargetModule}
-          targetView={loginTargetView}
-        />
+        {/* Global Login Modal (loaded on demand) */}
+        {isLoginModalOpen && (
+          <Suspense fallback={null}>
+            <LoginModal 
+              isOpen={isLoginModalOpen}
+              onClose={() => setIsLoginModalOpen(false)}
+              onLoginSuccess={handleLoginSuccess}
+              targetModule={loginTargetModule}
+              targetView={loginTargetView}
+            />
+          </Suspense>
+        )}
 
         {/* Superadmin Destination Selector Modal */}
         {superadminModalOpen && (
@@ -686,27 +691,33 @@ export default function App() {
   if (currentView === 'module_select') {
     return (
       <div className="min-h-screen bg-[#020712] text-white">
-        <ModuleSelectPage 
-          onBack={() => setCurrentView('landing')}
-          onSelectModule={(view, moduleTitle) => {
-            setLoginTargetModule(moduleTitle);
-            setLoginTargetView(view);
-            setIsLoginModalOpen(true);
-          }}
-          onOpenLogin={() => {
-            setLoginTargetModule(undefined);
-            setLoginTargetView(undefined);
-            setIsLoginModalOpen(true);
-          }}
-        />
+        <Suspense fallback={<ModuleFallback />}>
+          <ModuleSelectPage 
+            onBack={() => setCurrentView('landing')}
+            onSelectModule={(view, moduleTitle) => {
+              setLoginTargetModule(moduleTitle);
+              setLoginTargetView(view);
+              setIsLoginModalOpen(true);
+            }}
+            onOpenLogin={() => {
+              setLoginTargetModule(undefined);
+              setLoginTargetView(undefined);
+              setIsLoginModalOpen(true);
+            }}
+          />
+        </Suspense>
 
-        <LoginModal 
-          isOpen={isLoginModalOpen}
-          onClose={() => setIsLoginModalOpen(false)}
-          onLoginSuccess={handleLoginSuccess}
-          targetModule={loginTargetModule}
-          targetView={loginTargetView}
-        />
+        {isLoginModalOpen && (
+          <Suspense fallback={null}>
+            <LoginModal 
+              isOpen={isLoginModalOpen}
+              onClose={() => setIsLoginModalOpen(false)}
+              onLoginSuccess={handleLoginSuccess}
+              targetModule={loginTargetModule}
+              targetView={loginTargetView}
+            />
+          </Suspense>
+        )}
 
         {superadminModalOpen && (
           <Suspense fallback={null}>

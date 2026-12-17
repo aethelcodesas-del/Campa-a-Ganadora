@@ -1572,7 +1572,7 @@ button:not(:disabled),
 .animate-fade-in,
 .animate-fadeIn,
 .animate-in {
-  animation: viewFadeIn 0.28s var(--ios-spring) forwards !important;
+  animation: viewFadeIn 0.14s var(--ios-spring) forwards !important;
   will-change: transform, opacity;
   transform: translateZ(0);
   backface-visibility: hidden;
@@ -2777,23 +2777,11 @@ textarea {
   }
 }
 
-.animate-narrativa-stagger-1 {
-  animation: narrativaStaggerEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-narrativa-stagger-2 {
-  animation: narrativaStaggerEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.08s forwards;
-  opacity: 0;
-}
-
-.animate-narrativa-stagger-3 {
-  animation: narrativaStaggerEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.16s forwards;
-  opacity: 0;
-}
-
+.animate-narrativa-stagger-1,
+.animate-narrativa-stagger-2,
+.animate-narrativa-stagger-3,
 .animate-narrativa-stagger-4 {
-  animation: narrativaStaggerEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.24s forwards;
-  opacity: 0;
+  animation: narrativaStaggerEnter 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Mapa Político KPI Summary Cards */
@@ -2930,28 +2918,12 @@ textarea {
   }
 }
 
-.animate-comms-stagger-1 {
-  animation: commsStaggerEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-comms-stagger-2 {
-  animation: commsStaggerEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.035s forwards;
-  opacity: 0;
-}
-
-.animate-comms-stagger-3 {
-  animation: commsStaggerEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.07s forwards;
-  opacity: 0;
-}
-
-.animate-comms-stagger-4 {
-  animation: commsStaggerEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.105s forwards;
-  opacity: 0;
-}
-
+.animate-comms-stagger-1,
+.animate-comms-stagger-2,
+.animate-comms-stagger-3,
+.animate-comms-stagger-4,
 .animate-comms-stagger-5 {
-  animation: commsStaggerEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards;
-  opacity: 0;
+  animation: commsStaggerEnter 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* KPI Cards de Comunicación */
@@ -3071,23 +3043,11 @@ textarea {
   }
 }
 
-.animate-agenda-stagger-1 {
-  animation: agendaStaggerEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-agenda-stagger-2 {
-  animation: agendaStaggerEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.035s forwards;
-  opacity: 0;
-}
-
-.animate-agenda-stagger-3 {
-  animation: agendaStaggerEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.07s forwards;
-  opacity: 0;
-}
-
+.animate-agenda-stagger-1,
+.animate-agenda-stagger-2,
+.animate-agenda-stagger-3,
 .animate-agenda-stagger-4 {
-  animation: agendaStaggerEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.105s forwards;
-  opacity: 0;
+  animation: agendaStaggerEnter 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Widget de Cuenta Regresiva Día E */
